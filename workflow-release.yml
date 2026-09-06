@@ -1,0 +1,22 @@
+name: release
+on:
+  push:
+    tags: ["v*"]
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          XPI="translation-notebook-1.0.0.xpi"
+          TAG="${GITHUB_REF_NAME}"
+          gh release create "$TAG" "$XPI" snap.png \
+            --title "Translation-Notebook ${TAG#v}" \
+            --notes "自动发布：$TAG" || true
+          gh release upload "$TAG" "$XPI" snap.png --clobber || true
