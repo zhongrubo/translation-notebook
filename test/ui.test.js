@@ -1,0 +1,338 @@
+#!/usr/bin/env node
+/**
+ * Translation-Notebook 「翻译 / 收藏 / 阅读」三页 UI 与收藏分类回归测试
+ *
+ *   node test/ui.test.js
+ *
+ * 覆盖：kindOfSrc 分类、parseJsonLoose 容错、收藏表头格式、
+ * 以及模板里必须存在的三页结构与按钮（防止改样式时把结构改坏）。
+ */
+'use strict';
+
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+
+const SRC = path.join(__dirname, '..', 'src', 'bootstrap.js');
+const code = fs.readFileSync(SRC, 'utf8');
+
+function load() {
+	const sandbox = {
+		Services: { prefs: { setCharPref() {}, getCharPref: () => '' } },
+		Zotero: { debug() {}, HTTP: null },
+		console,
+		XMLHttpRequest: function () {},
+		PathUtils: {},
+		IOUtils: {},
+		Components: {},
+	};
+	sandbox.globalThis = sandbox;
+	return vm.runInNewContext(code + '\n;({ kindOfSrc, parseJsonLoose, FAV_HEADER, resolveAiEndpoint, buildVarBody, extractAiText, varsNoteHtml, varsNoteText, readExtras, favStars, favsNoteBody, favsDecode, favsEncode, hideZoteroSelectionPopup, displayMode, splitSentences, buildLinePairs, outTranslationText, renderOut, parseAlignMatch, wordAtOffset })', sandbox, { filename: 'bootstrap.js' });
+}
+
+let pass = 0, fail = 0;
+function check(name, actual, expected) {
+	const ok = JSON.stringify(actual) === JSON.stringify(expected);
+	if (ok) { pass++; return; }
+	fail++;
+	console.log(`✗ ${name}\n    expected: ${JSON.stringify(expected)}\n    actual:   ${JSON.stringify(actual)}`);
+}
+function ok(name, cond, hint) {
+	if (cond) { pass++; return; }
+	fail++;
+	console.log(`✗ ${name}${hint ? '\n    ' + hint : ''}`);
+}
+
+const M = load();
+
+/* ---------- 收藏分类 ---------- */
+check('单词', M.kindOfSrc('hallucination'), 'word');
+check('单词带逗号仍判为单词', M.kindOfSrc('hallucination,'), 'word');
+check('短语', M.kindOfSrc('peer review'), 'phrase');
+check('句子', M.kindOfSrc('This is a sentence.'), 'sentence');
+check('中文句子', M.kindOfSrc('这是一句中文。'), 'sentence');
+check('中文词', M.kindOfSrc('警觉性'), 'word');
+check('中文短语', M.kindOfSrc('工作记忆广度'), 'phrase');
+check('段落', M.kindOfSrc('First sentence. Second sentence here.'), 'paragraph');
+check('空串', M.kindOfSrc('   '), 'phrase');
+
+/* ---------- JSON 容错 ---------- */
+check('纯 JSON', M.parseJsonLoose('{"a":1}').a, 1);
+check('带围栏', M.parseJsonLoose('```json\n{"a":2}\n```').a, 2);
+check('前后废话', M.parseJsonLoose('好的：\n{"a":3}\n以上。').a, 3);
+
+/* ---------- 收藏表头 ---------- */
+check('收藏表头含译文与评级列', M.FAV_HEADER, '文献,原文,时间,译文,评级');
+
+/* ---------- 变量请求体 ---------- */
+const bodyR = M.buildVarBody('responses', 'm', '段落', 'off');
+ok('responses 关闭思考', bodyR.thinking && bodyR.thinking.type === 'disabled');
+ok('responses 用 instructions', typeof bodyR.instructions === 'string' && String(bodyR.input).endsWith('段落'));
+const bodyC = M.buildVarBody('chat', 'm', '段落', 'on');
+ok('chat 用 messages', Array.isArray(bodyC.messages) && bodyC.messages.length === 2);
+ok('chat 开启思考', bodyC.thinking && bodyC.thinking.type === 'enabled');
+const bodyA = M.buildVarBody('chat', 'm', '段落', 'auto');
+ok('auto 不带 thinking', !bodyA.thinking);
+
+/* ---------- 模板结构 ---------- */
+const tpl = code.slice(code.indexOf('function ensureOverlay'), code.indexOf('function setTab(st, name)'));
+for (const cls of ['tpz-tabs', 'tpz-tab', 'data-e="tab-trans"', 'data-e="tab-fav"', 'data-e="tab-read"']) {
+	ok('模板含 ' + cls, tpl.includes(cls));
+}
+for (const pane of ['pane-trans', 'pane-fav', 'pane-read']) ok('模板含 ' + pane, tpl.includes('data-e="' + pane + '"'));
+for (const btn of ['data-e="copy"', 'data-e="fav"', 'data-e="favopen"', 'data-e="max"', 'data-e="close"']) {
+	ok('模板含 ' + btn, tpl.includes(btn));
+}
+ok('收藏页有打开本地收藏按钮', tpl.includes('data-e="openfav"') && tpl.includes('打开本地收藏'));
+ok('阅读页有加入全部标签', tpl.includes('data-e="tagall"') && tpl.includes('加入全部标签'));
+ok('字号按钮只出现在翻译页', (tpl.match(/\$\{zoom\}/g) || []).length === 1);
+ok('收藏页没有字号按钮', !/data-e="fcount"><\/span>\$\{zoom\}/.test(tpl));
+ok('阅读页没有字号按钮', !/data-e="tagall"[^]*?\$\{zoom\}/.test(tpl));
+
+/* ---------- 逐句对照 ---------- */
+ok('弹窗有逐句对照容器', tpl.includes('data-e="pair"') && tpl.includes('data-e="out"'));
+ok('弹窗有点词对照提示', tpl.includes('data-e="wordhint"'));
+check('显示模式默认普通', M.displayMode(undefined), 'translation');
+check('显示模式对照', M.displayMode('bilingual'), 'bilingual');
+check('非法显示模式回落普通', M.displayMode('whatever'), 'translation');
+check('英文分句', M.splitSentences('First one. Second one!'), ['First one.', 'Second one!']);
+check('常见缩写不误切', M.splitSentences('Use e.g. this one. Next sentence.'), ['Use e.g. this one.', 'Next sentence.']);
+check('小数不误切', M.splitSentences('Pi is 3.14. Done.'), ['Pi is 3.14.', 'Done.']);
+check('PDF 缺空格也能分句', M.splitSentences('First.Second.'), ['First.', 'Second.']);
+check('中文分句', M.splitSentences('第一句。第二句！'), ['第一句。', '第二句！']);
+check('逐句配对', M.buildLinePairs('First. Second.', '第一句。第二句。'), [
+	{ src: 'First.', trans: '第一句。' },
+	{ src: 'Second.', trans: '第二句。' },
+]);
+check('句数不一致回退整段', M.buildLinePairs('First. Second.', '一整句译文。'), [
+	{ src: 'First. Second.', trans: '一整句译文。' },
+]);
+check('单词模式一组', M.buildLinePairs('corroborate', '**v.** 证实', true), [
+	{ src: 'corroborate', trans: '**v.** 证实', word: true },
+]);
+check('复制/编辑只取译文行', M.outTranslationText({
+	outEl: { querySelectorAll: () => [{ textContent: '第一句。' }, { textContent: '第二句。' }], textContent: 'First.First.第二句。' },
+}), '第一句。\n第二句。');
+check('普通模式取整段译文', M.outTranslationText({ outEl: { querySelectorAll: () => [], textContent: '译文' } }), '译文');
+const biOut = { innerHTML: '' };
+M.renderOut({ outEl: biOut, display: 'bilingual', lastText: 'First. Second.', resultText: '第一句。第二句。', wordText: '', err: false });
+ok('对照模式渲染两组原/译行', (biOut.innerHTML.match(/class="tpz-lp"/g) || []).length === 2 && /contenteditable="false"/.test(biOut.innerHTML) && biOut.innerHTML.includes('第一句。'));
+const normalOut = { innerHTML: '' };
+M.renderOut({ outEl: normalOut, display: 'translation', lastText: 'x', resultText: '**加粗**', wordText: '', err: false });
+ok('普通模式仍渲染 Markdown 译文', /<strong>加粗<\/strong>/.test(normalOut.innerHTML));
+const wordOut = { innerHTML: '' };
+M.renderOut({ outEl: wordOut, display: 'bilingual', lastText: 'corroborate', resultText: '**v.** 证实', wordText: 'corroborate', err: false });
+ok('单词模式渲染词/释一组', /is-word/.test(wordOut.innerHTML) && wordOut.innerHTML.includes('证实'));
+
+/* ---------- 点词对照 ---------- */
+check('解析对齐 JSON', M.parseAlignMatch('{"match":"敏捷的狐狸"}', '敏捷的狐狸跑'), '敏捷的狐狸');
+check('解析围栏 JSON', M.parseAlignMatch('```json\n{"match":"狐狸"}\n```', '敏捷的狐狸跑'), '狐狸');
+check('对齐空匹配', M.parseAlignMatch('{"match":""}', '敏捷的狐狸跑'), '');
+check('解析纯文本匹配', M.parseAlignMatch('敏捷的狐狸', '敏捷的狐狸跑'), '敏捷的狐狸');
+check('悬停取词：词中间', M.wordAtOffset('The quick brown fox', 10), 'brown');
+check('悬停取词：词尾空格', M.wordAtOffset('The quick brown fox', 15), 'brown');
+check('悬停取词：标点旁', M.wordAtOffset('Hello, world!', 2), 'Hello');
+check('悬停取词：第二词', M.wordAtOffset('Hello, world!', 7), 'world');
+check('悬停取词：空白', M.wordAtOffset('   ', 1), '');
+ok('悬停取词：中文非空', /^[\u4e00-\u9fff]+$/.test(M.wordAtOffset('敏捷的棕色狐狸', 2)));
+ok('逐句对照含只读原文行', /contenteditable="false"/.test(code) && /tpz-lp-src/.test(code));
+ok('弹窗渲染走逐句配对', /buildLinePairs\(st\.lastText, txt/.test(code));
+ok('原文行渲染在译文区内、随译文一起滚动', /st\.outEl\.innerHTML = pairs\.map/.test(code));
+
+/* ---------- CSS 状态类 ---------- */
+const css = code.slice(code.indexOf('const POPUP_CSS = `'), code.indexOf('`;', code.indexOf('const POPUP_CSS = `')));
+ok('弹窗外框改为外置 ring，标题栏与页面同宽', /box-shadow:0 0 0 1px var\(--z-border\)/.test(css) && /\.tpz-ov \.tpz-head\s*\{[^}]*margin:-8px -10px 0/.test(css));
+ok('标题栏采用 Zotero 灰色', /--z-header:#f2f2f2/.test(css));
+ok('弹窗采用 Zotero 浅色/深色底色', /--z-bg:#fff/.test(css) && /--z-bg:#1e1e1e/.test(css));
+ok('弹窗边框采用 Zotero 边框色', /--z-border:rgba\(0,0,0,\.149\)/.test(css) && /--z-border:rgba\(255,255,255,\.18\)/.test(css));
+ok('译文内容区不再额外描边（只留弹窗外框）', /\.tpz-pair\s*\{[^}]*border:none/.test(css));
+/* ---------- 页签 / 字号控件 ---------- */
+ok('选中页签没有额外内框', /\.tpz-tab\.is-on\s*\{[^}]*box-shadow:none/.test(css));
+ok('首尾页签自己做圆角', /\.tpz-tabs \.tpz-tab:first-child/.test(css) && /\.tpz-tabs \.tpz-tab:last-child/.test(css));
+ok('A−/A+ 与页签共用分段样式', /\.tpz-ov \.tpz-tabs,\s*\n\s*\.tpz-ov \.tpz-zoom\s*\{/.test(css));
+ok('A−/A+ 首尾也有圆角', /\.tpz-zoom \.tpz-zbtn:first-child/.test(css) && /\.tpz-zoom \.tpz-zbtn:last-child/.test(css));
+ok('页签/缩放点击无焦点框', /\.tpz-tab:focus, \.tpz-ov \.tpz-tab:focus-visible/.test(css) && /\.tpz-zbtn:focus, \.tpz-ov \.tpz-zbtn:focus-visible/.test(css));
+ok('A−/A+ 不加粗', /\.tpz-ov \.tpz-zbtn \{[^}]*font-weight:400/.test(css));
+
+for (const c of ['.tpz-ov.tpz-max', '.tpz-ov.tpz-show', '.tpz-frow.is-even', '.tpz-tagbtn', '.tpz-linkbtn', '.tpz-toast', '.tpz-lp-src', '.tpz-lp-trans', '.tpz-wordhint']) {
+	ok('CSS 含 ' + c, css.includes(c));
+}
+ok('CSS 有斑马纹浅灰', /\.tpz-frow\.is-even[^{]*\{[^}]*background/.test(css));
+ok('每句原文/译文有「原/译」行首标记', /\.tpz-lp-src::before \{ content:'原'/.test(css) && /\.tpz-lp-trans::before \{ content:'译'/.test(css));
+ok('单词模式行首标记为「词/释」', /\.tpz-lp\.is-word \.tpz-lp-src::before \{ content:'词'/.test(css) && /\.tpz-lp\.is-word \.tpz-lp-trans::before \{ content:'释'/.test(css));
+ok('点词高亮使用荧光笔 mark', /mark\.tpz-hl/.test(css) && /className = 'tpz-hl'/.test(code));
+ok('点词高亮改为蓝色', /mark\.tpz-hl[^}]*rgba\(64,132,255/.test(css) && !/255,209,102/.test(css));
+ok('悬停触发对照', /addEventListener\('mousemove'/.test(code) && /function onHoverMove/.test(code) && /caretPositionFromPoint/.test(code));
+ok('点词对照有 AI 对齐调用', /async function aiAlignWord/.test(code) && /AI_ALIGN_SYSTEM_PROMPT/.test(code));
+
+/* ---------- 旧元素引用彻底移除 ---------- */
+ok('无 st.titleEl 引用', !code.includes('st.titleEl'));
+ok('无 st.noteEl 引用', !code.includes('st.noteEl'));
+
+/* ---------- 标题栏双击最大化 / 图形 ---------- */
+ok('双击标题栏最大化/还原', /headEl\.addEventListener\('dblclick'/.test(code) && /toggleMax\(st\)/.test(code));
+ok('双击页签/按钮不触发最大化', /closest\('button, \.tpz-tab, \.tpz-ibtn, \.tpz-headtools, input, a'\)/.test(code));
+ok('侧栏图标不再使用 0.8px 细线', !code.includes('stroke-width="0.8"'));
+ok('SVG 使用几何精度渲染', (code.match(/shape-rendering="geometricPrecision"/g) || []).length >= 4);
+const iconSizes = { 'icon-32.png': 32, 'icon.png': 48, 'icon@2x.png': 96, 'icon-128.png': 128 };
+for (const [f, size] of Object.entries(iconSizes)) {
+	const buf = fs.readFileSync(path.join(__dirname, '..', 'src', f));
+	const w = buf.readUInt32BE(16), h = buf.readUInt32BE(20);
+	ok('图标 ' + f + ' 尺寸正确', w === size && h === size);
+	ok('图标 ' + f + ' 为高质量重绘（非旧版小文件）', buf.length > 1000);
+}
+
+/* ---------- 全屏定位 ---------- */
+const fit = code.slice(code.indexOf('function fitOverlay(st) {'), code.indexOf('async function runTranslate'));
+ok('最大化时不改写宽度', fit.includes('if (st.maxed) return;'));
+ok('不再有全屏按钮', !/data-e="full"/.test(code));
+
+
+/* ---------- 阅读页：复制到笔记 ---------- */
+check('收藏表头含评级列', M.FAV_HEADER, '文献,原文,时间,译文,评级');
+ok('列名与列内文字同边距', /\.tpz-fhead?\b|\.tpz-fh \{/.test(code));
+ok('类型列左对齐到列宽', /\.tpz-fkind \{/.test(code));
+ok('星级固定在评级列', /\.tpz-fstars \{/.test(code) && /grid-template-columns:[^;]*minmax\(0,1fr\)[^;]*minmax\(0,1fr\)/.test(code));
+ok('重复收藏会补上译文', /if \(!dup\.trans && trans\)/.test(code));
+ok('空译文显示补译入口', /r\.trans \|\| '补译'/.test(code));
+ok('可一键补全译文', /fixAllFavTrans/.test(code) && /补全译文（/.test(code));
+ok('不再使用 IV/DV 缩写徽标', !/tpz-vidx/.test(code));
+ok('实验设计可直接编辑', /mkEd\(v\.design/.test(code) && /v\.design = t/.test(code));
+ok('阅读行左列对齐且斑马纹', /\.tpz-rrow \{[^}]*align-items:center/.test(code) && /\.tpz-rlab \{[^}]*width:var\(--labw/.test(code) && /\.tpz-rrow\.is-alt/.test(code));
+ok('分区标题与圆点同一行', /\.tpz-clabel \{[^}]*display:flex/.test(code) && /\.tpz-dot \{ width:5px/.test(code));
+ok('超长名称超过上限时换行', /\.tpz-rlab\.is-wrap \.tpz-vname/.test(code) && /classList\.toggle\('is-wrap'/.test(code));
+ok('窗口尺寸变化时重算列宽', /bindOverlayResize/.test(code) && /refreshReadMetrics/.test(code));
+ok('左列宽度自适应且上限三分之一', /function sizeReadLabels/.test(code) && /box\.clientWidth \/ 3/.test(code) && /--labw/.test(code));
+ok('水平行只缩进标签、值列不偏移', /is-sub[^{]*\.tpz-rlab[^}]*padding-left/.test(code));
+ok('变量名不换行', /white-space:nowrap/.test(code));
+ok('自变量名强调、水平为次级文字', /\.tpz-vname \{/.test(code) && /\.tpz-lvname \{/.test(code));
+ok('变量字段可直接编辑', /const ed = \(cls, text, fn\) =>/.test(code) && /el\.contentEditable = 'true'/.test(code));
+ok('自变量水平带定义', /levels":\[\{"name":"水平名","definition"/.test(code) && /\.tpz-lvname/.test(code));
+ok('标签按钮换成标签图标', /M2\.6 3\.1h4\.2l6\.2 6\.2/.test(code));
+ok('无关变量进入提示词', /cvs：数组/.test(code) && /无关变量/.test(code));
+ok('阅读页分区独立成框', /\.tpz-csec \{/.test(code));
+ok('阅读页正文行距放大', /line-height:1\.[6-9]/.test(code));
+ok('笔记含无关变量小节', M.varsNoteHtml({ cvs: [{ name: '昼夜节律', definition: 'd', control: 'c' }] }).indexOf('无关变量') > 0);
+ok('收藏文本可换行', /overflow-wrap:anywhere/.test(code) && !/tpz-ftext \{[^}]*line-clamp/.test(code));
+ok('列宽与表头逐列对齐', [/\.tpz-fhead \{[^}]*grid-template-columns/.test(code), /\.tpz-frow \{[^}]*grid-template-columns/.test(code)].every(Boolean));
+ok('收藏搜索框占位符为搜索', /placeholder = '搜索'/.test(code));
+ok('阅读值列可换行不裁切', /\.tpz-fv \{[^}]*white-space:pre-wrap/.test(code) && /\.tpz-csec \{[^}]*flex:0 0 auto/.test(code) && /\.tpz-card \{[^}]*overflow:auto/.test(code));
+ok('收藏行分成原文/出处/时间三行', /tpz-fsrc/.test(code) && /tpz-ftime/.test(code) && /locateSource/.test(code));
+ok('行列之间有细线', /\.tpz-frow \{[^}]*border-bottom:1px solid/.test(code) && /\.tpz-fcell \{[^}]*border-(left|right):1px solid/.test(code));
+ok('空译文可点击补译', /setFavoriteTrans/.test(code) && /点击补译并写入收藏文件/.test(code));
+ok('变量按目标语言输出', JSON.stringify(M.buildVarBody('responses','m','text','off','English')).indexOf('输出语言：English') > 0);
+ok('新选区默认回到翻译页', /if \(st\.tab !== 'trans'\) setTab\(st, 'trans'\)/.test(code));
+ok('未识别变量时禁用复制到笔记', /copyNoteBtn\.disabled = !hasAny/.test(code));
+ok('禁用态有独立样式', /\.tpz-ov button:disabled \{ opacity:\.4/.test(code));
+ok('收藏列表有四列表头', /'类型', '原文', '译文', '评级'/.test(code));
+ok('表头在列表内、粘性置顶', /list\.appendChild\(head\)/.test(code));
+ok('译文为空显示占位', /is-empty/.test(code));
+ok('收藏行渲染星级', /tpz-fstars/.test(code) && /setFavoriteRating/.test(code));
+ok('打开收藏按钮改为强制展开右侧收藏列表', /toggleFavPane\(st, true\)/.test(code));
+ok('强制展开不折叠', /!forceOpen && visible/.test(code));
+ok('收藏页没有复制到笔记按钮', !/data-e="favnote"/.test(code));
+ok('新建笔记时带上库 ID（否则 saveTx 失败）', /n\.libraryID = item\.libraryID \|\| Zotero\.Libraries\.userLibraryID/.test(code));
+ok('复制到笔记失败会写诊断偏好', /bettertranslate\.copy-error/.test(code));
+ok('复制到笔记只由阅读页按钮触发', /data-e="copynote"/.test(code) && !/copyFavToNote/.test(code));
+check('星级字符串', M.favStars(3), '★★★☆☆');
+check('星级空值', M.favStars(0), '☆☆☆☆☆');
+ok('模板里有复制到笔记按钮', /data-e="copynote"[^>]*>复制到笔记</.test(code));
+{
+	const h = M.varsNoteHtml({
+		design: '2（睡眠条件：24h 剥夺、正常睡眠）× 2（任务类型）',
+		ivs: [{ name: '睡眠条件', type: '被试内', definition: '夜间睡眠时长', levels: ['24h 剥夺', '正常睡眠'] }],
+		dvs: [{ name: '警觉性', definition: '持续注意水平', measure: 'PVT 反应时' }],
+		note: '未提及无关变量控制方式',
+	});
+	ok('笔记含标题', h.indexOf('<h2>研究设计与变量</h2>') === 0);
+	ok('笔记含设计行', h.indexOf('实验设计：</b>2（睡眠条件') > 0);
+	ok('笔记含自变量与水平', h.indexOf('<b>睡眠条件</b>（被试内）：夜间睡眠时长；水平：24h 剥夺') > 0);
+	ok('笔记含因变量与测量', h.indexOf('<b>警觉性</b>：持续注意水平；测量：PVT 反应时') > 0);
+	ok('笔记含备注', h.indexOf('未提及无关变量控制方式') > 0);
+	const inj = M.varsNoteHtml({ design: '<img src=x onerror=alert(1)>', ivs: [], dvs: [] });
+	ok('笔记内容做 HTML 转义', inj.indexOf('<img') < 0 && inj.indexOf('&lt;img') > 0, inj);
+}
+
+// ===== 阅读页自定义抽取项 =====
+check('readExtras 按行拆分并去空', M.readExtras('样本量\n\n 实验材料 \n统计方法'), ['样本量', '实验材料', '统计方法']);
+check('readExtras 最多 12 项', M.readExtras(Array.from({ length: 20 }, (_, i) => 'x' + i).join('\n')).length, 12);
+const schema = { keys: ['design', 'iv', 'question'], customs: ['样本量'] };
+const vb = M.buildVarBody('responses', 'm', 'TEXT', 'off', '中文', schema);
+check('提示词带上选中字段名', vb.input.indexOf('「科学问题」') >= 0 && vb.input.indexOf('- design：') >= 0, true);
+check('提示词要求 items 数组', vb.input.indexOf('items：数组') >= 0, true);
+check('提示词带上自定义字段名', vb.input.indexOf('「样本量」') >= 0, true);
+const vb2 = M.buildVarBody('responses', 'm', 'TEXT', 'off', '中文', { keys: ['design'], customs: [] });
+check('未选其他字段时不出现 items 要求', vb2.input.indexOf('items：数组') < 0, true);
+const vNote = M.varsNoteHtml({ ivs: [{ name: 'A' }], items: [{ key: 'question', label: '科学问题', content: '是否会影响结果' }] });
+check('笔记 HTML 含其他字段', vNote.indexOf('<b>科学问题</b>') > 0 && vNote.indexOf('是否会影响结果') > 0, true);
+check('笔记纯文本含其他字段', M.varsNoteText({ items: [{ key: 'question', label: '科学问题', content: '是否会影响结果' }] }).indexOf('- 科学问题：是否会影响结果') >= 0, true);
+check('未提及不进笔记', M.varsNoteHtml({ items: [{ key: 'q', label: '科学问题', content: '未提及' }] }).indexOf('科学问题') < 0, true);
+const px = require('fs').readFileSync(__dirname + '/../src/preferences.xhtml', 'utf8');
+check('设置页有字段选择容器', /id="zbt-read-fields"/.test(px), true);
+check('设置页有自定义字段输入框', /id="zbt-read-extras"/.test(px), true);
+
+/* Zotero 自带选择弹窗须被隐藏 */
+const fakeDoc = (function () {
+	const mk = () => ({ children: [], appendChild(el) { this.children.push(el); }, getElementById(id) { return this.children.find(x => x.id === id) || null; } });
+	const head = mk();
+	const shadow = mk();
+	const doc = {
+		head,
+		createElement(tag) { return { tag, id: '', textContent: '' }; },
+		getElementById(id) { if (id === 'annotation-overlay') return { shadowRoot: shadow }; return head.children.find(x => x.id === id) || null; }
+	};
+	return { doc, head, shadow };
+})();
+M.hideZoteroSelectionPopup(fakeDoc.doc);
+M.hideZoteroSelectionPopup(fakeDoc.doc);
+ok('选择弹窗隐藏样式已注入文档', fakeDoc.head.children.length === 1);
+ok('隐藏样式含 .selection-popup', fakeDoc.head.children[0] && fakeDoc.head.children[0].textContent.indexOf('.selection-popup{display:none') === 0);
+ok('shadow root 内也注入了隐藏样式', fakeDoc.shadow.children.length === 1);
+
+
+/* ---- 适配层：无 Zotero 环境下必须全部安全降级 ---- */
+const adapCode = fs.readFileSync(path.join(__dirname, '..', 'src', 'adapter.js'), 'utf8');
+const adap = vm.runInNewContext(adapCode + '\n;ZBTAdapter', {}, { filename: 'adapter.js' });
+ok('适配层暴露 readers()', typeof adap.readers === 'function');
+check('无 Zotero 时 readers 返回空数组', adap.readers(), []);
+check('无 Zotero 时 docsForItem 返回空数组', adap.docsForItem(1), []);
+ok('无 Zotero 时 hideSelectionPopup 返回 false', adap.hideSelectionPopup(null) === false);
+ok('无 Zotero 时 hidePopupInAllReaders 返回 0', adap.hidePopupInAllReaders() === 0);
+
+const boot = fs.readFileSync(SRC, 'utf8');
+ok('startup 中载入 adapter.js', /loadSubScript\(ROOT_URI \+ 'adapter\.js'/.test(boot));
+ok('提供诊断入口', /Zotero\.__zbtDiag = buildDiagnostics/.test(boot));
+ok('错误写入环形日志', /function logErr\(/.test(boot) && /function buildDiagnostics\(/.test(boot));
+
+/* ---- 收藏笔记：数据块可往返，且不会破坏 HTML 注释 ---- */
+const rows = [{ source: 'a--b <x>', trans: '译文', doc: 'D', time: '2026-01-01', rating: 3 }];
+const body = M.favsNoteBody(rows);
+ok('收藏笔记含起止标记', body.indexOf('<!--zbt-favs-start-->') === 0 && body.indexOf('<!--zbt-favs-end-->') > 0);
+const enc = body.match(/<!--zbt-favs-data:([\s\S]*?)-->/)[1];
+ok('数据块不含裸 --', enc.indexOf('--') < 0);
+const back = M.favsDecode(enc);
+check('收藏数据往返一致', back && back[0], { d: 'D', s: 'a--b <x>', t: '2026-01-01', r: '译文', p: 3 });
+ok('收藏笔记转义原文', body.indexOf('&lt;x&gt;') > 0);
+
+/* ---- 设置页：恢复常显 + 阅读字段备选 ---- */
+const xhtml = fs.readFileSync(path.join(__dirname, '..', 'src', 'preferences.xhtml'), 'utf8');
+ok('设置页无高级折叠残留', xhtml.indexOf('zbt-adv-want') < 0 && xhtml.indexOf('zbt-adv-wrap') < 0);
+ok('设置页无测试连接按钮', xhtml.indexOf('id="zbt-test"') < 0);
+ok('设置页无诊断按钮', xhtml.indexOf('id="zbt-diag"') < 0);
+ok('Base URL 行常显', !/id="zbt-row-base"[^>]*hidden/.test(xhtml));
+const pjs = fs.readFileSync(path.join(__dirname, '..', 'src', 'preferences.js'), 'utf8');
+ok('preferences.js 构建字段复选', /function buildFieldChoices\(/.test(pjs));
+ok('preferences.js 不再有高级折叠', !/function applyAdvanced\(/.test(pjs));
+ok('preferences.js 收集 read.fields', /read\.fields\s*=/.test(pjs));
+
+/* ---------- 设置页：翻译显示 ---------- */
+const prefX = fs.readFileSync(path.join(__dirname, '..', 'src', 'preferences.xhtml'), 'utf8');
+const prefJ = fs.readFileSync(path.join(__dirname, '..', 'src', 'preferences.js'), 'utf8');
+ok('设置页含翻译显示两组卡片', /id="zbt-ui-display"/.test(prefX) && /data-display="translation"/.test(prefX) && /data-display="bilingual"/.test(prefX));
+ok('设置页保存 ui.display', /cfg\.ui\.display = displayValue\(\)/.test(prefJ) && /setDisplayValue\(cfg\.ui\.display/.test(prefJ));
+ok('设置页有点词对照开关', /id="zbt-ui-wordlink"/.test(prefX));
+ok('点词对照保存到 ui.wordLink', /cfg\.ui\.wordLink = !!wlBox\.checked/.test(prefJ));
+ok('设置项改为悬停对照', /悬停对照/.test(prefX) && /悬停原文单词/.test(prefX));
+
+console.log(`\n三页 UI 测试：${pass} 通过，${fail} 失败`);
+process.exit(fail ? 1 : 0);

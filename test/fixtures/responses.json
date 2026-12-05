@@ -1,0 +1,51 @@
+{
+ "created_at": 1793769705,
+ "id": "resp_0217937697051747097180e458ae3c6e16036676cea376fa90875",
+ "model": "deepseek-v4-1-flash-261017",
+ "object": "response",
+ "output": [
+  {
+   "id": "rs_02179376970591200000000000000000000ffffac155ec9cc2c65",
+   "type": "reasoning",
+   "summary": [
+    {
+     "type": "summary_text",
+     "text": "We need answer translation Chinese. Need only translation. Phrase pangram. \"敏捷的棕色狐狸跳过懒惰的狗。\" Need output only translation."
+    }
+   ],
+   "status": "completed"
+  },
+  {
+   "type": "message",
+   "role": "assistant",
+   "content": [
+    {
+     "type": "output_text",
+     "text": "敏捷的棕色狐狸跳过了那只懒狗。"
+    }
+   ],
+   "status": "completed",
+   "id": "msg_02179376970613500000000000000000000ffffac155ec9445678"
+  }
+ ],
+ "service_tier": "default",
+ "status": "completed",
+ "temperature": 0.2,
+ "usage": {
+  "input_tokens": 56,
+  "output_tokens": 41,
+  "total_tokens": 97,
+  "input_tokens_details": {
+   "cached_tokens": 0
+  },
+  "output_tokens_details": {
+   "reasoning_tokens": 30
+  }
+ },
+ "caching": {
+  "type": "disabled"
+ },
+ "instructions": "You are a precise academic translator. Output only the translation.",
+ "store": true,
+ "expire_at": 1794028905
+}

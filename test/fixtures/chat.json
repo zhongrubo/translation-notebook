@@ -1,0 +1,30 @@
+{
+ "choices": [
+  {
+   "finish_reason": "stop",
+   "index": 0,
+   "logprobs": null,
+   "message": {
+    "content": "你好，世界。",
+    "reasoning_content": "The user wants a translation of \"Hello world.\" into Chinese. This is a well-known phrase, typically used in programming examples and introductions. The standard Chinese translation would be \"你好，世界。\" which maintains the greeting structure and includes proper punctuation. The phrase is straightforward with no technical complexity or cultural nuance requiring special handling.",
+    "role": "assistant"
+   }
+  }
+ ],
+ "created": 1793769658,
+ "id": "021793769656937b07cf2d4a8878f476632fa07590764666744fb",
+ "model": "deepseek-v4-1-flash-261017",
+ "service_tier": "default",
+ "object": "chat.completion",
+ "usage": {
+  "completion_tokens": 69,
+  "prompt_tokens": 49,
+  "total_tokens": 118,
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 64
+  }
+ }
+}

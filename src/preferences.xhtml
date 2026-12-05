@@ -1,0 +1,247 @@
+<vbox xmlns="http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul"
+      xmlns:html="http://www.w3.org/1999/xhtml"
+      class="zbt-prefs"
+      style="min-width: 700px; max-width: 880px;">
+
+  <!-- 标题由 Zotero 设置面板自动注入（h1 = 插件名），这里不要再放同名 h1，否则会重复 -->
+  <html:div class="zbt-page main-section">
+
+    <html:header class="zbt-hero">
+      <html:p class="zbt-hero-sub">划词翻译 · 词典释义 · 文献变量抽取</html:p>
+      <html:span class="zbt-state" id="zbt-status">&#160;</html:span>
+    </html:header>
+
+    <!-- 1 翻译模型 -->
+    <html:section class="zbt-panel">
+      <html:h2 class="zbt-panel-h"><html:span class="zbt-num">1</html:span>翻译模型</html:h2>
+
+      <html:div class="zbt-row">
+        <html:label class="zbt-k" for="zbt-ai-provider">服务商</html:label>
+        <html:button type="button" id="zbt-ai-doc" class="zbt-doclink" title="打开当前服务商的官方 API 配置文档">API 文档 ↗</html:button>
+        <html:div class="zbt-v is-narrow">
+          <menulist native="true" id="zbt-ai-provider" class="zbt-ctl"><menupopup/></menulist>
+        </html:div>
+      </html:div>
+
+      <html:div class="zbt-row" id="zbt-row-base">
+        <html:label class="zbt-k" for="zbt-ai-base">接口地址</html:label>
+        <html:div class="zbt-v">
+          <html:input type="text" id="zbt-ai-base" class="zbt-ctl" placeholder="https://api.deepseek.com"/>
+        </html:div>
+      </html:div>
+
+      <html:div class="zbt-row">
+        <html:label class="zbt-k" for="zbt-ai-key">API Key</html:label>
+        <html:div class="zbt-v">
+          <html:input type="password" id="zbt-ai-key" class="zbt-ctl" placeholder="sk-…（Ollama 本机可留空）"/>
+        </html:div>
+      </html:div>
+
+      <html:div class="zbt-row">
+        <html:label class="zbt-k" for="zbt-ai-model">模型</html:label>
+        <html:div class="zbt-v">
+          <html:input type="text" id="zbt-ai-model" class="zbt-ctl" placeholder="如 deepseek-flash / gpt-6-luna"/>
+        </html:div>
+      </html:div>
+
+      <html:div class="zbt-row">
+        <html:label class="zbt-k" for="zbt-ai-source">原文语言</html:label>
+        <html:div class="zbt-v is-narrow">
+          <menulist native="true" id="zbt-ai-source" class="zbt-ctl"><menupopup/></menulist>
+        </html:div>
+      </html:div>
+
+      <html:div class="zbt-row">
+        <html:label class="zbt-k" for="zbt-ai-target">目标语言</html:label>
+        <html:div class="zbt-v is-narrow">
+          <menulist native="true" id="zbt-ai-target" class="zbt-ctl"><menupopup/></menulist>
+        </html:div>
+      </html:div>
+
+      <html:div class="zbt-sub-h">翻译显示</html:div>
+      <html:div class="zbt-cards is-two" id="zbt-ui-display" role="radiogroup" aria-label="翻译显示">
+        <html:label class="zbt-card" data-display="translation">
+          <html:input type="radio" name="zbt-display" value="translation"/>
+          <html:span class="zbt-card-t">普通模式</html:span>
+          <html:span class="zbt-card-d">只显示译文，界面最简洁</html:span>
+          <html:span class="zbt-card-tag">默认</html:span>
+        </html:label>
+        <html:label class="zbt-card" data-display="bilingual">
+          <html:input type="radio" name="zbt-display" value="bilingual"/>
+          <html:span class="zbt-card-t">对照模式</html:span>
+          <html:span class="zbt-card-d">原文一行、译文一行，逐句对照</html:span>
+        </html:label>
+      </html:div>
+      <html:p class="zbt-hint">对照模式按句交替显示：一行原文、紧跟一行译文；原文只读可选中，译文仍可直接编辑，复制按钮只复制译文。切换后在下一次划词时生效。</html:p>
+
+      <html:div class="zbt-row">
+        <html:label class="zbt-k" for="zbt-ui-wordlink">悬停对照</html:label>
+        <html:div class="zbt-v">
+          <html:label class="zbt-check">
+            <html:input type="checkbox" id="zbt-ui-wordlink"/>
+            <html:span>鼠标悬停原文单词时，高亮译文中对应片段</html:span>
+          </html:label>
+        </html:div>
+      </html:div>
+      <html:p class="zbt-hint">仅在对照模式下生效；悬停约 0.4 秒会额外调用一次 AI 定位片段（有缓存）。</html:p>
+
+      <html:div class="zbt-sub-h">深度思考</html:div>
+      <html:div class="zbt-cards" id="zbt-ai-thinking" role="radiogroup" aria-label="深度思考">
+        <html:label class="zbt-card" data-think="off">
+          <html:input type="radio" name="zbt-think" value="off"/>
+          <html:span class="zbt-card-t">快速</html:span>
+          <html:span class="zbt-card-d">关闭深度思考，首字更快</html:span>
+          <html:span class="zbt-card-tag">推荐</html:span>
+        </html:label>
+        <html:label class="zbt-card" data-think="auto">
+          <html:input type="radio" name="zbt-think" value="auto"/>
+          <html:span class="zbt-card-t">服务商默认</html:span>
+          <html:span class="zbt-card-d">沿用模型自身设置</html:span>
+        </html:label>
+        <html:label class="zbt-card" data-think="on">
+          <html:input type="radio" name="zbt-think" value="on"/>
+          <html:span class="zbt-card-t">严谨</html:span>
+          <html:span class="zbt-card-d">开启深度思考，术语更稳、较慢</html:span>
+        </html:label>
+      </html:div>
+      <html:p class="zbt-hint" id="zbt-thinking-hint">关闭深度思考通常快 2–3 倍；需要更严谨的术语推理时改为「严谨」。</html:p>
+
+      <html:div class="zbt-callout" id="zbt-endpoint-box">
+        <html:span class="zbt-ci">◎</html:span>
+        <html:div class="zbt-callout-body">
+          <html:strong class="zbt-callout-t">实际请求端点</html:strong>
+          <html:span class="zbt-callout-d" id="zbt-ai-endpoint">填 Base URL 自动补 /chat/completions，也可直接填完整端点。</html:span>
+        </html:div>
+      </html:div>
+    </html:section>
+
+    <!-- 2 词典 -->
+    <html:section class="zbt-panel">
+      <html:h2 class="zbt-panel-h"><html:span class="zbt-num">2</html:span>词典</html:h2>
+
+      <html:div class="zbt-row">
+        <html:label class="zbt-k" for="zbt-dict-provider">词典服务</html:label>
+        <html:div class="zbt-v is-narrow">
+          <menulist native="true" id="zbt-dict-provider" class="zbt-ctl"><menupopup/></menulist>
+        </html:div>
+      </html:div>
+
+      <vbox id="zbt-dict-box">
+        <html:p class="zbt-hint" id="zbt-dict-hint" value=""/>
+
+        <html:div class="zbt-row" id="dict-url-row">
+          <html:label class="zbt-k" for="zbt-dict-url">请求 URL</html:label>
+          <html:div class="zbt-v">
+            <html:input type="text" id="zbt-dict-url" class="zbt-ctl" placeholder="{word} = 单词，{key} = 下方 Key"/>
+          </html:div>
+        </html:div>
+
+        <html:div class="zbt-row" id="dict-path-row">
+          <html:label class="zbt-k" for="zbt-dict-path">释义 JSON 路径</html:label>
+          <html:div class="zbt-v">
+            <html:input type="text" id="zbt-dict-path" class="zbt-ctl" placeholder="留空 = 全量解析（数组自动展开）"/>
+          </html:div>
+        </html:div>
+
+        <html:div class="zbt-row" id="dict-lang-row">
+          <html:label class="zbt-k" for="zbt-dict-lang">释义语言</html:label>
+          <html:div class="zbt-v is-narrow">
+            <menulist native="true" id="zbt-dict-lang" class="zbt-ctl">
+              <menupopup>
+                <menuitem value="zh" label="中文释义"/>
+                <menuitem value="en" label="英文释义"/>
+              </menupopup>
+            </menulist>
+          </html:div>
+        </html:div>
+
+        <html:div class="zbt-row" id="dict-key-row">
+          <html:label class="zbt-k" for="zbt-dict-key">该词典 API Key</html:label>
+          <html:div class="zbt-v">
+            <html:input type="password" id="zbt-dict-key" class="zbt-ctl" placeholder="该平台需要 Key 时填写，各平台分别记忆"/>
+          </html:div>
+        </html:div>
+
+        <html:div class="zbt-row is-block" id="dict-headers-row">
+          <html:label class="zbt-k" for="zbt-dict-headers">额外请求头</html:label>
+          <html:div class="zbt-v">
+            <html:textarea id="zbt-dict-headers" class="zbt-ctl zbt-area" placeholder="每行一个：名字: 值&#10;例如：Authorization: Bearer xxx"/>
+          </html:div>
+        </html:div>
+      </vbox>
+
+      <html:p class="zbt-hint">内置词典开箱即用；需要 Key 的平台在这里粘贴 Key，未内置接口的项请填写接入地址。取词失败会自动改用 AI。</html:p>
+    </html:section>
+
+    <!-- 3 阅读字段 -->
+    <html:section class="zbt-panel">
+      <html:h2 class="zbt-panel-h"><html:span class="zbt-num">3</html:span>阅读字段</html:h2>
+
+      <html:div class="zbt-row is-block">
+        <html:label class="zbt-k">分析字段</html:label>
+        <html:div class="zbt-v">
+          <html:div id="zbt-read-fields" class="zbt-fields"/>
+        </html:div>
+      </html:div>
+
+      <html:div class="zbt-row is-block">
+        <html:label class="zbt-k" for="zbt-read-extras">自定义字段</html:label>
+        <html:div class="zbt-v">
+          <html:textarea id="zbt-read-extras" class="zbt-ctl zbt-area" rows="3" placeholder="样本量&#10;实验材料"/>
+        </html:div>
+      </html:div>
+
+      <html:p class="zbt-hint">勾选的字段会出现在「阅读」页；实验设计、自变量、因变量、无关变量可在阅读页逐条增删。自定义字段每行一个。</html:p>
+    </html:section>
+
+    <!-- 4 提示词 -->
+    <html:section class="zbt-panel">
+      <html:h2 class="zbt-panel-h"><html:span class="zbt-num">4</html:span>提示词</html:h2>
+
+      <html:div class="zbt-row is-block">
+        <html:label class="zbt-k" for="zbt-ai-prompt">句子翻译</html:label>
+        <html:div class="zbt-v">
+          <html:textarea id="zbt-ai-prompt" class="zbt-ctl zbt-area" rows="5" placeholder="留空使用内置专业默认"/>
+        </html:div>
+      </html:div>
+
+      <html:div class="zbt-row is-block">
+        <html:label class="zbt-k" for="zbt-ai-wordprompt">单词释义</html:label>
+        <html:div class="zbt-v">
+          <html:textarea id="zbt-ai-wordprompt" class="zbt-ctl zbt-area" rows="4" placeholder="词典不可用或关闭、单词改走 AI 时使用"/>
+        </html:div>
+      </html:div>
+
+      <html:div class="zbt-btnrow">
+        <button id="zbt-reset-prompt" class="zbt-btn" label="恢复默认提示词"/>
+      </html:div>
+
+      <html:p class="zbt-hint">占位符：{text}=选中原文，{word}=单词，{target}=目标语言，{source}=原文语言（自动检测时显示「自动检测」）。</html:p>
+    </html:section>
+
+    <!-- 5 收藏存储 -->
+    <html:section class="zbt-panel">
+      <html:h2 class="zbt-panel-h"><html:span class="zbt-num">5</html:span>收藏存储</html:h2>
+
+      <html:div class="zbt-row is-block">
+        <html:label class="zbt-k" for="zbt-favdir">收藏列表位置</html:label>
+        <html:div class="zbt-v">
+          <html:input type="text" id="zbt-favdir" class="zbt-ctl" placeholder="/Users/用户名/Zotero/zotero-better-translate-favorites.csv"/>
+        </html:div>
+      </html:div>
+
+      <html:div class="zbt-btnrow">
+        <button id="zbt-favpick" class="zbt-btn" label="选择存储位置"/>
+        <button id="zbt-favreset" class="zbt-btn" label="恢复默认位置"/>
+      </html:div>
+
+      <html:p class="zbt-hint">收藏以 CSV 保存，同时同步一份到 Zotero 笔记；文件丢失时可从笔记恢复。</html:p>
+    </html:section>
+
+    <html:footer class="zbt-about">
+      <html:span>Translation-Notebook · 为 Zotero 提供划词翻译、词典与变量抽取</html:span>
+      <html:span class="zbt-about-links">工具 → 插件 查看状态 · 帮助见 README</html:span>
+    </html:footer>
+
+  </html:div>
+</vbox>

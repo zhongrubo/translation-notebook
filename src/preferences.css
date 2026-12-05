@@ -1,0 +1,204 @@
+/* Translation-Notebook 设置面板 —— 分组卡片式（参考 Attanger 版面：浅灰底、分组面板、左标签右取值） */
+.zbt-prefs {
+	--zbt-bg: #f2f2f2;
+	--zbt-surface: #ededed;
+	--zbt-line: #cacaca;
+	--zbt-ink: #232323;
+	--zbt-sub: #6b6b6b;
+	--zbt-accent: #2b66d3;
+	--zbt-tint: #dee1ec;
+	--zbt-ctl: #fafafa;
+	--zbt-r: 6px;
+	background: var(--zbt-bg);
+	color: var(--zbt-ink);
+	font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "PingFang SC", "Microsoft YaHei", sans-serif;
+	font-size: 13px;
+	line-height: 1.5;
+}
+
+.zbt-prefs .zbt-page { padding: 4px 0 10px; }
+.zbt-prefs [hidden="true"], .zbt-prefs .zbt-ctl[hidden="true"] { display: none !important; }
+
+/* ---------- 页头 ---------- */
+/* 标题由 Zotero 设置面板按 pane 的 rawLabel 自动注入（h1），
+   这里不再自带同名 h1，只负责排版，避免标题重复出现两次 */
+.zbt-prefs .zbt-page > h1 {
+	margin: 2px 0 2px; font-size: 18px; font-weight: 600;
+	letter-spacing: -0.01em; line-height: 1.3;
+}
+.zbt-prefs .zbt-hero {
+	display: flex; align-items: center; justify-content: space-between; gap: 16px;
+	padding: 0 2px 14px;
+}
+.zbt-prefs .zbt-hero-sub { margin: 0; color: var(--zbt-sub); font-size: 12px; }
+.zbt-prefs .zbt-state { color: var(--zbt-sub); font-size: 11.5px; white-space: normal; max-width: 42%; text-align: end; }
+
+/* ---------- 分组面板 ---------- */
+.zbt-prefs .zbt-panel {
+	background: var(--zbt-surface);
+	border: 1px solid var(--zbt-line);
+	border-radius: var(--zbt-r);
+	padding: 13px 15px 14px;
+	margin: 0 0 10px;
+}
+.zbt-prefs .zbt-panel-h {
+	display: flex; align-items: center; gap: 8px;
+	margin: 0 0 10px; font-size: 13px; font-weight: 600;
+}
+.zbt-prefs .zbt-num {
+	display: inline-flex; align-items: center; justify-content: center;
+	width: 18px; height: 18px; border-radius: 50%;
+	background: var(--zbt-tint); color: var(--zbt-accent);
+	font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums;
+}
+
+/* ---------- 行：左标签 / 右取值 ---------- */
+.zbt-prefs .zbt-row { display: flex; align-items: center; gap: 14px; min-height: 34px; padding: 3px 0; }
+.zbt-prefs .zbt-k { flex: 0 0 auto; color: var(--zbt-ink); font-size: 13px; }
+.zbt-prefs .zbt-v { margin-inline-start: auto; display: flex; justify-content: flex-end; min-width: 0; width: 380px; }
+.zbt-prefs .zbt-v > * { width: 100%; }
+.zbt-prefs .zbt-v.is-narrow { width: 220px; }
+.zbt-prefs .zbt-row.is-block { display: block; }
+.zbt-prefs .zbt-row.is-block .zbt-k { display: block; margin: 0 0 6px; }
+.zbt-prefs .zbt-row.is-block .zbt-v { width: auto; margin: 0; display: block; }
+
+/* 服务商旁的「API 文档」入口：跳转该服务商官方 API 配置文档 */
+.zbt-prefs .zbt-doclink {
+	flex: 0 0 auto; min-height: 0; height: 22px; margin: 0; padding: 0 8px;
+	border: 1px solid color-mix(in srgb, var(--zbt-line) 85%, transparent);
+	border-radius: 5px; background: transparent; appearance: none;
+	color: var(--zbt-accent); font: inherit; font-size: 11.5px; line-height: 20px;
+	cursor: pointer; white-space: nowrap; user-select: none;
+}
+.zbt-prefs .zbt-doclink:hover {
+	border-color: color-mix(in srgb, var(--zbt-accent) 42%, var(--zbt-line));
+	background: color-mix(in srgb, var(--zbt-accent) 8%, transparent);
+}
+.zbt-prefs .zbt-doclink:active { background: color-mix(in srgb, var(--zbt-accent) 14%, transparent); }
+.zbt-prefs .zbt-doclink[hidden] { display: none !important; }
+
+/* 点词对照复选框 */
+.zbt-prefs .zbt-check {
+	display: flex; align-items: center; gap: 7px;
+	font-size: 12.5px; line-height: 1.45; cursor: pointer; user-select: none;
+}
+.zbt-prefs .zbt-check input { margin: 0; accent-color: var(--zbt-accent); flex: none; }
+
+/* 小标题（深度思考） */
+.zbt-prefs .zbt-sub-h {
+	margin: 12px 0 6px; color: var(--zbt-ink); font-size: 12.5px; font-weight: 600;
+}
+
+/* ---------- 控件 ---------- */
+.zbt-prefs .zbt-ctl,
+.zbt-prefs menulist,
+.zbt-prefs input[type="text"],
+.zbt-prefs input[type="password"] {
+	height: 30px; box-sizing: border-box;
+	border: 1px solid var(--zbt-line); border-radius: var(--zbt-r);
+	background: var(--zbt-ctl); color: var(--zbt-ink);
+	font: inherit; font-size: 13px; padding: 0 9px;
+	appearance: none;
+}
+.zbt-prefs menulist { padding: 0 4px 0 6px; }
+.zbt-prefs menulist:hover, .zbt-prefs .zbt-ctl:hover { border-color: color-mix(in srgb, var(--zbt-line) 60%, var(--zbt-ink)); }
+.zbt-prefs menulist:focus-within, .zbt-prefs .zbt-ctl:focus {
+	outline: 2px solid color-mix(in srgb, var(--zbt-accent) 32%, transparent);
+	outline-offset: 0;
+}
+.zbt-prefs .zbt-area {
+	height: auto; min-height: 76px; padding: 8px 10px;
+	line-height: 1.55; resize: vertical;
+	font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 12px;
+}
+.zbt-prefs .zbt-area::placeholder,
+.zbt-prefs input::placeholder { color: color-mix(in srgb, var(--zbt-ink) 38%, transparent); }
+
+/* ---------- 三选一卡片 ---------- */
+.zbt-prefs .zbt-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.zbt-prefs .zbt-cards.is-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.zbt-prefs .zbt-card {
+	position: relative; display: block;
+	padding: 9px 12px 10px 30px;
+	border: 1px solid var(--zbt-line); border-radius: var(--zbt-r);
+	cursor: pointer; user-select: none;
+}
+.zbt-prefs .zbt-card:hover { border-color: color-mix(in srgb, var(--zbt-line) 55%, var(--zbt-ink)); }
+.zbt-prefs .zbt-card input[type="radio"] {
+	position: absolute; inset-inline-start: 10px; top: 11px;
+	margin: 0; accent-color: var(--zbt-accent);
+}
+.zbt-prefs .zbt-card-t { display: block; font-size: 13px; font-weight: 600; }
+.zbt-prefs .zbt-card-d { display: block; margin-top: 2px; color: var(--zbt-sub); font-size: 11.5px; line-height: 1.45; }
+.zbt-prefs .zbt-card-tag {
+	display: inline-block; margin-top: 7px; padding: 1px 6px;
+	border-radius: 4px; background: color-mix(in srgb, var(--zbt-tint) 70%, transparent);
+	color: var(--zbt-accent); font-size: 10.5px; line-height: 1.5;
+}
+.zbt-prefs .zbt-card.is-on {
+	background: var(--zbt-tint);
+	border-color: color-mix(in srgb, var(--zbt-accent) 38%, var(--zbt-line));
+}
+.zbt-prefs .zbt-card.is-on .zbt-card-tag { background: color-mix(in srgb, var(--zbt-accent) 14%, transparent); }
+
+/* ---------- 提示条 ---------- */
+.zbt-prefs .zbt-callout {
+	display: flex; gap: 9px; align-items: flex-start;
+	margin-top: 10px; padding: 9px 11px;
+	border: 1px solid var(--zbt-line); border-radius: var(--zbt-r);
+	background: color-mix(in srgb, var(--zbt-accent) 5%, transparent);
+}
+.zbt-prefs .zbt-ci { color: var(--zbt-accent); font-size: 13px; line-height: 1.4; }
+.zbt-prefs .zbt-callout-body { min-width: 0; }
+.zbt-prefs .zbt-callout-t { display: block; font-size: 12px; font-weight: 600; }
+.zbt-prefs .zbt-callout-d {
+	display: block; margin-top: 1px; color: var(--zbt-sub);
+	font-size: 11.5px; line-height: 1.5; white-space: normal; overflow-wrap: anywhere;
+}
+
+/* ---------- 说明文字 ---------- */
+.zbt-prefs .zbt-hint {
+	display: block; margin: 8px 0 0; max-width: 660px;
+	color: var(--zbt-sub); font-size: 11.5px; line-height: 1.55;
+	white-space: normal;
+}
+
+/* ---------- 字段多选框 ---------- */
+.zbt-prefs .zbt-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px 14px; }
+.zbt-prefs .zbt-field {
+	display: inline-flex; align-items: center; gap: 6px;
+	padding: 2px 0; font-size: 12.5px; cursor: pointer; user-select: none;
+}
+.zbt-prefs .zbt-field input { margin: 0; accent-color: var(--zbt-accent); }
+
+/* ---------- 按钮 ---------- */
+.zbt-prefs .zbt-btnrow { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px; }
+.zbt-prefs .zbt-btn {
+	height: 30px; min-width: 0; padding: 0 14px;
+	border: 1px solid var(--zbt-line); border-radius: var(--zbt-r);
+	background: var(--zbt-ctl); color: var(--zbt-ink);
+	font: inherit; font-size: 12.5px; cursor: pointer;
+	display: inline-flex; align-items: center; justify-content: center;
+}
+.zbt-prefs .zbt-btn:hover { background: color-mix(in srgb, var(--zbt-ink) 5%, var(--zbt-ctl)); }
+.zbt-prefs .zbt-btn:active { background: color-mix(in srgb, var(--zbt-ink) 9%, var(--zbt-ctl)); }
+
+/* ---------- 页脚 ---------- */
+.zbt-prefs .zbt-about {
+	display: flex; justify-content: space-between; gap: 16px;
+	padding: 4px 2px 0; color: var(--zbt-sub); font-size: 11.5px;
+}
+
+/* ---------- 深色 ---------- */
+@media (prefers-color-scheme: dark) {
+	.zbt-prefs {
+		--zbt-bg: #1d1d1f;
+		--zbt-surface: #28282a;
+		--zbt-line: #47474a;
+		--zbt-ink: #ededed;
+		--zbt-sub: #a1a1a6;
+		--zbt-accent: #7c9cf5;
+		--zbt-tint: #333a4d;
+		--zbt-ctl: #303033;
+	}
+}

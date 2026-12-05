@@ -14,7 +14,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -e
-          XPI="translation-notebook-1.0.0.xpi"
+          XPI="translation-notebook-${TAG#v}.xpi"
           TAG="${GITHUB_REF_NAME}"
           gh release create "$TAG" "$XPI" snap.png \
             --title "Translation-Notebook ${TAG#v}" \

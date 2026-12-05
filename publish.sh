@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Translation-Notebook 一键发布
-# 用法：bash publish.sh [版本号，默认 v1.0.0]   （先 cd 到该文件所在目录再执行）
+# 用法：bash publish.sh [版本号，默认 v1.0.88]   （先 cd 到该文件所在目录再执行）
 set -euo pipefail
 REPO="${REPO:-zhongrubo/translation-notebook}"
-XPI="${XPI:-translation-notebook-1.0.0.xpi}"
-VERSION="${1:-v1.0.0}"
+VERSION="${1:-v1.0.88}"
+XPI="${XPI:-translation-notebook-${VERSION#v}.xpi}"
 
 # 1) 重算包 hash
 HASH=$(shasum -a 256 "$XPI" | awk '{print $1}')
@@ -24,7 +24,8 @@ fs.writeFileSync(p, JSON.stringify(u, null, 2) + '\n');
 NODE
 
 # 3) 提交并发布
-git add updates.json && git commit -m "chore: bump to $VERSION" && git push || true
+cp "$XPI" translation-notebook.xpi
+git add updates.json translation-notebook.xpi && git commit -m "chore: bump to $VERSION" && git push || true
 git tag -f "$VERSION" && git push -f origin "$VERSION" || true
 gh release create "$VERSION" "$XPI" snap.png --title "Translation-Notebook ${VERSION#v}" --notes "见仓库 README" --repo "$REPO" \
   || gh release upload "$VERSION" "$XPI" snap.png --repo "$REPO" --clobber || true

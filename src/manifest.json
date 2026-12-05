@@ -1,0 +1,22 @@
+{
+  "manifest_version": 2,
+  "name": "Translation-Notebook",
+  "version": "1.0.88",
+  "description": "选中单词即查词典，选中短语/句子即 AI 翻译；译文可编辑；金句原文收藏为可检索的分类列表（词典/AI/收藏）。",
+  "author": "zrb",
+  "homepage_url": "https://github.com/",
+  "applications": {
+    "zotero": {
+      "id": "zotero-better-translate@zrb.local",
+      "update_url": "https://raw.githubusercontent.com/zhongrubo/translation-notebook/main/updates.json",
+      "strict_min_version": "7.0",
+      "strict_max_version": "10.0.*"
+    }
+  },
+  "icons": {
+    "32": "icon-32.png",
+    "48": "icon.png",
+    "96": "icon@2x.png",
+    "128": "icon-128.png"
+  }
+}
