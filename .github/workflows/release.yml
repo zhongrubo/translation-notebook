@@ -14,9 +14,10 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -e
-          XPI="translation-notebook-${TAG#v}.xpi"
           TAG="${GITHUB_REF_NAME}"
+          XPI="translation-notebook-${TAG#v}.xpi"
           gh release create "$TAG" "$XPI" snap.png \
             --title "Translation-Notebook ${TAG#v}" \
-            --notes "自动发布：$TAG" || true
+            --notes "Translation-Notebook ${TAG#v}：源码、测试与安装包。A−/A+ 颜色统一，最大化三页布局。" \
+            || true
           gh release upload "$TAG" "$XPI" snap.png --clobber || true

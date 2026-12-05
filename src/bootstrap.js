@@ -11,7 +11,7 @@ try { Zotero.debug('[Translation-Notebook] EVALUATED'); } catch (e) {}
  * ============================================================ */
 
 const PLUGIN_ID = 'zotero-better-translate@zrb.local';
-let ZBT_VERSION = '1.0.89';
+let ZBT_VERSION = '1.0.90';
 const LOG_PREF = 'extensions.zotero.bettertranslate.log';
 const LOG_MAX = 60;
 
@@ -1242,6 +1242,12 @@ const POPUP_CSS = `
 .tpz-ov.tpz-max .tpz-card {
 	flex:1 1 auto; min-height:0; max-height:none !important; overflow:auto;
 }
+
+/* ===== 1.0.90 A−A+ 与操作按钮同色：用实色，避免灰底透色偏深 ===== */
+.tpz-ov .tpz-action,
+.tpz-ov .tpz-zbtn { color:#737373; }
+.tpz-ov.tpz-dark .tpz-action,
+.tpz-ov.tpz-dark .tpz-zbtn { color:#9a9a9a; }
 `;
 
 /* ---------------- 基础 ---------------- */

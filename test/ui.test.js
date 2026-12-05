@@ -141,6 +141,8 @@ ok('原文行渲染在译文区内、随译文一起滚动', /st\.outEl\.innerHT
 
 /* ---------- CSS 状态类 ---------- */
 const css = code.slice(code.indexOf('const POPUP_CSS = `'), code.indexOf('`;', code.indexOf('const POPUP_CSS = `')));
+ok('A−/A+ 与操作按钮同色（浅色）', /\.tpz-ov \.tpz-action,\s*\.tpz-ov \.tpz-zbtn \{ color:#737373; \}/.test(css));
+ok('A−/A+ 与操作按钮同色（深色）', /\.tpz-ov\.tpz-dark \.tpz-action,\s*\.tpz-ov\.tpz-dark \.tpz-zbtn \{ color:#9a9a9a; \}/.test(css));
 ok('最大化：译文容器填满剩余高度', /\.tpz-ov\.tpz-max \.tpz-pair\s*\{[^}]*flex:1 1 auto/.test(css));
 ok('最大化：底部操作栏贴底', /\.tpz-ov\.tpz-max \.tpz-actions,[\s\S]*?margin-top:auto/.test(css));
 ok('最大化：收藏/阅读内容填满', /\.tpz-ov\.tpz-max \.tpz-flist,[\s\S]*?flex:1 1 auto/.test(css));
