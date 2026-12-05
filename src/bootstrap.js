@@ -11,7 +11,7 @@ try { Zotero.debug('[Translation-Notebook] EVALUATED'); } catch (e) {}
  * ============================================================ */
 
 const PLUGIN_ID = 'zotero-better-translate@zrb.local';
-let ZBT_VERSION = '1.0.88';
+let ZBT_VERSION = '1.0.89';
 const LOG_PREF = 'extensions.zotero.bettertranslate.log';
 const LOG_MAX = 60;
 
@@ -1220,6 +1220,27 @@ const POPUP_CSS = `
 .tpz-ov.tpz-dark mark.tpz-hl {
 	background:rgba(64,114,229,.35);
 	box-shadow:inset 0 -1.5px 0 rgba(122,160,255,.75);
+}
+
+/* ===== 1.0.89 最大化：内容填满，底部操作栏统一贴底 ===== */
+.tpz-ov.tpz-max .tpz-pane { flex:1 1 auto; min-height:0; }
+/* 翻译页：译文滚动容器/可编辑区一起长高，按钮落到窗口底部 */
+.tpz-ov.tpz-max .tpz-pair {
+	flex:1 1 auto; min-height:0; max-height:none !important;
+}
+.tpz-ov.tpz-max .tpz-pair > .tpz-out {
+	flex:1 1 auto; min-height:0; max-height:none !important;
+	overflow:visible; /* 滚动交给 .tpz-pair，避免双层滚动条 */
+}
+.tpz-ov.tpz-max .tpz-actions,
+.tpz-ov.tpz-max .tpz-ffoot,
+.tpz-ov.tpz-max .tpz-readbar {
+	flex:none; margin-top:auto;
+}
+/* 收藏/阅读页：列表/卡片填满剩余高度，底部按钮贴底 */
+.tpz-ov.tpz-max .tpz-flist,
+.tpz-ov.tpz-max .tpz-card {
+	flex:1 1 auto; min-height:0; max-height:none !important; overflow:auto;
 }
 `;
 

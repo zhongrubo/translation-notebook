@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Translation-Notebook 一键发布
-# 用法：bash publish.sh [版本号，默认 v1.0.88]   （先 cd 到该文件所在目录再执行）
+# 用法：bash publish.sh [版本号，默认 v1.0.89]   （先 cd 到该文件所在目录再执行）
 set -euo pipefail
 REPO="${REPO:-zhongrubo/translation-notebook}"
-VERSION="${1:-v1.0.88}"
+VERSION="${1:-v1.0.89}"
 XPI="${XPI:-translation-notebook-${VERSION#v}.xpi}"
 
 # 1) 重算包 hash

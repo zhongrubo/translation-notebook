@@ -3,9 +3,9 @@
     "zotero-better-translate@zrb.local": {
       "updates": [
         {
-          "version": "1.0.88",
-          "update_link": "https://github.com/zhongrubo/translation-notebook/releases/download/v1.0.88/translation-notebook-1.0.88.xpi",
-          "update_hash": "sha256:0fd7da8dbb78d25fee9c2662ea909459925ec7375fc48623cdba1a709dca23cb",
+          "version": "1.0.89",
+          "update_link": "https://github.com/zhongrubo/translation-notebook/releases/download/v1.0.89/translation-notebook-1.0.89.xpi",
+          "update_hash": "sha256:e8d7d31a3da8d6bba662b99d60e61e000bcb708e4bb90c2237f3261624d8d82d",
           "applications": {
             "zotero": {
               "strict_min_version": "7.0",

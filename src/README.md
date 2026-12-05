@@ -12,7 +12,9 @@
 
 ## 界面预览
 
-![Translation-Notebook 截图](../snap.png)
+![Translation-Notebook 截图](snap.png)
+
+> 截图文件 `snap.png` 已随发布包提供，仓库中请放在根目录。
 
 ## 安装
 
@@ -74,9 +76,9 @@
 
 ## 开发者
 
-- 源码目录：`src/`（`manifest.json`、`bootstrap.js`、`prefs.js`、`preferences.*`、`adapter.js`、图标与 locale）
+- 源码文件：`manifest.json`、`bootstrap.js`（根目录），`preferences.xhtml / preferences.js / preferences.css（根目录）`（原生设置面板），根目录 `prefs.js`（默认偏好）
 - 原理：Zotero 官方 Reader API `Zotero.Reader.registerEventListener('renderTextSelectionPopup', …)` + 官方 `Zotero.PreferencePanes.register(...)`（详见 [Zotero 7 for Developers](https://www.zotero.org/support/dev/zotero_7_for_developers#custom_reader_event_handlers)）
-- 重新打包：进入 `src/` 后执行 `zip -r -X ../translation-notebook-1.0.88.xpi manifest.json bootstrap.js prefs.js preferences.xhtml preferences.js preferences.css adapter.js icon.png icon@2x.png icon-32.png icon-128.png locale README.md REQUIREMENTS.md`
+- 重新打包：`zip -r -X zotero-better-translate.xpi manifest.json bootstrap.js prefs.js preferences.xhtml preferences.js preferences.css`
 
 ## 常见问题
 
@@ -90,6 +92,15 @@
 2. 若看到 `registerPreferencePane 失败：…`，说明面板注册被 Zotero 拒绝，错误文本同时写入了偏好 `extensions.zotero.bettertranslate.pane-error`。
 3. 若日志出现 `Error opening input stream (invalid filename?) … !/preferences.js`，说明 Zotero 读不到已安装 XPI 里的面板脚本——通常是**旧版本残留 / 安装包被覆盖**导致。处理：插件管理器里卸载本插件 → 完全退出 Zotero（⌘Q）→ 重新打开 → 工具 → 插件 → 齿轮 → Install Plugin From File… 重新安装。
 4. 面板脚本自身异常会在面板底部显示「⚠ 面板初始化异常：…」，把该行发回即可定位。
+
+## 1.0.89 变更
+
+**优化**
+- 最大化时，三个页面的内容区自动填满剩余高度：
+  - 翻译页的译文文本框撑满窗口，复制译文 / 收藏原文 / 打开收藏 / 字号按钮统一贴到窗口底部；
+  - 收藏页的列表撑满，底部「打开本地收藏」贴底；
+  - 阅读页的卡片撑满，底部「加入全部标签 / 复制到笔记」贴底。
+- 译文滚动交给 `.tpz-pair`，避免最大化时出现双层滚动条。
 
 ## 1.0.88 变更
 

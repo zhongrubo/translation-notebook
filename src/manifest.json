@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "Translation-Notebook",
-  "version": "1.0.88",
+  "version": "1.0.89",
   "description": "选中单词即查词典，选中短语/句子即 AI 翻译；译文可编辑；金句原文收藏为可检索的分类列表（词典/AI/收藏）。",
   "author": "zrb",
   "homepage_url": "https://github.com/",

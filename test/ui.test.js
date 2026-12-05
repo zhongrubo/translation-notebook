@@ -141,6 +141,9 @@ ok('原文行渲染在译文区内、随译文一起滚动', /st\.outEl\.innerHT
 
 /* ---------- CSS 状态类 ---------- */
 const css = code.slice(code.indexOf('const POPUP_CSS = `'), code.indexOf('`;', code.indexOf('const POPUP_CSS = `')));
+ok('最大化：译文容器填满剩余高度', /\.tpz-ov\.tpz-max \.tpz-pair\s*\{[^}]*flex:1 1 auto/.test(css));
+ok('最大化：底部操作栏贴底', /\.tpz-ov\.tpz-max \.tpz-actions,[\s\S]*?margin-top:auto/.test(css));
+ok('最大化：收藏/阅读内容填满', /\.tpz-ov\.tpz-max \.tpz-flist,[\s\S]*?flex:1 1 auto/.test(css));
 ok('弹窗外框改为外置 ring，标题栏与页面同宽', /box-shadow:0 0 0 1px var\(--z-border\)/.test(css) && /\.tpz-ov \.tpz-head\s*\{[^}]*margin:-8px -10px 0/.test(css));
 ok('标题栏采用 Zotero 灰色', /--z-header:#f2f2f2/.test(css));
 ok('弹窗采用 Zotero 浅色/深色底色', /--z-bg:#fff/.test(css) && /--z-bg:#1e1e1e/.test(css));

@@ -1,6 +1,6 @@
 # Translation-Notebook（Zotero 7 ~ 10 插件）
 
-**最新版本：1.0.88** · [下载 XPI](https://github.com/zhongrubo/translation-notebook/releases/download/v1.0.88/translation-notebook-1.0.88.xpi) · [更新日志](CHANGELOG.md) · [源码](src/)
+**最新版本：1.0.89** · [下载 XPI](https://github.com/zhongrubo/translation-notebook/releases/download/v1.0.89/translation-notebook-1.0.89.xpi) · [更新日志](CHANGELOG.md) · [源码](src/)
 
 在 Zotero 阅读器中**选中文字即翻译**，结果直接显示在 **Zotero 自带的“文本选中”弹窗内**，不另生成任何窗口：
 - 选中**单个英文单词**（带引号、括号、逗号句号、连字符、所有格、缩写点均可）→ **单词模式**：先用**词典**，词典关闭或取词失败时改用 **AI 单词讲解**（释义/理解/用法/辨析）；
@@ -16,13 +16,13 @@
 
 ![Translation-Notebook 截图](snap.png)
 
-更多截图：[浅色 / 深色 Zotero 配色](docs/theme-light-dark.png) · [标题栏与页面布局](docs/header-layout.png) · [图标重绘前后](docs/icon-redraw.png)
+更多截图：[浅色 / 深色 Zotero 配色](docs/theme-light-dark.png) · [标题栏与页面布局](docs/header-layout.png) · [最大化三页布局](docs/maximize-layout.png) · [图标重绘前后](docs/icon-redraw.png)
 
 ## 安装
 
 1. 打开 Zotero 7 / 8 / 9 / 10 → 菜单 **工具 → 插件**（或 编辑 → 设置 → 插件）；
 2. 右上角齿轮 → **Install Plugin From File…**；
-3. 选择 `translation-notebook-1.0.88.xpi`（或仓库根目录的 `translation-notebook.xpi`），重启或直接启用；
+3. 选择 `translation-notebook-1.0.89.xpi`（或仓库根目录的 `translation-notebook.xpi`），重启或直接启用；
 4. 打开任意 PDF / 文献阅读器，**选中文本**即可看到翻译结果。
 
 > 本插件兼容 **Zotero 7.0 ~ 10.0.x**（manifest：`7.0` ~ `10.0.*`）。
@@ -83,7 +83,7 @@
 - 打包：
   ```bash
   cd src
-  zip -r -X ../translation-notebook-1.0.88.xpi \
+  zip -r -X ../translation-notebook-1.0.89.xpi \
     manifest.json bootstrap.js prefs.js preferences.xhtml preferences.js preferences.css adapter.js \
     icon.png icon@2x.png icon-32.png icon-128.png locale README.md REQUIREMENTS.md
   ```
