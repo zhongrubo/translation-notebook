@@ -85,9 +85,9 @@ for (const btn of ['data-e="copy"', 'data-e="fav"', 'data-e="favopen"', 'data-e=
 }
 ok('收藏页有打开本地收藏按钮', tpl.includes('data-e="openfav"') && tpl.includes('打开本地收藏'));
 ok('阅读页有加入全部标签', tpl.includes('data-e="tagall"') && tpl.includes('加入全部标签'));
-ok('字号按钮只出现在翻译页', (tpl.match(/\$\{zoom\}/g) || []).length === 1);
-ok('收藏页没有字号按钮', !/data-e="fcount"><\/span>\$\{zoom\}/.test(tpl));
-ok('阅读页没有字号按钮', !/data-e="tagall"[^]*?\$\{zoom\}/.test(tpl));
+ok('翻译/收藏/阅读三页都有字号按钮', (tpl.match(/\$\{zoom\}/g) || []).length === 3);
+ok('收藏页有字号按钮', /data-e="fcount"><\/span>[^]*?\$\{zoom\}/.test(tpl));
+ok('阅读页有字号按钮', /data-e="tagall"[^]*?\$\{zoom\}/.test(tpl));
 
 /* ---------- 逐句对照 ---------- */
 ok('弹窗有逐句对照容器', tpl.includes('data-e="pair"') && tpl.includes('data-e="out"'));

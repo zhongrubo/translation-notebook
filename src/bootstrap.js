@@ -6,12 +6,12 @@ try { Zotero.debug('[Translation-Notebook] EVALUATED'); } catch (e) {}
 
 /* ============================================================
  *  Translation-Notebook（原 zotero-better-translate）  (Zotero 7 ~ 10)
- *  重建版 1.14.0 起（当前 1.16.3）：单词→词典，短语/句→AI；结果浮层显示；
- *  金句收藏存本地 CSV，并注册到右侧信息栏「金句收藏」区块。
+ *  单词→词典，短语/句→AI；结果浮层显示；
+ *  收藏原文存本地 CSV，并注册到右侧信息栏「翻译单词本」区块。
  * ============================================================ */
 
 const PLUGIN_ID = 'zotero-better-translate@zrb.local';
-let ZBT_VERSION = '1.0.90';
+let ZBT_VERSION = '1.2.3';
 const LOG_PREF = 'extensions.zotero.bettertranslate.log';
 const LOG_MAX = 60;
 
@@ -197,6 +197,7 @@ const DEFAULT_WORD_PROMPT = '你是资深的英语词汇教学专家，正在讲
 
 /* 译文显示模式：translation=普通（只显示译文）/ bilingual=对照（原文在上、译文在下） */
 function displayMode(v) { return v === 'bilingual' ? 'bilingual' : 'translation'; }
+const DEFAULT_FONT_SIZE = 13.5;
 
 const DEFAULT_SETTINGS = {
 	ai: {
@@ -205,7 +206,7 @@ const DEFAULT_SETTINGS = {
 		thinking: 'off'
 	},
 	dict: { provider: 'youdao', url: DICT_PRESETS.youdao.url, path: '', lang: 'zh', headers: '', keys: {} },
-	ui: { mode: 'auto', display: 'translation', wordLink: true },
+	ui: { mode: 'auto', display: 'translation', wordLink: true, fontSize: DEFAULT_FONT_SIZE },
 	read: { extras: '' },
 	fav: { dir: '' }
 };
@@ -214,10 +215,10 @@ const POPUP_CSS = `
 /* ===== 弹窗基础样式 ===== */
 	.tpz-ov, .tpz-ov * { box-sizing: border-box; }
 .tpz-ov {
-		--sub:#63636a; --line:rgba(0,0,0,.07); --line-strong:rgba(0,0,0,.11); --hover:rgba(120,120,120,.09); --accent:rgba(0,0,0,.28);
+		--sub:#63636a; --line:rgba(0,0,0,.07); --line-strong:rgba(0,0,0,.11); --hover:rgba(120,120,120,.09);
 		display:flex; flex-direction:column; gap:6px;
 		background:#ffffff; color:#1b1a1f;
-		border:1px solid var(--line); border-radius:10px;
+		border:1px solid var(--line); border-radius:6px;
 		box-shadow:0 6px 20px rgba(0,0,0,.07), 0 1px 2px rgba(0,0,0,.04);
 		padding:7px 10px 7px; width:100%;
 		font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue","PingFang SC","Microsoft YaHei",sans-serif;
@@ -226,7 +227,7 @@ const POPUP_CSS = `
 .tpz-ov .tpz-head { display:flex; align-items:center; gap:6px; user-select:none;
 		margin:-8px -11px 6px; padding:8px 11px 6px;
 		background:linear-gradient(180deg, #ededef, #e6e6e9);
-		border-radius:10px 10px 0 0;
+		border-radius:6px 6px 0 0;
 }
 .tpz-ov .tpz-tab { display:inline-flex; align-items:center; justify-content:center; height:24px;
 		border:none; border-radius:6px; background:transparent;
@@ -246,26 +247,16 @@ const POPUP_CSS = `
 }
 .tpz-ov .tpz-headtools { margin-left:auto; display:flex; gap:2px; align-items:center;
 }
-.tpz-ov .tpz-btn { border:1px solid transparent; border-radius:4px; background:transparent; color:inherit;
+.tpz-ov .tpz-btn { border:1px solid transparent; border-radius:6px; background:transparent; color:inherit;
 		font-size:calc(var(--tpz-fs, 13.5px) * 0.963); padding:2px 9px; cursor:pointer; font-family:inherit;
 }
 .tpz-ov .tpz-btn:hover { background:var(--hover);
-}
-.tpz-ov .tpz-fzbtn { font-weight:400; color:var(--sub); opacity:.75; letter-spacing:.5px;
-		font-size:calc(var(--tpz-fs, 13.5px) * 0.889); padding:1px 6px; min-width:22px; text-align:center;
-}
-.tpz-ov .tpz-iconbtn { border:1px solid transparent; border-radius:4px; background:transparent; color:var(--sub);
-		padding:3px 4px; cursor:pointer; display:inline-flex; align-items:center;
-}
-.tpz-ov .tpz-iconbtn:hover { background:var(--hover); color:inherit;
-}
-.tpz-ov .tpz-iconbtn svg { width:13px; height:13px; display:block;
 }
 .tpz-ov .tpz-actions { display:flex; align-items:center; gap:6px; flex-wrap:wrap;
 		margin-top:6px;
 }
 .tpz-ov .tpz-action { display:inline-flex; align-items:center; gap:5px;
-		border:1px solid var(--line); border-radius:7px; background:rgba(128,128,128,.02); color:inherit;
+		border:1px solid var(--line); border-radius:6px; background:rgba(128,128,128,.02); color:inherit;
 		font-size:calc(var(--tpz-fs, 13.5px) * 0.889); line-height:1.15; padding:4px 10px; cursor:pointer; font-family:inherit; user-select:none;
 }
 .tpz-ov .tpz-action:hover { background:var(--hover);
@@ -320,7 +311,7 @@ const POPUP_CSS = `
 .tpz-ov .tpz-wordhint[hidden] { display:none !important; }
 .tpz-ov mark.tpz-hl {
 		background:linear-gradient(180deg, transparent 10%, rgba(64,132,255,.24) 10%, rgba(64,132,255,.24) 92%, transparent 92%);
-		color:inherit; border-radius:2px; padding:0 1px;
+		color:inherit; border-radius:6px; padding:0 1px;
 		box-shadow:inset 0 -1.5px 0 rgba(43,102,211,.55);
 		box-decoration-break:clone; -webkit-box-decoration-break:clone;
 }
@@ -355,26 +346,12 @@ const POPUP_CSS = `
 .tpz-ov .tpz-zbtn:hover { background:rgba(255,255,255,.9); color:#2f2f36;
 }
 /* ===== 阅读页：单项加入 / 手动编辑 / 底部按钮 ===== */
-	.tpz-ov .tpz-var { position:relative; padding:5px 30px 6px 7px; margin:0 -7px 2px; border:1px solid transparent; border-radius:8px;
-}
-.tpz-ov .tpz-var:hover { border-color:var(--line); background:rgba(120,120,120,.045);
-}
-.tpz-ov .tpz-var.is-added { background:rgba(120,120,120,.055);
-}
-.tpz-ov .tpz-vtools { position:absolute; right:5px; top:4px; display:inline-flex; gap:2px; opacity:0; transition:opacity .12s;
-}
-.tpz-ov .tpz-var:hover .tpz-vtools, .tpz-ov .tpz-var.is-editing .tpz-vtools { opacity:1;
-}
 .tpz-ov .tpz-vbtn { width:19px; height:19px; display:inline-flex; align-items:center; justify-content:center; padding:0;
-		border:1px solid var(--line); border-radius:5px; background:rgba(255,255,255,.75); color:var(--sub); cursor:pointer;
+		border:1px solid var(--line); border-radius:6px; background:rgba(255,255,255,.75); color:var(--sub); cursor:pointer;
 }
 .tpz-ov .tpz-vbtn:hover { background:#fff; border-color:var(--line-strong); color:#2f2f36;
 }
 .tpz-ov .tpz-vbtn svg { width:11px; height:11px;
-}
-.tpz-ov .tpz-var [contenteditable]:focus { outline:none; background:rgba(120,120,120,.07); border-radius:4px; box-shadow:0 0 0 2px rgba(90,120,200,.16);
-}
-.tpz-ov .tpz-var.is-editing .tpz-vname { border-bottom:1px dashed var(--line-strong);
 }
 .tpz-ov .tpz-readbar { display:flex; align-items:center; gap:8px; margin-top:9px;
 }
@@ -387,7 +364,7 @@ const POPUP_CSS = `
 }
 .tpz-ov .tpz-fchip:hover { color:#3a3a40;
 }
-.tpz-ov .tpz-fchip.is-on { border-color:var(--line-strong); background:#fff; color:#1b1a1f; font-weight:600;
+.tpz-ov .tpz-fchip.is-on { border-color:var(--line-strong); background:var(--z-selected); color:var(--z-text); font-weight:600;
 }
 .tpz-ov .tpz-fchip small { font-weight:400; color:var(--sub);
 }
@@ -404,8 +381,6 @@ const POPUP_CSS = `
 }
 .tpz-ov .tpz-frow { display:grid; grid-template-columns:42px minmax(0,1fr) minmax(0,1fr) 69px; gap:0;
 		align-items:stretch; padding:0; cursor:pointer; border-bottom:1px solid var(--ctl-line);
-}
-.tpz-ov .tpz-frow:last-child { border-bottom:none;
 }
 .tpz-ov .tpz-fcell { display:flex; flex-direction:column; gap:3px; min-width:0; max-width:100%; padding:7px 9px;
 		border-right:1px solid var(--ctl-line); overflow:hidden;
@@ -427,18 +402,13 @@ const POPUP_CSS = `
 .tpz-ov .tpz-frow:hover, .tpz-ov .tpz-frow.is-even:hover { background:#eef0f3;
 }
 .tpz-ov .tpz-fkind { justify-self:center; align-self:start; height:16px; margin:7px 0 0; font-size:calc(var(--tpz-fs, 13.5px) * 0.741); line-height:15px;
-		padding:0 5px; border-radius:4px; border:1px solid var(--line-strong); color:var(--sub); white-space:nowrap;
+		padding:0 5px; border-radius:6px; border:1px solid var(--line-strong); color:var(--sub); white-space:nowrap;
 }
 .tpz-ov .tpz-frow > .tpz-fkind { border-right:none;
 }
 .tpz-ov .tpz-fkind.w { color:#4a4a52;
 }
-.tpz-ov .tpz-fbody { flex:1; min-width:0;
-}
 .tpz-ov .tpz-ftext { font-size:calc(var(--tpz-fs, 13.5px) * 0.926); line-height:1.45; white-space:normal; overflow-wrap:anywhere; word-break:break-word; max-width:100%;
-}
-.tpz-ov .tpz-fmeta { display:flex; gap:6px; font-size:calc(var(--tpz-fs, 13.5px) * 0.778); color:var(--sub); margin-top:2px;
-		white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
 }
 .tpz-ov .tpz-ftime { font-size:calc(var(--tpz-fs, 13.5px) * 0.926); color:#6a6a72; line-height:1.5;
 		white-space:normal; overflow-wrap:anywhere; word-break:break-word; max-width:100%;
@@ -464,8 +434,6 @@ const POPUP_CSS = `
 	.tpz-ov .tpz-ftr { font-size:calc(var(--tpz-fs, 13.5px) * 0.852); color:#4a4a52; line-height:1.45; margin-top:0;
 		white-space:normal; overflow-wrap:anywhere; word-break:break-word; max-width:100%;
 }
-.tpz-ov .tpz-frow.is-rich { padding:7px 8px;
-}
 .tpz-ov .tpz-fhead { display:grid; grid-template-columns:42px minmax(0,1fr) minmax(0,1fr) 69px; gap:0; position:sticky; top:0; z-index:2; background:#fff;
 		padding:0; font-size:calc(var(--tpz-fs, 13.5px) * 0.778); color:var(--sub); letter-spacing:.2px;
 		border-bottom:none;
@@ -474,18 +442,6 @@ const POPUP_CSS = `
 		white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-align:center;
 }
 .tpz-ov .tpz-ftr.is-empty { color:var(--sub); opacity:.75; text-decoration:underline dotted; text-underline-offset:2px; cursor:pointer;
-}
-.tpz-ov .tpz-fpair { display:grid; grid-template-columns:1fr 1fr; gap:16px; align-items:start;
-}
-.tpz-ov .tpz-fcol { min-width:0; font-size:calc(var(--tpz-fs, 13.5px) * 0.926); line-height:1.5;
-		display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden;
-}
-.tpz-ov .tpz-fcol.tr { color:#3f3f47;
-}
-.tpz-ov .tpz-fcol.tr.miss { color:var(--sub); font-style:normal;
-}
-.tpz-ov .tpz-fsub { grid-column:1 / -1; font-size:calc(var(--tpz-fs, 13.5px) * 0.778); color:var(--sub); margin-top:1px;
-		display:flex; gap:6px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
 }
 /* ===== 阅读（变量与实验设计）页 ===== */
 	.tpz-ov .tpz-card { display:flex; flex-direction:column; gap:2px; padding:6px 9px 7px;
@@ -506,15 +462,9 @@ const POPUP_CSS = `
 }
 .tpz-ov .tpz-clabel .tpz-dot.ex { background:rgba(0,0,0,.2);
 }
-.tpz-ov .tpz-var { padding:2px 0 5px;
-}
-.tpz-ov .tpz-var + .tpz-var { margin-top:3px;
-}
-.tpz-ov .tpz-vhead { display:flex; align-items:center; gap:6px; flex-wrap:wrap;
-}
 .tpz-ov .tpz-vname { font-size:calc(var(--tpz-fs, 13.5px) * 0.963); font-weight:600;
 }
-.tpz-ov .tpz-badge { font-size:calc(var(--tpz-fs, 13.5px) * 0.778); line-height:1.3; padding:1px 6px; border-radius:3px;
+.tpz-ov .tpz-badge { font-size:calc(var(--tpz-fs, 13.5px) * 0.778); line-height:1.3; padding:1px 6px; border-radius:6px;
 		border:1px solid var(--line-strong); color:var(--sub); background:rgba(255,255,255,.75); white-space:nowrap;
 }
 .tpz-ov .tpz-badge.within { border-style:dashed;
@@ -523,36 +473,7 @@ const POPUP_CSS = `
 }
 .tpz-ov .tpz-vdef b { font-weight:600; color:#45454d;
 }
-.tpz-ov .tpz-levels { display:flex; flex-wrap:wrap; gap:4px; align-items:center;
-}
-.tpz-ov .tpz-lvtxt { font-size:calc(var(--tpz-fs, 13.5px) * 0.815); color:var(--sub); margin-right:1px;
-}
-.tpz-ov .tpz-chip { display:inline-flex; align-items:center; gap:4px; height:20px; font-size:calc(var(--tpz-fs, 13.5px) * 0.852); line-height:1;
-		padding:0 7px; border-radius:5px; background:rgba(255,255,255,.9); border:1px solid var(--line);
-}
-.tpz-ov .tpz-chip small { color:var(--sub); font-size:calc(var(--tpz-fs, 13.5px) * 0.778);
-}
-.tpz-ov .tpz-design { font-size:calc(var(--tpz-fs, 13.5px) * 0.96); line-height:1.7;
-}
-.tpz-ov .tpz-design .tpz-n { font-weight:600; font-variant-numeric:tabular-nums;
-}
-.tpz-ov .tpz-design .tpz-lv { color:var(--sub); font-size:calc(var(--tpz-fs, 13.5px) * 0.889);
-}
-.tpz-ov .tpz-design .tpz-x { color:var(--sub); margin:0 3px; font-size:calc(var(--tpz-fs, 13.5px) * 0.889);
-}
-.tpz-ov .tpz-dnote { font-size:calc(var(--tpz-fs, 13.5px) * 0.87); color:var(--sub); margin-top:2px;
-}
 .tpz-ov .tpz-empty { font-size:calc(var(--tpz-fs, 13.5px) * 0.926); color:var(--sub);
-}
-.tpz-ov .tpz-quote { font-size:calc(var(--tpz-fs, 13.5px) * 0.852); color:var(--sub); line-height:1.55; margin:1px 0 3px;
-		padding-left:7px; border-left:2px solid rgba(128,128,128,.22);
-}
-.tpz-ov .tpz-quote em { font-style:normal; color:#4a4a52;
-}
-.tpz-ov .tpz-more { font-size:calc(var(--tpz-fs, 13.5px) * 0.852); color:var(--sub); cursor:pointer; user-select:none;
-}
-.tpz-ov .tpz-tagrow { display:flex; align-items:center; gap:6px; flex-wrap:wrap;
-		margin-top:6px;
 }
 .tpz-ov .tpz-tagbtn { display:inline-flex; align-items:center; gap:5px; height:22px; border:1px solid var(--line);
 		border-radius:6px; background:rgba(255,255,255,.9); color:inherit; font-size:calc(var(--tpz-fs, 13.5px) * 0.889); line-height:1;
@@ -565,8 +486,6 @@ const POPUP_CSS = `
 .tpz-ov .tpz-tagbtn:disabled:hover { background:transparent;
 }
 .tpz-ov .tpz-tagbtn svg { width:12px; height:12px;
-}
-.tpz-ov .tpz-tagok { color:#2f7d4a; font-size:calc(var(--tpz-fs, 13.5px) * 0.852); line-height:1.5;
 }
 /* ===== 设计规范微调：8px 栅格、统一控件高度、统一左边界 ===== */
 	.tpz-ov { padding:10px 12px 9px;
@@ -613,44 +532,30 @@ const POPUP_CSS = `
 }
 .tpz-ov .tpz-fcount { font-size:calc(var(--tpz-fs, 13.5px) * 0.852); color:var(--sub);
 }
-.tpz-ov .tpz-levels { margin-top:5px; gap:4px;
-}
-.tpz-ov .tpz-design { margin-top:2px;
-}
 /* ===== 阅读页：实验设计 / 自变量 / 因变量 / 无关变量 各自成框 ===== */
 .tpz-ov .tpz-card { padding:0; border:none; background:transparent;
 }
 .tpz-ov .tpz-csec { margin:0; padding:8px 11px 10px; border:1px solid var(--ctl-line, var(--line));
-		border-radius:5px; background:rgba(128,128,128,.03);
+		border-radius:6px; background:rgba(128,128,128,.03);
 }
 .tpz-ov .tpz-csec + .tpz-csec { margin-top:8px;
 }
 .tpz-ov .tpz-clabel { margin:0 0 6px; padding:0; font-size:calc(var(--tpz-fs, 13.5px) * 0.852); letter-spacing:.4px; color:var(--sub);
 }
-.tpz-ov .tpz-var { padding:0; margin:0; border:none; border-radius:0;
-}
-.tpz-ov .tpz-var + .tpz-var { margin-top:10px;
-}
 .tpz-ov .tpz-vname { font-size:calc(var(--tpz-fs, 13.5px) * 0.963); line-height:1.6;
 }
 .tpz-ov .tpz-vdef { margin:3px 0 0; line-height:1.85;
-}
-.tpz-ov .tpz-design { line-height:1.9;
-}
-.tpz-ov .tpz-dnote { margin-top:6px; line-height:1.85;
-}
-.tpz-ov .tpz-levels { margin-top:6px;
 }
 .tpz-ov .tpz-vdef { display:flex; gap:2px; align-items:flex-start;
 }
 .tpz-ov .tpz-vdef b { flex:none;
 }
-.tpz-ov .tpz-fv { flex:1; min-width:0; border-radius:3px;
+.tpz-ov .tpz-fv { flex:1; min-width:0; border-radius:6px;
 }
-.tpz-ov .tpz-fv:hover, .tpz-ov .tpz-vname:hover, .tpz-ov .tpz-design:hover, .tpz-ov .tpz-dnote:hover {
+.tpz-ov .tpz-fv:hover, .tpz-ov .tpz-vname:hover {
 		background:rgba(120,120,120,.06);
 }
-.tpz-ov .tpz-fv:focus, .tpz-ov .tpz-vname:focus, .tpz-ov .tpz-design:focus, .tpz-ov .tpz-dnote:focus {
+.tpz-ov .tpz-fv:focus, .tpz-ov .tpz-vname:focus {
 		outline:none; background:rgba(120,120,120,.09); box-shadow:inset 0 0 0 1px rgba(90,120,200,.22);
 }
 
@@ -679,7 +584,7 @@ const POPUP_CSS = `
 }
 .tpz-ov .tpz-rrow.is-sub > .tpz-rlab { padding-left:2ch; box-sizing:border-box;
 }
-.tpz-ov .tpz-rval { flex:1; min-width:0; padding:3px 8px; border-radius:4px;
+.tpz-ov .tpz-rval { flex:1; min-width:0; padding:3px 8px; border-radius:6px;
 }
 .tpz-ov .tpz-rrow .tpz-fv { display:block; flex:1 1 auto; min-width:40px;
 		white-space:pre-wrap; overflow-wrap:anywhere; word-break:break-word;
@@ -691,21 +596,9 @@ const POPUP_CSS = `
 }
 .tpz-ov.tpz-dark .tpz-rrow { background:transparent; }
 .tpz-ov.tpz-dark .tpz-rrow.is-alt { background:rgba(255,255,255,.045); }
-.tpz-ov .tpz-vline { display:flex; flex-wrap:wrap; align-items:center; gap:4px;
-}
-.tpz-ov .tpz-vline-sub { margin-top:3px; }
-.tpz-ov .tpz-vline .tpz-fv { flex:1 1 auto; min-width:60px; }
-
-.tpz-ov .tpz-colon { flex:none; color:var(--sub); margin-left:-2px;
-}
 .tpz-ov .tpz-flabel { flex:none; font-size:calc(var(--tpz-fs, 13.5px) * 0.93); font-weight:600; color:#45454d;
 }
-.tpz-ov .tpz-levels { display:flex; flex-direction:column; align-items:stretch; gap:3px; margin-top:7px; padding-left:1px;
-}
-.tpz-ov .tpz-lvline { display:flex; flex-wrap:wrap; align-items:baseline; gap:3px; font-size:calc(var(--tpz-fs, 13.5px) * 0.93); line-height:1.7;
-}
-.tpz-ov .tpz-lvname { flex:none; font-weight:500; }
-.tpz-ov .tpz-lvline .tpz-fv { flex:1 1 auto; min-width:50px; }.tpz-ov.tpz-dark .tpz-csec { background:rgba(255,255,255,.045); }
+.tpz-ov .tpz-lvname { flex:none; font-weight:500; }.tpz-ov.tpz-dark .tpz-csec { background:rgba(255,255,255,.045); }
 
 	/* ===== 生产环境：定位 / 状态 / 页签 / 提示 ===== */
 	.tpz-ov { position:fixed; z-index:2147483000; opacity:0; pointer-events:none;
@@ -717,7 +610,7 @@ const POPUP_CSS = `
 	.tpz-ov.tpz-max { width:100% !important; height:100% !important; left:0 !important; top:0 !important; border-radius:0; }
 	.tpz-ov.tpz-max .tpz-out, .tpz-ov.tpz-max .tpz-pair, .tpz-ov.tpz-max .tpz-card, .tpz-ov.tpz-max .tpz-flist { max-height:none !important; }
 	.tpz-ov .tpz-out { font-size:var(--tpz-fs, 13.5px); }
-	.tpz-ov .tpz-ftext, .tpz-ov .tpz-vdef, .tpz-ov .tpz-fmeta { font-size:calc(var(--tpz-fs, 13.5px) * 0.93); }
+	.tpz-ov .tpz-ftext, .tpz-ov .tpz-vdef { font-size:calc(var(--tpz-fs, 13.5px) * 0.93); }
 	.tpz-ov .tpz-toast { position:absolute; left:50%; bottom:44px; transform:translateX(-50%);
 		background:rgba(28,28,32,.86); color:#fff; font-size:calc(var(--tpz-fs, 13.5px) * 0.852); line-height:1; padding:6px 11px;
 		border-radius:6px; opacity:0; transition:opacity .18s ease; pointer-events:none; max-width:78%; text-align:center; }
@@ -754,17 +647,21 @@ const POPUP_CSS = `
 	.tpz-ov.tpz-dark .tpz-phon .tpz-btn { background:rgba(255,255,255,.06); color:#c9c9d2; }
 
 	/* ===== 右侧信息栏「收藏列表」分区（沿用上一版） ===== */
+.tpz-sec button { margin:0; }
 .tpz-sec, .tpz-sec * { box-sizing:border-box;
 }
 .tpz-sec { width:100%; font-size:calc(var(--tpz-fs, 13.5px) * 0.963);
+	--tpz-sec-sel-bg: rgba(255,255,255,.80); --tpz-sec-sel-bg-hover: rgba(255,255,255,.90);
+	--tpz-sec-btn-bg: transparent; --tpz-sec-btn-bg-hover: rgba(128,128,128,.12);
+	--tpz-sec-btn-border: 1px solid rgba(128,128,128,.22);
 }
 .tpz-sec-tools { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; width:100%; margin:2px 0 6px;
 }
 .tpz-sec-tool { height:26px; box-sizing:border-box; display:flex; align-items:center; justify-content:center; gap:3px;
-	border:1px solid rgba(128,128,128,.22); border-radius:8px; background:transparent; color:inherit;
+	border:var(--tpz-sec-btn-border); border-radius:6px; background:var(--tpz-sec-btn-bg); color:inherit;
 	font-size:calc(var(--tpz-fs, 13.5px) * 0.889); cursor:pointer; overflow:hidden; white-space:nowrap;
 }
-.tpz-sec-tool:hover { background:rgba(128,128,128,.12);
+.tpz-sec-tool:hover { background:var(--tpz-sec-btn-bg-hover);
 }
 .tpz-sec-searchrow { margin-bottom:6px;
 }
@@ -786,7 +683,7 @@ const POPUP_CSS = `
 .tpz-sec-acts { display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-top:5px;
 }
 .tpz-sec .tpz-actbtn { display:inline-flex; align-items:center; justify-content:center; height:18px; padding:0 6px;
-	border:none; border-radius:4px; background:transparent; color:inherit; font-family:inherit;
+	border:none; border-radius:6px; background:transparent; color:inherit; font-family:inherit;
 	font-size:calc(var(--tpz-fs, 13.5px) * 0.852); line-height:1; opacity:.55; cursor:pointer; transition:opacity .1s ease, background .1s ease;
 }
 .tpz-sec .tpz-actbtn:hover { opacity:1; background:rgba(128,128,128,.12);
@@ -797,17 +694,19 @@ const POPUP_CSS = `
 }
 
 	/* ===== 右侧信息栏：筛选与排序（沿用上一版） ===== */
-.tpz-sortmenu { display:flex; flex-direction:column; gap:2px; border:1px solid rgba(128,128,128,.18); border-radius:8px;
+.tpz-sortmenu { display:flex; flex-direction:column; gap:2px; border:1px solid rgba(128,128,128,.18); border-radius:6px;
 	padding:4px; margin-bottom:6px;
 }
 .tpz-filters { display:flex; gap:8px; align-items:center; margin-top:8px; flex-wrap:wrap;
 }
-.tpz-filters .tpz-fbtn { border:1px solid rgba(128,128,128,.5); border-radius:10px; background:transparent;
+.tpz-filters .tpz-fbtn { border:var(--tpz-sec-btn-border); border-radius:6px; background:var(--tpz-sec-btn-bg);
 	color:inherit; font-size:calc(var(--tpz-fs, 13.5px) * 0.889); padding:3px 14px; cursor:pointer; font-family:inherit;
 }
-.tpz-filters .tpz-fbtn:hover { background:rgba(128,128,128,.14);
+.tpz-filters .tpz-fbtn:hover { background:var(--tpz-sec-btn-bg-hover);
 }
-.tpz-filters .tpz-fbtn.on { background:rgba(128,128,128,.24); border-color:rgba(128,128,128,.75); font-weight:600;
+.tpz-filters .tpz-fbtn.on { background:var(--tpz-sec-btn-bg); border-color:rgba(128,128,128,.55); font-weight:600;
+}
+.tpz-filters .tpz-fbtn.on:hover { background:var(--tpz-sec-btn-bg-hover); border-color:rgba(128,128,128,.65);
 }
 
 	/* ===== 标题栏最终样式：色块通栏 + macOS 页签（左上角） ===== */
@@ -817,7 +716,7 @@ const POPUP_CSS = `
 		display:flex; align-items:center; gap:6px; user-select:none;
 		margin:-13px -13px 10px; padding:9px 13px 8px;
 		background:linear-gradient(180deg, #ececee, #e4e4e8);
-		border-radius:10px 10px 0 0;
+		border-radius:6px 6px 0 0;
 	}
 	.tpz-ov .tpz-tabs { display:flex; align-items:center; gap:2px; padding:0; height:26px; background:transparent; border-radius:0; }
 	.tpz-ov .tpz-tab {
@@ -839,9 +738,7 @@ const POPUP_CSS = `
 		--ctl-line-2: rgba(0,0,0,.10);
 		--ctl-r: 6px;
 	}
-	.tpz-ov .tpz-action, .tpz-ov .tpz-ibtn, .tpz-ov .tpz-zoom, .tpz-ov .tpz-linkbtn,
-	.tpz-ov .tpz-tagbtn, .tpz-ov .tpz-fsearch, .tpz-ov .tpz-fchip, .tpz-ov .tpz-chip,
-	.tpz-ov .tpz-vbtn {
+	.tpz-ov .tpz-action, .tpz-ov .tpz-ibtn, .tpz-ov .tpz-zoom, .tpz-ov .tpz-linkbtn, .tpz-ov .tpz-tagbtn, .tpz-ov .tpz-fsearch, .tpz-ov .tpz-fchip, .tpz-ov .tpz-vbtn {
 		border:1px solid var(--ctl-line); border-radius:var(--ctl-r);
 	}
 	.tpz-ov .tpz-action:hover, .tpz-ov .tpz-ibtn:hover, .tpz-ov .tpz-linkbtn:hover,
@@ -904,7 +801,7 @@ const POPUP_CSS = `
 }
 .tpz-ov .tpz-vname, .tpz-ov .tpz-flabel, .tpz-ov .tpz-lvname { font-weight:400; font-size:calc(var(--tpz-fs, 13.5px) * 0.926); color:inherit;
 }
-.tpz-ov .tpz-badge { font-size:calc(var(--tpz-fs, 13.5px) * 0.926); font-weight:400; height:auto; padding:0 4px; line-height:1.6; border-radius:3px;
+.tpz-ov .tpz-badge { font-size:calc(var(--tpz-fs, 13.5px) * 0.926); font-weight:400; height:auto; padding:0 4px; line-height:1.6; border-radius:6px;
 }
 .tpz-ov .tpz-rrow.is-sub > .tpz-rlab { padding-left:2ch; box-sizing:border-box;
 }
@@ -924,7 +821,7 @@ const POPUP_CSS = `
 
 /* ===== 圆角与交互规范（最终覆盖）=====
    10px 窗口 / 8px 容器 / 6px 控件，遵循「内层圆角 = 外层圆角 − 内边距」的嵌套规则 */
-.tpz-ov { --r-win:10px; --r-card:8px; --r-ctl:6px; }
+.tpz-ov { --r-win: 6px; --r-card: 6px; --r-ctl: 6px; }
 .tpz-ov { border-radius: var(--r-win); }
 .tpz-ov .tpz-head { border-radius: var(--r-win) var(--r-win) 0 0; }
 .tpz-ov .tpz-csec,
@@ -936,7 +833,6 @@ const POPUP_CSS = `
 .tpz-ov .tpz-empty { border-radius: var(--r-card); }
 .tpz-ov .tpz-action,
 .tpz-ov .tpz-btn,
-.tpz-ov .tpz-iconbtn,
 .tpz-ov .tpz-ibtn,
 .tpz-ov .tpz-zoom,
 .tpz-ov .tpz-zbtn,
@@ -945,9 +841,7 @@ const POPUP_CSS = `
 .tpz-ov .tpz-fsearch,
 .tpz-ov .tpz-fchip,
 .tpz-ov .tpz-fbtn,
-.tpz-ov .tpz-chip,
 .tpz-ov .tpz-vbtn,
-.tpz-ov .tpz-var,
 .tpz-ov .tpz-tabs,
 .tpz-ov .tpz-tab,
 .tpz-ov .tpz-out,
@@ -969,7 +863,7 @@ const POPUP_CSS = `
 .tpz-ov .tpz-out::-webkit-scrollbar-thumb,
 .tpz-ov .tpz-pair::-webkit-scrollbar-thumb,
 .tpz-ov .tpz-card::-webkit-scrollbar-thumb,
-.tpz-ov .tpz-flist::-webkit-scrollbar-thumb { background:rgba(0,0,0,.16); border-radius:4px; }
+.tpz-ov .tpz-flist::-webkit-scrollbar-thumb { background:rgba(0,0,0,.16); border-radius:6px; }
 .tpz-dark .tpz-out::-webkit-scrollbar-thumb,
 .tpz-dark .tpz-pair::-webkit-scrollbar-thumb,
 .tpz-dark .tpz-card::-webkit-scrollbar-thumb,
@@ -1025,9 +919,7 @@ const POPUP_CSS = `
 
 	/* ===== 字号缩放：控件随字号长高，文字不被固定高度裁切 ===== */
 	.tpz-ov { font-size:var(--tpz-fs, 13.5px); }
-	.tpz-ov .tpz-action, .tpz-ov .tpz-tagbtn, .tpz-ov .tpz-linkbtn, .tpz-ov .tpz-actbtn,
-	.tpz-ov .tpz-ibtn, .tpz-ov .tpz-zbtn, .tpz-ov .tpz-fchip, .tpz-ov .tpz-chip,
-	.tpz-ov .tpz-tab, .tpz-ov .tpz-fsearch, .tpz-ov .tpz-sec-tool {
+	.tpz-ov .tpz-action, .tpz-ov .tpz-tagbtn, .tpz-ov .tpz-linkbtn, .tpz-ov .tpz-actbtn, .tpz-ov .tpz-ibtn, .tpz-ov .tpz-zbtn, .tpz-ov .tpz-fchip, .tpz-ov .tpz-tab, .tpz-ov .tpz-fsearch, .tpz-ov .tpz-sec-tool {
 		height:auto; min-height:calc(var(--tpz-fs, 13.5px) * 1.63); line-height:normal;
 	}
 	.tpz-ov .tpz-tabs { height:auto; min-height:calc(var(--tpz-fs, 13.5px) * 1.78); }
@@ -1065,19 +957,17 @@ const POPUP_CSS = `
 .tpz-ov .tpz-head { margin:-8px -10px 0; padding:7px 10px; gap:8px; }
 .tpz-ov .tpz-tabs { height:auto; min-height:max(24px, calc(var(--tpz-fs, 13.5px) * 1.78)); }
 .tpz-ov .tpz-tab { height:auto; min-height:max(22px, calc(var(--tpz-fs, 13.5px) * 1.63)); padding:0 12px; }
-.tpz-ov .tpz-action, .tpz-ov .tpz-linkbtn, .tpz-ov .tpz-tagbtn,
-.tpz-ov .tpz-fchip, .tpz-ov .tpz-fsearch, .tpz-ov .tpz-ibtn, .tpz-ov .tpz-zbtn,
-.tpz-ov .tpz-iconbtn, .tpz-ov .tpz-btn {
+.tpz-ov .tpz-action, .tpz-ov .tpz-linkbtn, .tpz-ov .tpz-tagbtn, .tpz-ov .tpz-fchip, .tpz-ov .tpz-fsearch, .tpz-ov .tpz-ibtn, .tpz-ov .tpz-zbtn, .tpz-ov .tpz-btn {
 	box-sizing:border-box; height:auto; min-height:max(22px, calc(var(--tpz-fs, 13.5px) * 1.63));
 	border-radius:var(--ctl-r);
 }
-.tpz-ov .tpz-ibtn, .tpz-ov .tpz-iconbtn { width:max(22px, calc(var(--tpz-fs, 13.5px) * 1.63)); min-width:0; padding:0; }
+.tpz-ov .tpz-ibtn { width:max(22px, calc(var(--tpz-fs, 13.5px) * 1.63)); min-width:0; padding:0; }
 .tpz-ov .tpz-action, .tpz-ov .tpz-linkbtn, .tpz-ov .tpz-tagbtn, .tpz-ov .tpz-fchip { padding:0 10px; }
 .tpz-ov .tpz-fsearch { padding:0 8px; }
 .tpz-ov .tpz-zoom { height:auto; min-height:max(22px, calc(var(--tpz-fs, 13.5px) * 1.63)); align-items:stretch; }
 .tpz-ov .tpz-pane { gap:6px; }
 .tpz-ov .tpz-zoom .tpz-zbtn { min-height:0; }
-.tpz-ov .tpz-fkind { height:auto; min-height:0; line-height:1.5; border-radius:4px; }
+.tpz-ov .tpz-fkind { height:auto; min-height:0; line-height:1.5; border-radius:6px; }
 .tpz-ov .tpz-actions, .tpz-ov .tpz-ffoot, .tpz-ov .tpz-readbar { gap:8px; margin-top:0; }
 .tpz-ov .tpz-fbar { gap:6px; margin:0; }
 .tpz-ov .tpz-csec { padding:10px 12px; }
@@ -1122,11 +1012,11 @@ const POPUP_CSS = `
 /* 首尾页签/缩放按钮自己做圆角，避免容器裁切产生的毛边 */
 .tpz-ov .tpz-tabs .tpz-tab:first-child,
 .tpz-ov .tpz-zoom .tpz-zbtn:first-child {
-	border-radius:calc(var(--ctl-r) - 1px) 0 0 calc(var(--ctl-r) - 1px);
+	border-radius:var(--ctl-r) 0 0 var(--ctl-r);
 }
 .tpz-ov .tpz-tabs .tpz-tab:last-child,
 .tpz-ov .tpz-zoom .tpz-zbtn:last-child {
-	border-radius:0 calc(var(--ctl-r) - 1px) calc(var(--ctl-r) - 1px) 0;
+	border-radius:0 var(--ctl-r) var(--ctl-r) 0;
 }
 /* 点击选中时不要出现额外焦点框/内框 */
 .tpz-ov .tpz-tab:focus, .tpz-ov .tpz-tab:focus-visible,
@@ -1173,7 +1063,7 @@ const POPUP_CSS = `
 	padding:8px 10px 7px;
 	background:var(--z-header);
 	border-bottom:1px solid var(--z-border-soft);
-	border-radius:var(--r-win, 10px) var(--r-win, 10px) 0 0;
+	border-radius:var(--r-win, 6px) var(--r-win, 6px) 0 0;
 }
 .tpz-ov.tpz-dark .tpz-head { background:var(--z-header); }
 .tpz-ov.tpz-max .tpz-head { margin:0 -12px 8px; padding-left:12px; padding-right:12px; border-radius:0; }
@@ -1248,6 +1138,328 @@ const POPUP_CSS = `
 .tpz-ov .tpz-zbtn { color:#737373; }
 .tpz-ov.tpz-dark .tpz-action,
 .tpz-ov.tpz-dark .tpz-zbtn { color:#9a9a9a; }
+
+/* ===== 1.0.91 页签文字不加粗、颜色加深；A−A+ 与「复制译文」同色 ===== */
+.tpz-ov .tpz-tab,
+.tpz-ov .tpz-tab.is-on { font-weight:400; }
+.tpz-ov .tpz-tab { color:#46464e; }
+.tpz-ov .tpz-tab:hover { color:#2b2b32; }
+.tpz-ov .tpz-tab.is-on,
+.tpz-ov .tpz-tab.is-on:hover { color:#1b1a1f; }
+.tpz-ov .tpz-action,
+.tpz-ov .tpz-zbtn { color:#737373; }
+.tpz-ov.tpz-dark .tpz-tab { color:#c4c4cd; }
+.tpz-ov.tpz-dark .tpz-tab:hover { color:#f0f0f4; }
+.tpz-ov.tpz-dark .tpz-tab.is-on,
+.tpz-ov.tpz-dark .tpz-tab.is-on:hover { color:#ffffff; }
+.tpz-ov.tpz-dark .tpz-action,
+.tpz-ov.tpz-dark .tpz-zbtn { color:#9a9a9a; }
+
+/* ===== 1.0.92 A−A+ 与「复制译文」文字颜色在所有状态下保持一致 ===== */
+.tpz-ov { --tpz-action-ink:#737373; }
+.tpz-ov.tpz-dark { --tpz-action-ink:#9a9a9a; }
+.tpz-ov .tpz-action,
+.tpz-ov .tpz-action:hover,
+.tpz-ov .tpz-action:focus,
+.tpz-ov .tpz-action:active,
+.tpz-ov .tpz-zbtn,
+.tpz-ov .tpz-zbtn:hover,
+.tpz-ov .tpz-zbtn:focus,
+.tpz-ov .tpz-zbtn:active { color:var(--tpz-action-ink); }
+.tpz-ov.tpz-dark .tpz-action,
+.tpz-ov.tpz-dark .tpz-action:hover,
+.tpz-ov.tpz-dark .tpz-action:focus,
+.tpz-ov.tpz-dark .tpz-action:active,
+.tpz-ov.tpz-dark .tpz-zbtn,
+.tpz-ov.tpz-dark .tpz-zbtn:hover,
+.tpz-ov.tpz-dark .tpz-zbtn:focus,
+.tpz-ov.tpz-dark .tpz-zbtn:active { color:var(--tpz-action-ink); }
+
+/* ===== 1.0.93 收藏表格：完整边框 / 字号自适应 / 文本可选复制 ===== */
+.tpz-ov .tpz-flist {
+	border:1px solid var(--line-strong, var(--line));
+	border-radius:var(--ctl-r, 6px);
+}
+.tpz-ov .tpz-fhead,
+.tpz-ov .tpz-frow {
+	grid-template-columns:
+		max(56px, calc(var(--tpz-fs, 13.5px) * 2.5 + 24px))
+		minmax(0, 1.15fr)
+		minmax(0, 1fr)
+		max(92px, calc(var(--tpz-fs, 13.5px) * 5 + 20px));
+}
+.tpz-ov .tpz-fhead {
+	border-bottom:1px solid var(--line-strong, var(--line));
+}
+.tpz-ov .tpz-frow {
+	border-bottom:1px solid var(--line-strong, var(--line));
+	cursor:default;
+}
+.tpz-ov .tpz-fcell {
+	padding:calc(var(--tpz-fs, 13.5px) * 0.6) calc(var(--tpz-fs, 13.5px) * 0.8);
+	gap:calc(var(--tpz-fs, 13.5px) * 0.28);
+	border-right:1px solid var(--line-strong, var(--line)); border-radius:0;
+	cursor:text; user-select:text; -moz-user-select:text;
+}
+.tpz-ov .tpz-fcell:last-child,
+.tpz-ov .tpz-fh:last-child { border-right:none; }
+.tpz-ov .tpz-fh {
+	padding:calc(var(--tpz-fs, 13.5px) * 0.58) calc(var(--tpz-fs, 13.5px) * 0.8);
+	border-right:1px solid var(--line-strong, var(--line));
+}
+.tpz-ov .tpz-fcell-kind {
+	align-items:center; justify-content:flex-start; text-align:center;
+	padding-left:calc(var(--tpz-fs, 13.5px) * 0.4);
+	padding-right:calc(var(--tpz-fs, 13.5px) * 0.4);
+}
+.tpz-ov .tpz-fcell-kind .tpz-fkind { margin:0; align-self:center; justify-self:center; }
+.tpz-ov .tpz-fcell-stars {
+	align-items:center; justify-content:flex-start;
+	padding-left:calc(var(--tpz-fs, 13.5px) * 0.25);
+	padding-right:calc(var(--tpz-fs, 13.5px) * 0.25);
+	cursor:default; user-select:none; -moz-user-select:none;
+}
+.tpz-ov .tpz-fcell-stars .tpz-fstars {
+	grid-column:auto; grid-row:auto; padding:0; align-items:center; justify-content:center;
+	overflow:visible; gap:3px;
+}
+.tpz-ov .tpz-flist ::selection { background:rgba(64,114,229,.28); }
+/* A−/A+ 随字号一起变宽，避免大字号时控件内文字被裁切 */
+.tpz-ov .tpz-zoom .tpz-zbtn {
+	width:max(34px, calc(var(--tpz-fs, 13.5px) * 1.9 + 8px));
+	min-width:0;
+}
+.tpz-ov .tpz-ffoot,
+.tpz-ov .tpz-readbar { flex-wrap:wrap; row-gap:6px; }
+
+/* ===== 1.0.94 A−/A+ 控件底色改为白色，和普通按钮保持一致 ===== */
+.tpz-ov .tpz-zoom { background:var(--z-control, #fff); }
+.tpz-ov.tpz-dark .tpz-zoom { background:var(--z-control, #404040); }
+
+/* ===== 1.0.95 译文文本框：四边统一 1em 内边距，避免文字贴边/溢出 ===== */
+.tpz-ov .tpz-out,
+.tpz-ov.tpz-max .tpz-out { padding:1em; }
+
+/* ===== 1.0.96 字号重置按钮：图标按钮，紧贴 A+ 右侧 ===== */
+.tpz-ov .tpz-zreset { padding:0; }
+.tpz-ov .tpz-zreset svg { width:1em; height:1em; display:block; }
+
+/* ===== 1.0.97 收藏表格最后一行同样保留单元格下边框 ===== */
+.tpz-ov .tpz-frow:last-child { border-bottom:1px solid var(--line-strong, var(--line)); }
+
+/* ===== 1.0.99 收藏页工具栏：搜索框 + 排序/删除/本地按钮 ===== */
+.tpz-ov .tpz-fbar-right {
+	--tpz-fctrl-w: max(84px, calc(var(--tpz-fs, 13.5px) * 4.6 + 24px));
+	display:flex; align-items:stretch; justify-content:flex-end; flex-wrap:wrap; gap:6px; row-gap:6px;
+	margin-left:auto; max-width:100%;
+}
+.tpz-ov .tpz-fbar-right > .tpz-fchip,
+.tpz-ov .tpz-fbar-right > .tpz-fsearch {
+	flex:0 0 var(--tpz-fctrl-w); width:var(--tpz-fctrl-w); min-width:0;
+}
+.tpz-ov .tpz-fbar-right .tpz-fsearch { margin-left:0; background:rgba(255,255,255,.75); }
+.tpz-ov .tpz-fbar-right .tpz-fsearch input { flex:1 1 auto; width:auto; min-width:0; }
+.tpz-ov .tpz-fsearch .tpz-fsearch-ico { flex:none; font-size:calc(var(--tpz-fs, 13.5px) * 0.9); line-height:1; user-select:none; }
+.tpz-ov .tpz-fchip.tpz-fdel.is-armed { color:#b3261e; border-color:rgba(179,38,30,.45); background:rgba(179,38,30,.08); }
+.tpz-ov.tpz-dark .tpz-fchip.tpz-fdel.is-armed { color:#ff8f86; border-color:rgba(255,143,134,.45); background:rgba(255,143,134,.12); }
+
+/* ===== 1.0.98 单词/译文 Markdown 排版：列表缩进、标题、代码等 ===== */
+.tpz-ov .tpz-out ul,
+.tpz-ov .tpz-out ol {
+	margin:.45em 0 .55em; padding-left:1.55em; list-style-position:outside;
+}
+.tpz-ov .tpz-out ol { padding-left:1.85em; }
+.tpz-ov .tpz-out ul ul, .tpz-ov .tpz-out ul ol,
+.tpz-ov .tpz-out ol ul, .tpz-ov .tpz-out ol ol {
+	margin:.2em 0 .25em; padding-left:1.35em;
+}
+.tpz-ov .tpz-out li { margin:.22em 0; padding-left:.1em; line-height:1.65; }
+.tpz-ov .tpz-out li:first-child { margin-top:0; }
+.tpz-ov .tpz-out li:last-child { margin-bottom:0; }
+.tpz-ov .tpz-out li::marker { color:var(--sub); }
+.tpz-ov .tpz-out .md-h1,
+.tpz-ov .tpz-out .md-h2,
+.tpz-ov .tpz-out .md-h3,
+.tpz-ov .tpz-out .md-h4 {
+	margin:1em 0 .42em; padding-bottom:.22em; font-weight:600; line-height:1.4;
+	color:var(--z-text); border-bottom:1px solid var(--line);
+}
+.tpz-ov .tpz-out .md-h1 { font-size:1.14em; }
+.tpz-ov .tpz-out .md-h2 { font-size:1.08em; }
+.tpz-ov .tpz-out .md-h3 { font-size:1em; }
+.tpz-ov .tpz-out .md-h4 { font-size:.93em; color:var(--sub); border-bottom:none; padding-bottom:0; }
+.tpz-ov .tpz-out .md-sec { margin:.8em 0 .32em; font-weight:600; line-height:1.5; color:var(--z-text); }
+.tpz-ov .tpz-out > :first-child { margin-top:0; }
+.tpz-ov .tpz-out > :last-child { margin-bottom:0; }
+.tpz-ov .tpz-out strong { font-weight:600; }
+.tpz-ov .tpz-out a { color:var(--z-accent, #4072e5); text-decoration:underline; text-underline-offset:2px; }
+.tpz-ov .tpz-out code {
+	font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+	font-size:.9em; padding:.08em .32em; border-radius:6px; background:rgba(128,128,128,.12);
+}
+.tpz-ov .tpz-out pre {
+	margin:.6em 0; padding:.65em .8em; border:1px solid var(--line); border-radius:6px;
+	background:rgba(128,128,128,.08); overflow:auto; line-height:1.55;
+}
+.tpz-ov .tpz-out pre code { padding:0; background:transparent; font-size:.9em; }
+.tpz-ov .tpz-out blockquote {
+	margin:.4em 0 .6em; padding:2px 0 2px 10px; border-left:2px solid var(--line-strong); color:var(--sub);
+}
+.tpz-ov .tpz-out hr { margin:.8em 0; border:none; border-top:1px solid var(--line); }
+
+/* ===== 1.0.100 排序箭头菜单 / 评级列圆形多选框 ===== */
+.tpz-ov .tpz-fbar-right > .tpz-fsortwrap {
+	flex:0 0 var(--tpz-fctrl-w); width:var(--tpz-fctrl-w); min-width:0;
+}
+.tpz-ov .tpz-fsortwrap { position:relative; display:flex; }
+.tpz-ov .tpz-fbar-right .tpz-fsortwrap > .tpz-fsortbtn { flex:1 1 auto; width:100%; min-width:0; }
+.tpz-ov .tpz-fsortbtn.is-open { background:var(--z-hover); }
+.tpz-ov .tpz-fsortmenu {
+	position:absolute; top:calc(100% + 7px); right:0; z-index:60;
+	display:flex; flex-direction:column; gap:2px; min-width:max(148px, 100%);
+	padding:4px; border:1px solid var(--line-strong); border-radius:6px;
+	background:var(--z-bg, #fff); box-shadow:0 8px 24px rgba(0,0,0,.16), 0 2px 6px rgba(0,0,0,.08);
+	white-space:nowrap;
+}
+.tpz-ov .tpz-fsortmenu[hidden] { display:none; }
+.tpz-ov .tpz-fsortmenu::before {
+	content:''; position:absolute; top:-6px; right:max(14px, calc(var(--tpz-fctrl-w, 90px) * 0.5 - 5px));
+	width:10px; height:10px; background:var(--z-bg, #fff);
+	border-left:1px solid var(--line-strong); border-top:1px solid var(--line-strong);
+	transform:rotate(45deg); border-top-left-radius:2px;
+}
+.tpz-ov .tpz-fsortopt {
+	display:flex; align-items:center; justify-content:flex-start; gap:5px;
+	width:100%; height:auto; min-height:max(26px, calc(var(--tpz-fs, 13.5px) * 1.8)); padding:3px 8px; border:none; border-radius:6px;
+	background:transparent; color:var(--z-text); font:inherit;
+	font-size:calc(var(--tpz-fs, 13.5px) * 0.852); line-height:1; text-align:left; cursor:pointer;
+}
+.tpz-ov .tpz-fsortopt::before {
+	content:''; flex:none; width:10px; height:10px; font-size:.85em; line-height:1;
+	color:var(--z-accent, #4072e5); text-align:center;
+}
+.tpz-ov .tpz-fsortopt.is-on::before { content:'✓'; }
+.tpz-ov .tpz-fsortopt:hover { background:var(--z-hover); }
+.tpz-ov .tpz-fsortopt.is-on { font-weight:600; }
+.tpz-ov.tpz-dark .tpz-fsortmenu { box-shadow:0 10px 28px rgba(0,0,0,.5), 0 2px 8px rgba(0,0,0,.3); }
+.tpz-ov .tpz-fcell-stars.is-pick { align-items:center; justify-content:center; cursor:pointer; }
+.tpz-ov .tpz-frow.is-picked { background:rgba(64,114,229,.07); }
+.tpz-ov.tpz-dark .tpz-frow.is-picked { background:rgba(64,114,229,.20); }
+.tpz-ov .tpz-fselbox {
+	box-sizing:border-box; width:1.35em; height:1.35em; min-width:1.35em; min-height:1.35em;
+	padding:0; margin:0; border:1.5px solid var(--line-strong); border-radius:50%;
+	background:var(--z-control, #fff); color:transparent;
+	font-size:calc(var(--tpz-fs, 13.5px) * 1); line-height:1;
+	display:inline-flex; align-items:center; justify-content:center; cursor:pointer; flex:none;
+	transition:background .12s ease, border-color .12s ease, color .12s ease;
+}
+.tpz-ov .tpz-fselbox:hover { border-color:var(--z-accent, #4072e5); }
+.tpz-ov .tpz-fselbox.is-on { background:var(--z-accent, #4072e5); border-color:var(--z-accent, #4072e5); color:#fff; }
+.tpz-ov .tpz-fselbox.is-on::after { content:'✓'; font-size:.78em; font-weight:700; line-height:1; }
+
+
+/* ===== 1.0.101 收藏页工具栏：非最大化两行铺满 / 最大化紧凑等宽 ===== */
+.tpz-ov .tpz-fsortmenu { left:50%; right:auto; transform:translateX(-50%); }
+.tpz-ov .tpz-fsortmenu::before {
+	left:50%; right:auto; transform:translateX(-50%) rotate(45deg);
+}
+.tpz-ov:not(.tpz-max) .tpz-fbar {
+	display:grid; grid-template-columns:repeat(5, minmax(0,1fr)); gap:6px; align-items:stretch;
+}
+.tpz-ov:not(.tpz-max) .tpz-fbar > .tpz-fchip {
+	width:100%; min-width:0; padding:0 4px; justify-content:center;
+	font-size:calc(var(--tpz-fs, 13.5px) * 0.82); overflow:hidden;
+}
+.tpz-ov:not(.tpz-max) .tpz-fbar-right {
+	grid-column:1 / -1; display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:6px;
+	align-items:stretch; justify-content:normal; margin-left:0; width:100%; max-width:none;
+}
+.tpz-ov:not(.tpz-max) .tpz-fbar-right > .tpz-fchip,
+.tpz-ov:not(.tpz-max) .tpz-fbar-right > .tpz-fsearch,
+.tpz-ov:not(.tpz-max) .tpz-fbar-right > .tpz-fsortwrap {
+	flex:initial; width:auto; min-width:0;
+}
+.tpz-ov:not(.tpz-max) .tpz-fbar-right > .tpz-fchip { padding:0 6px; }
+.tpz-ov.tpz-max .tpz-fbar {
+	--tpz-fctrl-w:max(76px, calc(var(--tpz-fs, 13.5px) * 4 + 16px));
+	display:flex; align-items:stretch; gap:4px; flex-wrap:wrap;
+	margin-top:-8px; margin-bottom:2px;
+}
+.tpz-ov.tpz-max .tpz-fbar > .tpz-fchip {
+	flex:0 0 var(--tpz-fctrl-w); width:var(--tpz-fctrl-w); min-width:0; padding:0 6px; justify-content:center;
+}
+.tpz-ov.tpz-max .tpz-fbar-right {
+	--tpz-fctrl-w:max(76px, calc(var(--tpz-fs, 13.5px) * 4 + 16px));
+	flex:0 0 auto; margin-left:auto; gap:4px; row-gap:4px; justify-content:flex-start;
+}
+.tpz-ov.tpz-max .tpz-fbar-right > .tpz-fchip { padding:0 6px; }
+
+
+/* ===== 1.1.1 右侧收藏列表：直角连体页签 + 与弹窗一致的页面表面 ===== */
+.tpz-sec-tabs {
+	display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:0; width:100%;
+	margin:0 0 8px; border:1px solid rgba(128,128,128,.24); border-radius:6px;
+	background:rgba(128,128,128,.06); overflow:hidden;
+}
+.tpz-sec-tab {
+	display:flex; align-items:center; justify-content:center; height:26px; box-sizing:border-box;
+	margin:0; width:100%; min-width:0;
+	border:none; border-right:1px solid rgba(128,128,128,.24); border-radius:0;
+	background:transparent; color:inherit; font-family:inherit;
+	font-size:calc(var(--tpz-fs, 13.5px) * 0.889); font-weight:400; line-height:1; cursor:pointer; white-space:nowrap;
+	padding:0 6px; appearance:none;
+}
+.tpz-sec-tab:last-child { border-right:none; }
+.tpz-sec-tab:hover { background:rgba(128,128,128,.08); }
+.tpz-sec-tab.is-on { background:var(--tpz-sec-sel-bg); font-weight:400; }
+.tpz-sec-tab.is-on:hover { background:var(--tpz-sec-sel-bg-hover); }
+@media (prefers-color-scheme: dark) {
+	.tpz-sec { --tpz-sec-sel-bg: rgba(255,255,255,.16); --tpz-sec-sel-bg-hover: rgba(255,255,255,.22); }
+}
+.tpz-sec-pane[hidden] { display:none !important; }
+.tpz-sec-empty {
+	margin:0; padding:16px 10px; border:1px dashed rgba(128,128,128,.24); border-radius:6px;
+	background:rgba(128,128,128,.025); font-size:calc(var(--tpz-fs, 13.5px) * 0.852); line-height:1.6;
+	opacity:.66; text-align:center;
+}
+.tpz-sec-toast { display:none; font-size:calc(var(--tpz-fs, 13.5px) * 0.815); margin-top:6px; opacity:.85; }
+.tpz-sec-toast.is-on { display:block; }
+.tpz-sec .tpz-ov.tpz-sideview {
+	position:static !important; left:auto !important; top:auto !important; right:auto !important; bottom:auto !important;
+	width:100% !important; height:auto !important; max-height:none !important; margin:0 !important;
+	min-width:0 !important; z-index:auto !important;
+	padding:8px !important; border:1px solid var(--z-border-soft, rgba(0,0,0,.08)) !important; border-radius:6px !important;
+	background:var(--z-bg, #fff) !important; box-shadow:none !important; gap:8px !important;
+	display:flex !important; flex-direction:column !important;
+	opacity:1 !important; pointer-events:auto !important; overflow:visible !important;
+}
+.tpz-sec .tpz-ov.tpz-sideview[hidden] { display:none !important; }
+.tpz-sec .tpz-ov.tpz-sideview .tpz-pair { max-height:42vh; }
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card { max-height:58vh; overflow:auto; }
+
+/* ===== 1.1.2 侧栏收藏页底部筛选常驻 + 翻译/阅读操作整行铺满 ===== */
+.tpz-sec .tpz-filters {
+	display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:6px; width:100%;
+	margin:4px 0 0; padding:6px 0 2px; position:sticky; bottom:0; z-index:3;
+	background:var(--tpz-sec-bg, #f2f2f2); border-top:1px solid rgba(128,128,128,.14);
+}
+.tpz-sec .tpz-filters .tpz-fbtn {
+	width:100%; min-width:0; height:26px; padding:0 6px; box-sizing:border-box;
+	display:flex; align-items:center; justify-content:center;
+}
+.tpz-sec .tpz-ov.tpz-sideview .tpz-actions {
+	display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:6px; width:100%;
+}
+.tpz-sec .tpz-ov.tpz-sideview .tpz-actions .tpz-action {
+	width:100%; min-width:0; padding:0 6px; justify-content:center; box-sizing:border-box;
+}
+.tpz-sec .tpz-ov.tpz-sideview .tpz-readbar {
+	display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:6px; width:100%;
+}
+.tpz-sec .tpz-ov.tpz-sideview .tpz-readbar .tpz-tagbtn {
+	width:100%; min-width:0; padding:0 6px; justify-content:center; box-sizing:border-box;
+}
+
 `;
 
 /* ---------------- 基础 ---------------- */
@@ -1273,6 +1485,8 @@ let globalHooked = false;
 let paneRegistered = false;
 let FAV = { refresh: null };
 const docStates = new WeakMap();
+let lastPopupState = null;
+let sideTab = 'fav';
 const docList = [];
 
 function getMainWindows() {
@@ -1444,8 +1658,8 @@ function extractWord(t) {
 	if (!s) return '';
 	if (/[\u3400-\u9fff\u3040-\u30ff\uac00-\ud7af]/.test(s)) return '';
 	s = s.replace(/-\s+/g, '-');
-	s = s.replace(/^[\s"'“”‘’`´()\[\]{}（）【】《》〈〉「」『』<>,.;:!?、，。；：！？…~·]+/, '')
-		.replace(/[\s"'“”‘’`´()\[\]{}（）【】《》〈〉「」『』<>,.;:!?、，。；：！？…~·]+$/, '');
+	s = s.replace(/^[\s"'“”‘’`´()[\]{}（）【】《》〈〉「」『』<>,.;:!?、，。；：！？…~·]+/, '')
+		.replace(/[\s"'“”‘’`´()[\]{}（）【】《》〈〉「」『』<>,.;:!?、，。；：！？…~·]+$/, '');
 	if (!s || s.length > 45) return '';
 	if (!/\p{L}/u.test(s)) return '';
 	if (!/^[\p{L}\p{N}][\p{L}\p{N}'’\-.]*$/u.test(s)) return '';
@@ -1889,6 +2103,7 @@ function getState(doc, win) {
 			favOpenBtn: null, favBtnAside: null, toastEl: null,
 			fbarEl: null, flistEl: null, fcountEl: null, fheadEl: null, openFavBtn: null,
 			fbarBuilt: false, fchips: null, fSearch: null, favRows: [], favKind: 'all', favQuery: '',
+			favSort: 'file', favDelMode: false, favDelSel: null, favDeleting: false,
 			rcardEl: null, tagAllBtn: null, copyNoteBtn: null, vars: null, varsText: '', varsBusy: false, addedTags: null,
 			outDirty: false, forceOut: false, ovVisible: false, styleEl: null, ovCleanup: []
 		};
@@ -1901,8 +2116,40 @@ function getState(doc, win) {
 		}
 		docStates.set(doc, st);
 		if (!docList.includes(doc)) docList.push(doc);
+		try {
+			const dw = win || doc.defaultView;
+			if (dw) dw.addEventListener('unload', () => {
+				try { if (st.aiAbort) st.aiAbort.abort(); } catch (e) {}
+				try { const i = docList.indexOf(doc); if (i >= 0) docList.splice(i, 1); } catch (e) {}
+				try { docStates.delete(doc); } catch (e) {}
+				try { if (lastPopupState === st) lastPopupState = null; } catch (e) {}
+			}, { once: true });
+		} catch (e) {}
 	}
 	return st;
+}
+function makeSideState(doc, kind) {
+	let fz = DEFAULT_FONT_SIZE;
+	try {
+		const ui = (loadSettings().ui || {});
+		if (typeof ui.fontSize === 'number' && ui.fontSize >= 11 && ui.fontSize <= 26) fz = ui.fontSize;
+	} catch (e) {}
+	return {
+		doc, win: doc.defaultView,
+		lastText: '', seq: 0, busy: false, engineLabel: '', aiAbort: null,
+		resultText: '', outRendered: '', outDisplay: '', err: false, note: '', display: 'translation',
+		pairEl: null, scrollEl: null, wordLink: true, wordHintEl: null, _hoverSrc: null, _hoverWord: '', _hoverT: 0, _wordSeq: 0,
+		itemId: 0, itemTitle: '', wordText: '', wordPhon: null, dark: false,
+		ovEl: null, engineEl: null, phonEl: null, outEl: null, noteEl: null,
+		copyBtn: null, favBtn: null, closeBtn: null,
+		tab: kind === 'read' ? 'read' : 'trans', maxed: true, fontSize: fz, tabBtns: {}, panes: {},
+		favOpenBtn: null, favBtnAside: null, toastEl: null,
+		fbarEl: null, flistEl: null, fcountEl: null, fheadEl: null, openFavBtn: null,
+		fbarBuilt: false, fchips: null, fSearch: null, favRows: [], favKind: 'all', favQuery: '',
+		favSort: 'file', favDelMode: false, favDelSel: null, favDeleting: false,
+		rcardEl: null, tagAllBtn: null, copyNoteBtn: null, vars: null, varsText: '', varsBusy: false, addedTags: null,
+		outDirty: false, forceOut: false, ovVisible: true, styleEl: null, ovCleanup: []
+	};
 }
 function closeOverlay(st) {
 	try {
@@ -1911,6 +2158,8 @@ function closeOverlay(st) {
 		st.ovEl.style.opacity = '0';
 		st.ovEl.style.pointerEvents = 'none';
 		st.ovVisible = false;
+		try { if (st.favCloseSort) st.favCloseSort(); } catch (e) {}
+		try { if (st.favExitDel) st.favExitDel(); } catch (e) {}
 	} catch (e) {}
 	for (const off of (st.ovCleanup || []).splice(0)) { try { off(); } catch (e) {} }
 }
@@ -1991,7 +2240,8 @@ function ensureOverlay(st) {
 	const ov = doc.createElement('div');
 	ov.className = 'tpz-ov';
 	const svgMax = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" shape-rendering="geometricPrecision"><path d="M9.6 2.6h3.8v3.8M6.4 13.4H2.6V9.6M13.4 2.6 9.2 6.8M2.6 13.4l4.2-4.2"/></svg>';
-	const zoom = '<span class="tpz-zoom" title="字号"><button type="button" class="tpz-zbtn" data-e="fzdec" title="缩小">A−</button><button type="button" class="tpz-zbtn" data-e="fzinc" title="放大">A+</button></span>';
+	const svgReset = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" shape-rendering="geometricPrecision" aria-hidden="true"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>';
+	const zoom = '<span class="tpz-zoom" title="字号"><button type="button" class="tpz-zbtn" data-e="fzdec" title="缩小">A−</button><button type="button" class="tpz-zbtn" data-e="fzinc" title="放大">A+</button><button type="button" class="tpz-zbtn tpz-zreset" data-e="fzreset" title="重置为默认字号" aria-label="重置字号">' + svgReset + '</button></span>';
 	ov.innerHTML = `
 		<div class="tpz-head">
 			<div class="tpz-tabs">
@@ -2023,6 +2273,7 @@ function ensureOverlay(st) {
 			<div class="tpz-ffoot">
 				<button type="button" class="tpz-linkbtn" data-e="openfav">打开本地收藏</button>
 				<span class="tpz-fcount" data-e="fcount"></span>
+				${zoom}
 			</div>
 		</div>
 		<div class="tpz-pane" data-e="pane-read" hidden>
@@ -2030,6 +2281,7 @@ function ensureOverlay(st) {
 			<div class="tpz-readbar">
 				<button type="button" class="tpz-tagbtn" data-e="tagall">加入全部标签</button>
 				<button type="button" class="tpz-tagbtn" data-e="copynote">复制到笔记</button>
+				${zoom}
 			</div>
 		</div>
 		<div class="tpz-toast" data-e="toast"></div>`;
@@ -2039,9 +2291,9 @@ function ensureOverlay(st) {
 	st.phonEl = q('phon'); st.outEl = q('out');
 	st.pairEl = q('pair'); st.scrollEl = st.pairEl;
 	st.wordHintEl = q('wordhint');
-	try { const _c = loadSettings(); st.fontSize = Number(_c && _c.ui && _c.ui.fontSize) || 13.5; } catch (e) {}
-	if (st.pairEl) st.pairEl.style.setProperty('--tpz-fs', (st.fontSize || 13.5) + 'px');
-	if (st.outEl) st.outEl.style.setProperty('--tpz-fs', (st.fontSize || 13.5) + 'px');
+	try { const _c = loadSettings(); st.fontSize = Number(_c && _c.ui && _c.ui.fontSize) || DEFAULT_FONT_SIZE; } catch (e) {}
+	if (st.pairEl) st.pairEl.style.setProperty('--tpz-fs', (st.fontSize || DEFAULT_FONT_SIZE) + 'px');
+	if (st.outEl) st.outEl.style.setProperty('--tpz-fs', (st.fontSize || DEFAULT_FONT_SIZE) + 'px');
 	st.copyBtn = q('copy'); st.favBtn = q('fav'); st.favOpenBtn = q('favopen');
 	st.closeBtn = q('close'); st.maxBtn = q('max');
 	// 双击标题栏最大化/还原；双击页签或按钮不触发
@@ -2065,7 +2317,7 @@ function ensureOverlay(st) {
 	setActionBtn(st.copyBtn, 'copy', '复制译文');
 	setActionBtn(st.favBtn, 'bookmark', '收藏原文');
 	setActionBtn(st.favOpenBtn, 'dir', '打开收藏');
-	if (st.favBtn) st.favBtn.title = '把当前选中的原文存入收藏列表';
+	if (st.favBtn) st.favBtn.title = '把当前选中的原文存入翻译单词本';
 	if (st.favOpenBtn) st.favOpenBtn.title = '打开收藏页';
 
 	st.copyBtn.addEventListener('click', () => {
@@ -2088,17 +2340,21 @@ function ensureOverlay(st) {
 	if (st.openFavBtn) st.openFavBtn.addEventListener('click', () => { const r = revealFavFile(); flash(st, r ? ('已打开：' + r) : '无法定位收藏文件'); });
 
 	// 字号：全局记忆
-	let fz = 13.5;
+	let fz = DEFAULT_FONT_SIZE;
 	try {
 		const ui = (loadSettings().ui || {});
 		if (typeof ui.fontSize === 'number' && ui.fontSize >= 11 && ui.fontSize <= 26) fz = ui.fontSize;
 	} catch (e) {}
 	st.fontSize = fz;
 	ov.style.setProperty('--tpz-fs', fz + 'px');
-	const applyFont = (delta) => {
-		const n = Math.max(11, Math.min(26, (st.fontSize || 13.5) + delta));
+	const applyFont = (delta, absolute) => {
+		const cur = Number(st.fontSize) || DEFAULT_FONT_SIZE;
+		const n = absolute != null
+			? Math.max(11, Math.min(26, absolute))
+			: Math.max(11, Math.min(26, cur + delta));
 		if (n === st.fontSize) return;
 		st.fontSize = n;
+		if (st.ovEl) st.ovEl.style.setProperty('--tpz-fs', n + 'px');
 		if (st.pairEl) st.pairEl.style.setProperty('--tpz-fs', n + 'px');
 		if (st.outEl) st.outEl.style.setProperty('--tpz-fs', n + 'px');
 		try {
@@ -2107,10 +2363,12 @@ function ensureOverlay(st) {
 			cfg.ui.fontSize = n;
 			saveSettings(cfg);
 		} catch (e) {}
+		try { refreshReadMetrics(st); } catch (e) {}
 		fitOverlay(st);
 	};
 	for (const b of ov.querySelectorAll('[data-e=fzdec]')) b.addEventListener('click', (e) => { e.stopPropagation(); applyFont(-1); });
 	for (const b of ov.querySelectorAll('[data-e=fzinc]')) b.addEventListener('click', (e) => { e.stopPropagation(); applyFont(1); });
+	for (const b of ov.querySelectorAll('[data-e=fzreset]')) b.addEventListener('click', (e) => { e.stopPropagation(); applyFont(0, DEFAULT_FONT_SIZE); });
 
 	st.outEl.addEventListener('input', () => {
 		st.outDirty = true; st.resultText = outTranslationText(st);
@@ -2135,7 +2393,7 @@ function ensureOverlay(st) {
 	const startDrag = (e) => {
 		if (st.maxed) return;
 		if (e.button !== undefined && e.button !== 0 && e.type === 'mousedown') return;
-		if (e.target.closest('button, input, select, textarea, .tpz-out, .tpz-vdef, [contenteditable="true"]')) return;
+		if (e.target.closest('button, input, select, textarea, .tpz-out, .tpz-vdef, .tpz-flist, [contenteditable="true"]')) return;
 		e.preventDefault();
 		e.stopPropagation();
 		const r = ov.getBoundingClientRect();
@@ -2164,6 +2422,10 @@ function ensureOverlay(st) {
 
 function setTab(st, name) {
 	if (!st.ovEl) return;
+	if (name !== 'fav') {
+		try { if (st.favCloseSort) st.favCloseSort(); } catch (e) {}
+		try { if (st.favExitDel) st.favExitDel(); } catch (e) {}
+	}
 	st.tab = name;
 	for (const k of ['trans', 'fav', 'read']) {
 		if (st.tabBtns[k]) st.tabBtns[k].classList.toggle('is-on', k === name);
@@ -2281,7 +2543,7 @@ function wordAtOffset(text, offset) {
 				return '';
 			} catch (e) {}
 		}
-		const isWord = (ch) => /[\p{L}\p{N}\p{M}'’\-]/u.test(ch);
+		const isWord = (ch) => /[\p{L}\p{N}\p{M}'’-]/u.test(ch);
 		if (!isWord(s[i])) return '';
 		// 无 Intl.Segmenter 时，CJK 取单字，避免把整句当成一个词
 		if (/[\u3400-\u9fff\u3040-\u30ff\uac00-\ud7af]/.test(s[i])) return s[i];
@@ -2382,6 +2644,7 @@ async function doWordAlign(st, srcText, transText, word, transLine) {
 
 /* ---------------- 收藏页 ---------------- */
 const FAV_KINDS = [['all', '全部'], ['word', '单词'], ['phrase', '短语'], ['sentence', '句子'], ['paragraph', '段落']];
+const FAV_SORTS = [['file', '原顺序'], ['new', '时间 新→旧'], ['old', '时间 旧→新'], ['doc', '按文献']];
 function kindOfSrc(t) {
 	const s = String(t || '').trim();
 	if (!s) return 'phrase';
@@ -2403,29 +2666,193 @@ function elOf(doc, tag, cls, text) {
 	if (text != null) n.textContent = text;
 	return n;
 }
+function hasTextSelection(doc) {
+	try {
+		const w = doc && doc.defaultView;
+		const sel = (w && w.getSelection) ? w.getSelection() : (doc && doc.getSelection ? doc.getSelection() : null);
+		return !!(sel && !sel.isCollapsed && String(sel).trim());
+	} catch (e) { return false; }
+}
 async function renderFavPane(st) {
 	if (!st.ovEl) return;
 	const doc = st.doc;
 	if (!st.fbarBuilt && st.fbarEl) {
 		st.fbarBuilt = true;
 		st.fchips = {};
+		let bSort = null, bDel = null, bLocal = null, sortWrap = null, sortMenu = null;
+		let sortOpen = false;
+		const sortLabel = () => {
+			const mode = st.favSort || 'file';
+			return (FAV_SORTS.find(x => x[0] === mode) || FAV_SORTS[0])[1];
+		};
+		const syncSortMenu = () => {
+			if (bSort) bSort.title = '排序：' + sortLabel();
+			if (sortMenu) {
+				const mode = st.favSort || 'file';
+				for (const opt of sortMenu.querySelectorAll('.tpz-fsortopt')) {
+					const on = opt.getAttribute('data-sort-mode') === mode;
+					opt.classList.toggle('is-on', on);
+					opt.setAttribute('aria-checked', on ? 'true' : 'false');
+				}
+			}
+		};
+		const closeSortMenu = () => {
+			sortOpen = false;
+			if (sortMenu) sortMenu.hidden = true;
+			if (bSort) { bSort.classList.remove('is-open'); bSort.setAttribute('aria-expanded', 'false'); }
+		};
+		const openSortMenu = () => {
+			if (!sortMenu) return;
+			syncSortMenu();
+			sortOpen = true;
+			sortMenu.hidden = false;
+			if (bSort) { bSort.classList.add('is-open'); bSort.setAttribute('aria-expanded', 'true'); }
+		};
+		const syncDelBtn = () => {
+			if (!bDel) return;
+			const n = st.favDelSel ? st.favDelSel.size : 0;
+			const active = !!st.favDelMode;
+			bDel.classList.toggle('is-armed', active);
+			bDel.setAttribute('aria-pressed', active ? 'true' : 'false');
+			if (active) {
+				bDel.title = n ? ('点击删除已勾选的 ' + n + ' 条收藏') : '未勾选条目，再次点击可取消删除模式';
+				bDel.setAttribute('aria-label', n ? '删除已选收藏' : '取消删除');
+			} else {
+				bDel.title = '删除收藏（进入勾选模式）';
+				bDel.setAttribute('aria-label', '删除');
+			}
+		};
+		const clearDel = (rerender) => {
+			if (!st.favDelMode && (!st.favDelSel || !st.favDelSel.size)) return;
+			st.favDelMode = false;
+			st.favDelSel = new Set();
+			syncDelBtn();
+			if (rerender) renderFavList(st);
+		};
+		const onDocDown = (ev) => {
+			if (!sortOpen) return;
+			if (sortWrap && ev.target && sortWrap.contains(ev.target)) return;
+			closeSortMenu();
+		};
+		try {
+			st.doc.addEventListener('pointerdown', onDocDown, true);
+			st.doc.addEventListener('mousedown', onDocDown, true);
+		} catch (e) {}
+
 		for (const [k, label] of FAV_KINDS) {
 			const c = elOf(doc, 'span', 'tpz-fchip');
 			const sm = elOf(doc, 'small');
 			c.append(doc.createTextNode(label + ' '), sm);
 			st.fchips[k] = { el: c, n: sm };
-			c.addEventListener('click', () => { st.favKind = k; renderFavList(st); });
+			c.addEventListener('click', () => { closeSortMenu(); clearDel(false); st.favKind = k; renderFavList(st); });
 			st.fbarEl.appendChild(c);
 		}
+		const right = elOf(doc, 'div', 'tpz-fbar-right');
 		const box = elOf(doc, 'span', 'tpz-fsearch');
-		box.innerHTML = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" shape-rendering="geometricPrecision"><circle cx="7" cy="7" r="4.2"/><path d="m10.2 10.2 3 3"/></svg>';
+		const ico = elOf(doc, 'span', 'tpz-fsearch-ico', '🔍');
+		ico.setAttribute('aria-hidden', 'true');
+		box.appendChild(ico);
 		const inp = elOf(doc, 'input');
 		inp.type = 'search'; inp.placeholder = '搜索'; inp.setAttribute('aria-label', '搜索收藏');
-		inp.addEventListener('input', () => { st.favQuery = inp.value; renderFavList(st); });
+		inp.addEventListener('input', () => { closeSortMenu(); clearDel(false); st.favQuery = inp.value; renderFavList(st); });
 		inp.addEventListener('mousedown', (e) => e.stopPropagation());
 		box.appendChild(inp);
-		st.fbarEl.appendChild(box);
+		right.appendChild(box);
+		const mkAct = (label, title, aria, cls, e, parent) => {
+			const b = elOf(doc, 'button', 'tpz-fchip ' + cls);
+			b.type = 'button';
+			b.textContent = label;
+			b.title = title;
+			b.setAttribute('aria-label', aria);
+			b.setAttribute('data-e', e);
+			(parent || right).appendChild(b);
+			return b;
+		};
+		sortWrap = elOf(doc, 'span', 'tpz-fsortwrap');
+		right.appendChild(sortWrap);
+		bSort = mkAct('⇅ 排序', '排序', '排序', 'tpz-fsortbtn', 'fav-sort', sortWrap);
+		bSort.setAttribute('aria-haspopup', 'menu');
+		bSort.setAttribute('aria-expanded', 'false');
+		sortMenu = elOf(doc, 'div', 'tpz-fsortmenu');
+		sortMenu.setAttribute('role', 'menu');
+		sortMenu.hidden = true;
+		sortWrap.appendChild(sortMenu);
+		for (const [mode, label] of FAV_SORTS) {
+			const opt = elOf(doc, 'button', 'tpz-fsortopt', label);
+			opt.type = 'button';
+			opt.setAttribute('role', 'menuitemradio');
+			opt.setAttribute('aria-checked', 'false');
+			opt.setAttribute('data-sort-mode', mode);
+			opt.addEventListener('click', (ev) => {
+				ev.stopPropagation();
+				st.favSort = mode;
+				closeSortMenu();
+				syncSortMenu();
+				renderFavList(st);
+				if (st.flistEl) st.flistEl.scrollTop = 0;
+				flash(st, '排序：' + label);
+			});
+			sortMenu.appendChild(opt);
+		}
+		bDel = mkAct('🗑 删除', '删除收藏（进入勾选模式）', '删除', 'tpz-fdel', 'fav-del');
+		bDel.setAttribute('aria-pressed', 'false');
+		bLocal = mkAct('★ 本地', '打开本地收藏文件', '本地', 'tpz-flocal', 'fav-local');
+		st.fbarEl.appendChild(right);
 		st.fSearch = inp;
+		st.favCloseSort = closeSortMenu;
+		st.favExitDel = () => clearDel(true);
+		st.favSyncDel = syncDelBtn;
+		syncSortMenu();
+		syncDelBtn();
+
+		bSort.addEventListener('click', (ev) => {
+			ev.stopPropagation();
+			if (sortOpen) closeSortMenu(); else openSortMenu();
+		});
+		bDel.addEventListener('click', async () => {
+			if (st.favDeleting) return;
+			closeSortMenu();
+			try {
+				if (!st.favDelMode) {
+					const shown = favFilteredRows(st);
+					if (!shown.length) { flash(st, '没有可删除的收藏'); return; }
+					st.favDelMode = true;
+					st.favDelSel = new Set();
+					syncDelBtn();
+					renderFavList(st);
+					flash(st, '在评级列勾选要删除的条目，再点「删除」');
+					return;
+				}
+				const idxs = Array.from(st.favDelSel || []);
+				if (!idxs.length) {
+					clearDel(false);
+					renderFavList(st);
+					flash(st, '已取消删除');
+					return;
+				}
+				st.favDeleting = true;
+				try {
+					await deleteFavoriteIndices(idxs);
+					st.favDelMode = false;
+					st.favDelSel = new Set();
+					syncDelBtn();
+					await renderFavPane(st);
+					try { if (FAV.refresh) FAV.refresh(); } catch (e) {}
+					flash(st, '已删除 ' + idxs.length + ' 条收藏');
+				} finally { st.favDeleting = false; }
+			} catch (e) {
+				flash(st, '删除失败：' + ((e && e.message) || e));
+				st.favDelMode = false;
+				st.favDelSel = new Set();
+				syncDelBtn();
+				renderFavList(st);
+			}
+		});
+		bLocal.addEventListener('click', () => {
+			closeSortMenu();
+			const r = revealFavFile();
+			flash(st, r ? ('已打开：' + r) : '无法定位收藏文件');
+		});
 	}
 	let rows = [];
 	try { rows = await parseFavorites(); } catch (e) { rows = []; }
@@ -2438,11 +2865,21 @@ async function renderFavPane(st) {
 function favFilteredRows(st) {
 	const rows = st.favRows || [];
 	const q = String(st.favQuery || '').trim().toLowerCase();
-	return rows.filter(r => {
+	const out = rows.filter(r => {
 		if ((st.favKind || 'all') !== 'all' && kindOfSrc(r.source) !== st.favKind) return false;
 		if (q && !((r.source || '').toLowerCase().includes(q) || (r.trans || '').toLowerCase().includes(q) || (r.doc || '').toLowerCase().includes(q))) return false;
 		return true;
 	});
+	const mode = st.favSort || 'file';
+	if (mode === 'new' || mode === 'old') {
+		out.sort((a, b) => {
+			const c = String(a.time || '').localeCompare(String(b.time || ''));
+			return mode === 'old' ? c : -c;
+		});
+	} else if (mode === 'doc') {
+		out.sort((a, b) => String(a.doc || '').localeCompare(String(b.doc || '')) || String(b.time || '').localeCompare(String(a.time || '')));
+	}
+	return out;
 }
 function favStars(rating) {
 	const n = Math.max(0, Math.min(5, parseInt(rating, 10) || 0));
@@ -2467,6 +2904,8 @@ function renderFavList(st) {
 	if (!st.ovEl) return;
 	const doc = st.doc;
 	const rows = st.favRows || [];
+	const delMode = !!st.favDelMode;
+	if (!st.favDelSel) st.favDelSel = new Set();
 	const counts = { all: rows.length, word: 0, phrase: 0, sentence: 0, paragraph: 0 };
 	rows.forEach(r => { counts[kindOfSrc(r.source)] = (counts[kindOfSrc(r.source)] || 0) + 1; });
 	if (st.fchips) for (const [k, c] of Object.entries(st.fchips)) {
@@ -2488,22 +2927,25 @@ function renderFavList(st) {
 		shown.forEach((r, ri) => {
 			const row = elOf(doc, 'div', 'tpz-frow' + (ri % 2 ? ' is-even' : ''));
 			const k = kindOfSrc(r.source);
-			row.appendChild(elOf(doc, 'span', 'tpz-fkind' + (k === 'word' ? ' w' : ''), (FAV_KINDS.find(x => x[0] === k) || [, ''])[1]));
-			const srcCell = elOf(doc, 'div', 'tpz-fcell');
+			// 借用 Zotero Reader 的 reference-row 白名单类，避免其 pointerdown 全局拦截收藏文本的拖选
+			const kindCell = elOf(doc, 'div', 'tpz-fcell tpz-fcell-kind reference-row');
+			kindCell.appendChild(elOf(doc, 'span', 'tpz-fkind' + (k === 'word' ? ' w' : ''), (FAV_KINDS.find(x => x[0] === k) || [null, ''])[1]));
+			row.appendChild(kindCell);
+			const srcCell = elOf(doc, 'div', 'tpz-fcell reference-row');
 			const ftext = elOf(doc, 'div', 'tpz-ftext', r.source || '—');
 			srcCell.appendChild(ftext);
 			const srcLine = elOf(doc, 'div', 'tpz-fsrc');
 			srcLine.appendChild(elOf(doc, 'span', 'tpz-floc', '原文位置：'));
 			srcLine.appendChild(elOf(doc, 'span', 'tpz-flocval', (r.doc || '未记录出处') + (r.page ? ' · p.' + r.page : '')));
 			srcLine.title = '点击定位到该文献';
-			srcLine.addEventListener('click', (ev) => { ev.stopPropagation(); locateSource(st, r); });
+			srcLine.addEventListener('click', (ev) => { ev.stopPropagation(); if (hasTextSelection(st.doc)) return; locateSource(st, r); });
 			srcCell.appendChild(srcLine);
 			const timeLine = elOf(doc, 'div', 'tpz-ftime');
 			timeLine.appendChild(elOf(doc, 'span', 'tpz-floc', '收藏时间：'));
 			timeLine.appendChild(elOf(doc, 'span', 'tpz-flocval', r.time || '—'));
 			srcCell.appendChild(timeLine);
 			row.appendChild(srcCell);
-			const tCell = elOf(doc, 'div', 'tpz-fcell');
+			const tCell = elOf(doc, 'div', 'tpz-fcell reference-row');
 			const tcell = elOf(doc, 'div', 'tpz-ftr' + (r.trans ? '' : ' is-empty'), r.trans || '补译');
 			if (!r.trans) {
 				tcell.title = '点击补译并写入收藏文件';
@@ -2529,25 +2971,55 @@ function renderFavList(st) {
 			}
 			tCell.appendChild(tcell);
 			row.appendChild(tCell);
-			const stars = elOf(doc, 'div', 'tpz-fstars');
-			stars.title = '点击星星评分（再点同星级可清除）';
-			for (let k = 1; k <= 5; k++) {
-				const on = (r.rating || 0) >= k;
-				const b = elOf(doc, 'button', 'tpz-star' + (on ? ' is-on' : ''), '★');
-				b.setAttribute('type', 'button');
-				b.setAttribute('data-v', String(k));
-				b.addEventListener('click', (ev) => {
+			const starsCell = elOf(doc, 'div', 'tpz-fcell tpz-fcell-stars' + (delMode ? ' is-pick' : ''));
+			let rowPick = null;
+			if (delMode) {
+				const on = st.favDelSel.has(r.li);
+				const pick = elOf(doc, 'button', 'tpz-fselbox' + (on ? ' is-on' : ''));
+				pick.type = 'button';
+				pick.setAttribute('role', 'checkbox');
+				pick.setAttribute('aria-checked', on ? 'true' : 'false');
+				pick.setAttribute('aria-label', '选择删除此条收藏');
+				pick.title = '选择删除此条收藏';
+				pick.addEventListener('click', (ev) => {
 					ev.stopPropagation();
-					const val = (r.rating || 0) === k ? 0 : k;
-					r.rating = val;
-					stars.querySelectorAll('.tpz-star').forEach((el2, i2) => el2.classList.toggle('is-on', val >= i2 + 1));
-					setFavoriteRating(st, r.li, val);
+					const next = !pick.classList.contains('is-on');
+					pick.classList.toggle('is-on', next);
+					pick.setAttribute('aria-checked', next ? 'true' : 'false');
+					row.classList.toggle('is-picked', next);
+					if (next) st.favDelSel.add(r.li); else st.favDelSel.delete(r.li);
+					if (st.favSyncDel) st.favSyncDel();
 				});
-				stars.appendChild(b);
+				if (on) row.classList.add('is-picked');
+				starsCell.appendChild(pick);
+				rowPick = pick;
+			} else {
+				const stars = elOf(doc, 'div', 'tpz-fstars');
+				stars.title = '点击星星评分（再点同星级可清除）';
+				for (let k = 1; k <= 5; k++) {
+					const on = (r.rating || 0) >= k;
+					const b = elOf(doc, 'button', 'tpz-star' + (on ? ' is-on' : ''), '★');
+					b.setAttribute('type', 'button');
+					b.setAttribute('data-v', String(k));
+					b.addEventListener('click', (ev) => {
+						ev.stopPropagation();
+						const val = (r.rating || 0) === k ? 0 : k;
+						r.rating = val;
+						stars.querySelectorAll('.tpz-star').forEach((el2, i2) => el2.classList.toggle('is-on', val >= i2 + 1));
+						setFavoriteRating(st, r.li, val);
+					});
+					stars.appendChild(b);
+				}
+				starsCell.appendChild(stars);
 			}
-			row.appendChild(stars);
-			row.title = '点击复制原文' + (r.trans ? '；按住 ⌥ 复制译文' : '');
+			row.appendChild(starsCell);
+			row.title = delMode ? '点击选择此条收藏' : ('点击复制原文；拖选文字可复制片段' + (r.trans ? '；按住 ⌥ 复制译文' : ''));
 			row.addEventListener('click', (ev) => {
+				if (hasTextSelection(st.doc)) return;
+				if (st.favDelMode) {
+					if (rowPick) rowPick.click();
+					return;
+				}
 				const t = ev.altKey && r.trans ? r.trans : r.source;
 				if (t) { copyText(st.doc, t); flash(st, ev.altKey && r.trans ? '已复制译文' : '已复制原文'); }
 			});
@@ -2650,17 +3122,21 @@ async function ensureVars(st) {
 	if (!text) { st.vars = null; renderReadPane(st); return; }
 	if (st.vars && st.varsText === text && !st.vars.error) { renderReadPane(st); return; }
 	st.varsBusy = true; st.varsText = text; st.vars = null;
+	const token = (st._varsSeq = (st._varsSeq || 0) + 1);
 	renderReadPane(st);
 	try {
 		const cfg = loadSettings();
 		if (!cfg.ai || !cfg.ai.base || !cfg.ai.model) throw new Error('未配置 AI 服务');
 		st.schema = readSchema(cfg);
-		st.vars = await aiVars(text, cfg, st.schema);
+		const got = await aiVars(text, cfg, st.schema);
+		if (token !== st._varsSeq) return;
+		st.vars = got;
 	} catch (e) {
+		if (token !== st._varsSeq) return;
 		logErr('vars', e);
 		st.vars = { error: String((e && e.message) || e) };
-	} finally { st.varsBusy = false; }
-	renderReadPane(st);
+	} finally { if (token === st._varsSeq) st.varsBusy = false; }
+	if (token === st._varsSeq) renderReadPane(st);
 }
 function varRow(st, kind, idx, v, sec, onDel) {
 	const doc = st.doc;
@@ -2851,39 +3327,37 @@ function renderReadPane(st) {
 			let it = v.items.find(x => x && x.key === g.key);
 			if (!it) { it = { key: g.key, label: g.label, content: '' }; v.items.push(it); }
 			mkRow(sec, [elOf(doc, 'b', 'tpz-flabel', g.label)], mkEd(it.content, t => { it.content = t; }),
-				() => { v.items = v.items.filter(x => x !== it); g.custom ? dropCustom(g.label) : dropField(g.key); });
+				() => { v.items = v.items.filter(x => x !== it); if (g.custom) dropCustom(g.label); else dropField(g.key); });
 		});
 	}
 
-	if (true) {
-		const remaining = READ_PRESETS.filter(([k]) => keys.indexOf(k) < 0).map(([k, l]) => ({ k, l }));
-		if (remaining.length) {
-			const wrap = elOf(doc, 'div', 'tpz-fpickwrap');
-			const b = elOf(doc, 'button', 'tpz-radd', '＋ 添加字段');
-			b.type = 'button';
-			const panel = elOf(doc, 'div', 'tpz-fpick');
-			panel.style.display = 'none';
-			remaining.forEach(x => {
-				const c = elOf(doc, 'button', 'tpz-fchip', x.l);
-				c.type = 'button';
-				c.addEventListener('click', (ev) => {
-					ev.stopPropagation();
-					schema.keys.push(x.k);
-					saveSchema();
-					st.vars = null;
-					st.varsText = '';
-					renderReadPane(st);
-				});
-				panel.appendChild(c);
-			});
-			b.addEventListener('click', (ev) => {
+	const remaining = READ_PRESETS.filter(([k]) => keys.indexOf(k) < 0).map(([k, l]) => ({ k, l }));
+	if (remaining.length) {
+		const wrap = elOf(doc, 'div', 'tpz-fpickwrap');
+		const b = elOf(doc, 'button', 'tpz-radd', '＋ 添加字段');
+		b.type = 'button';
+		const panel = elOf(doc, 'div', 'tpz-fpick');
+		panel.style.display = 'none';
+		remaining.forEach(x => {
+			const c = elOf(doc, 'button', 'tpz-fchip', x.l);
+			c.type = 'button';
+			c.addEventListener('click', (ev) => {
 				ev.stopPropagation();
-				panel.style.display = panel.style.display === 'none' ? 'flex' : 'none';
+				schema.keys.push(x.k);
+				saveSchema();
+				st.vars = null;
+				st.varsText = '';
+				renderReadPane(st);
 			});
-			wrap.appendChild(b);
-			wrap.appendChild(panel);
-			box.appendChild(wrap);
-		}
+			panel.appendChild(c);
+		});
+		b.addEventListener('click', (ev) => {
+			ev.stopPropagation();
+			panel.style.display = panel.style.display === 'none' ? 'flex' : 'none';
+		});
+		wrap.appendChild(b);
+		wrap.appendChild(panel);
+		box.appendChild(wrap);
 	}
 
 	const filled = (x) => !!(x && String(x.content || '').trim() && String(x.content || '').trim() !== '未提及');
@@ -3250,6 +3724,8 @@ function splitSentences(text) {
 		}
 	}
 	if (buf.trim()) out.push(buf.trim());
+	// 控制字符是 splitSentences 内部的占位符（保护句点/编号），不是用户内容。
+	// eslint-disable-next-line no-control-regex
 	return out.map((x) => x.replace(/\u0001(\d+)\u0002/g, (_, n) => guards[+n] || '').replace(/\u0000/g, '.'));
 }
 function buildLinePairs(srcText, transText, isWord) {
@@ -3621,10 +4097,11 @@ function onTextSelectionPopup(event) {
 		if (!looks(text)) { for (const k of ['text', 'annotationText', 'selectedText', 'quote']) { try { if (looks(ann[k])) { text = ann[k]; break; } } catch (e) {} } }
 		try { Services.prefs.setCharPref('extensions.zotero.bettertranslate.popup', String(Date.now())); } catch (e) {}
 		text = cleanText(text);
-		if (!text) { try { Services.prefs.setCharPref('extensions.zotero.bettertranslate.emptytext', String(Date.now())); } catch (e) {}; return; }
+		if (!text) { try { Services.prefs.setCharPref('extensions.zotero.bettertranslate.emptytext', String(Date.now())); } catch (e) {} return; }
 		try { Services.prefs.setCharPref('extensions.zotero.bettertranslate.gottext', String(Date.now())); } catch (e) {}
 		const win = reader && reader._iframeWindow ? reader._iframeWindow : null;
 		const st = getState(doc, win);
+		lastPopupState = st;
 		try {
 			st.itemId = (reader && typeof reader.itemID === 'number') ? reader.itemID : 0;
 			st.itemTitle = getReaderItemTitle(reader);
@@ -3636,7 +4113,7 @@ function onTextSelectionPopup(event) {
 		} catch (e) {}
 		st.forceOut = true;
 		const same = text === st.lastText;
-		if (!same) { st.vars = null; st.varsText = ''; }
+		if (!same) { st.vars = null; st.varsText = ''; st.varsBusy = false; st._varsSeq = (st._varsSeq || 0) + 1; }
 		const hasRes = st.resultText && !st.resultText.startsWith('正在');
 		if (same && (st.busy || hasRes) && st.ovVisible) return;
 		let pos = null;
@@ -3720,15 +4197,15 @@ async function writeMeta(arr) {
 	try { await IOUtils.writeUTF8(m, JSON.stringify(arr)); } catch (e) {}
 }
 /* ---------------- 收藏 → Zotero 笔记（CSV 降级为导出/恢复） ---------------- */
-let favsBackupDone = false;
-/* 每个会话第一次写收藏前，留一份 .backup.csv，避免误操作/探针覆盖后无法找回 */
+let favsBackupPath = '';
+/* 每个文件路径第一次写收藏前，留一份 .backup.csv；文件尚不存在或复制失败时下次再试 */
 async function backupFavsOnce() {
-	if (favsBackupDone) return;
-	favsBackupDone = true;
 	try {
 		const f = favFilePath();
-		if (!f || !(await IOUtils.exists(f))) return;
+		if (!f || f === favsBackupPath) return;
+		if (!(await IOUtils.exists(f))) return;
 		await IOUtils.copy(f, f.replace(/\.csv$/i, '.backup.csv'), { noOverwrite: false });
+		favsBackupPath = f;
 	} catch (e) { logErr('backupFavs', e); }
 }
 
@@ -3807,31 +4284,29 @@ function scheduleFavsSync() {
 async function parseFavorites() {
 	const f = favFilePath();
 	if (!f || !(await IOUtils.exists(f))) return [];
-	try {
-		const text = await IOUtils.readUTF8(f);
-		const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-		if (!lines.length) return [];
-		const head = splitCsv(lines[0]).map(x => x.trim());
-		const meta = await readMeta();
-		const isNew = head[0] === '文献';
-		const out = [];
-		for (let n = 1; n < lines.length; n++) {
-			const p = splitCsv(lines[n]);
-			const mm = meta[n - 1] || {};
-			let doc = '', source = '', time = '', trans = '', rating = 0;
-			if (isNew) { doc = p[0] || ''; source = p[1] || ''; time = p[2] || ''; trans = p[3] || ''; rating = parseInt(p[4], 10) || 0; }
-			else {
-				const idx = (nm) => head.indexOf(nm);
-				doc = idx('文献') >= 0 ? p[idx('文献')] : '';
-				source = idx('原文') >= 0 ? p[idx('原文')] : (p.length > 2 ? p[2] : '');
-				time = idx('时间') >= 0 ? p[idx('时间')] : (p[0] || '');
-				trans = idx('译文') >= 0 ? p[idx('译文')] : '';
-				rating = idx('评级') >= 0 ? (parseInt(p[idx('评级')], 10) || 0) : (parseInt(p[4], 10) || 0);
-			}
-			out.push({ li: n - 1, time, doc, source, trans, rating: Math.max(0, Math.min(5, rating)), itemId: parseInt(mm.itemId, 10) || 0, page: parseInt(mm.page, 10) || 0 });
+	const text = await IOUtils.readUTF8(f);
+	const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+	if (!lines.length) return [];
+	const head = splitCsv(lines[0]).map(x => x.trim());
+	const meta = await readMeta();
+	const isNew = head[0] === '文献';
+	const out = [];
+	for (let n = 1; n < lines.length; n++) {
+		const p = splitCsv(lines[n]);
+		const mm = meta[n - 1] || {};
+		let doc = '', source = '', time = '', trans = '', rating = 0;
+		if (isNew) { doc = p[0] || ''; source = p[1] || ''; time = p[2] || ''; trans = p[3] || ''; rating = parseInt(p[4], 10) || 0; }
+		else {
+			const idx = (nm) => head.indexOf(nm);
+			doc = idx('文献') >= 0 ? p[idx('文献')] : '';
+			source = idx('原文') >= 0 ? p[idx('原文')] : (p.length > 2 ? p[2] : '');
+			time = idx('时间') >= 0 ? p[idx('时间')] : (p[0] || '');
+			trans = idx('译文') >= 0 ? p[idx('译文')] : '';
+			rating = idx('评级') >= 0 ? (parseInt(p[idx('评级')], 10) || 0) : (parseInt(p[4], 10) || 0);
 		}
-		return out;
-	} catch (e) { throw e; }
+		out.push({ li: n - 1, time, doc, source, trans, rating: Math.max(0, Math.min(5, rating)), itemId: parseInt(mm.itemId, 10) || 0, page: parseInt(mm.page, 10) || 0 });
+	}
+	return out;
 }
 async function ensureFavV2(f) {
 	try {
@@ -3859,12 +4334,12 @@ async function ensureFavV2(f) {
 		await IOUtils.writeUTF8(f, out.join('\n') + '\n');
 	} catch (e) {}
 }
-async function appendFavorite(st) {
+async function appendFavorite(st, useLastOnly) {
 	try { await backupFavsOnce(); } catch (e) {}
 	try {
 		// 优先实时读取当前选中文本（点击时选区仍有效）；否则回退到最近一次记录
 		let src = '';
-		try { const live = selectionFromFrames(st.doc); if (live) src = cleanText(live); } catch (e) {}
+		if (!useLastOnly) { try { const live = selectionFromFrames(st.doc); if (live) src = cleanText(live); } catch (e) {} }
 		if (!src) src = cleanText(st.lastText);
 		if (!src) { setNote(st, '没有可收藏的原文，请先选中文字'); return; }
 		let trans = '';
@@ -3982,7 +4457,18 @@ async function setFavoriteRating(st, li, value) {
 	} catch (e) { flash(st, '写入评级失败：' + ((e && e.message) || e)); }
 }
 
+function refreshVisibleFavPopups() {
+	for (const doc of docList) {
+		try {
+			const st = docStates.get(doc);
+			if (!st || !st.ovVisible || st.tab !== 'fav') continue;
+			try { if (st.favExitDel) st.favExitDel(); } catch (e) {}
+			renderFavPane(st).catch(() => {});
+		} catch (e) {}
+	}
+}
 async function deleteFavoriteIndices(idxs) {
+	try { await backupFavsOnce(); } catch (e) {}
 	const f = favFilePath();
 	if (!f) return;
 	const { header, lines } = await readFavRaw();
@@ -4030,7 +4516,7 @@ function findFavEntry(topDoc) {
 			if (isPluginUI(el)) continue;
 			if (!el.closest('item-pane-sidenav, collapsible-section, #zotero-context-pane-inner, #zotero-item-pane, #zotero-context-pane')) continue;
 			const t = (((el.textContent || '') + ' ' + (el.title || '') + ' ' + ((el.getAttribute && el.getAttribute('aria-label')) || '')).trim());
-			if (t.indexOf('收藏列表') >= 0 || t.indexOf('收藏原文') >= 0 || t.indexOf('金句收藏') >= 0) {
+			if (t.indexOf('翻译单词本') >= 0 || t.indexOf('收藏列表') >= 0 || t.indexOf('收藏原文') >= 0 || t.indexOf('金句收藏') >= 0) {
 				dbgFav('entry', describeEntry(el));
 				return el;
 			}
@@ -4165,7 +4651,7 @@ function setSectionOpen(cs, open) {
 function clickFavRailAndExpand(doc) {
 	try {
 		const hit = findFavEntryAnywhere(doc);
-		const entry = hit && hit.el;
+		let entry = hit && hit.el;
 		dbgFav('rail', Date.now() + ' entry=' + describeEntry(entry) + ' in=' + (hit ? (hit.doc === doc ? 'same' : (hit.doc === topDocOf(doc) ? 'top' : 'other')) : 'none'));
 		if (entry && isPluginUI(entry)) { entry = null; dbgFav('rail', 'SKIP-plugin-UI'); }
 		const o = favCsAnywhere(doc);
@@ -4210,7 +4696,7 @@ async function toggleFavPane(st, forceOpen) {
 		if (!forceOpen && visible && cs && cs.hasAttribute('open')) {
 			setSectionOpen(cs, false);
 			dbgFav('result', 'fold');
-			doc.defaultView.setTimeout(() => { try { setNote(st, '已折叠「收藏列表」'); } catch (e) {} }, 60);
+			doc.defaultView.setTimeout(() => { try { setNote(st, '已折叠「翻译单词本」'); } catch (e) {} }, 60);
 			return;
 		}
 		// 展开：先幂等打开窗格，再“模拟点击右侧收藏列表”，找不到则持续重试
@@ -4228,14 +4714,14 @@ async function toggleFavPane(st, forceOpen) {
 						if (findFavEntryAnywhere(doc)) {
 							clickFavRailAndExpand(doc);
 							dbgFav('result', 'opened');
-							try { setNote(st, '已打开右侧「收藏列表」'); } catch (e) {}
+							try { setNote(st, '已打开右侧「翻译单词本」'); } catch (e) {}
 							return;
 						}
 						tried++;
 						if (tried < 12) doc.defaultView.setTimeout(poll, 1000);
 						else {
 							dbgFav('result', 'not-found');
-							try { setNote(st, '仍未找到右侧「收藏列表」，请把 prefs.js 中 bettertranslate.fav. 行发我'); } catch (e) {}
+							try { setNote(st, '仍未找到右侧「翻译单词本」，请把 prefs.js 中 bettertranslate.fav. 行发我'); } catch (e) {}
 						}
 					} catch (e) {}
 				};
@@ -4252,7 +4738,7 @@ function registerFavSection(win, Z) {
 		if (!Z.ItemPaneManager || typeof Z.ItemPaneManager.registerSection !== 'function') { dbgFav('api', 'ItemPaneManager-missing'); return; }
 		if (win.__zbtFavSection) return;
 		dbgFav('api', 'ok');
-		const box = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="geometricPrecision"><path d="M8 2.5 13.5 5.5 8 8.5 2.5 5.5z" fill="none" stroke="#7E9FBF" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/><path d="M2.5 5.5V11L8 14l5.5-3V5.5" fill="none" stroke="#7E9FBF" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/><path d="M2.5 5.5 8 8.5l5.5-3M8 8.5V14" fill="none" stroke="#7E9FBF" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/></svg>';
+		const box = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="geometricPrecision"><path d="M8 2.5 13.5 5.5 8 8.5 2.5 5.5z" fill="none" stroke="#7E9FBF" stroke-width="0.75" stroke-linejoin="round" stroke-linecap="round"/><path d="M2.5 5.5V11L8 14l5.5-3V5.5" fill="none" stroke="#7E9FBF" stroke-width="0.75" stroke-linejoin="round" stroke-linecap="round"/><path d="M2.5 5.5 8 8.5l5.5-3M8 8.5V14" fill="none" stroke="#7E9FBF" stroke-width="0.75" stroke-linejoin="round" stroke-linecap="round"/></svg>';
 		const icon = 'data:image/svg+xml;base64,' + btoa(box);
 		const paneID = Z.ItemPaneManager.registerSection({
 			paneID: FAV_PANE_ID,
@@ -4284,7 +4770,7 @@ function startFavRailCleaner(topDoc) {
 					if (btn.getAttribute('data-pane') !== favDomId()) continue;
 					if (btn.getAttribute('custom') !== 'true') continue;
 					if (btn.textContent && btn.textContent.trim()) btn.textContent = '';
-					if (!btn.title) btn.title = '收藏列表';
+					if (!btn.title) btn.title = '翻译单词本';
 				}
 			} catch (e) {}
 		};
@@ -4381,6 +4867,16 @@ function renderFavSection(body, item) {
 		ensureFavCSS(doc);
 		const el = (tag, cls) => { const n = doc.createElementNS(X, tag); if (cls) n.setAttribute('class', cls); return n; };
 		const root = el('div', 'tpz-sec');
+		try {
+			let e = body, bg = '';
+			const win = doc.defaultView;
+			while (e) {
+				const c = win.getComputedStyle(e).backgroundColor;
+				if (c && c !== 'rgba(0, 0, 0, 0)' && c !== 'transparent') { bg = c; break; }
+				e = e.parentElement;
+			}
+			if (bg) root.style.setProperty('--tpz-sec-bg', bg);
+		} catch (e) {}
 		const tools = el('div', 'tpz-sec-tools');
 		const mk = (txt, id) => { const b = el('button', 'tpz-sec-tool'); b.setAttribute('data-t', id); b.textContent = txt; return b; };
 		const bSearch = mk('🔍 搜索', 'search');
@@ -4394,6 +4890,47 @@ function renderFavSection(body, item) {
 		searchRow.appendChild(filter);
 		const list = el('div', 'tpz-sec-list'); list.textContent = '加载中…';
 		const note = el('div', 'tpz-sec-note'); note.textContent = '文件：' + (favFilePath() || '(未确定)');
+		// ===== 收藏列表顶部：翻译 / 收藏 / 阅读三页签 =====
+		let activeTab = (sideTab === 'trans' || sideTab === 'read') ? sideTab : 'fav';
+		const tabs = el('div', 'tpz-sec-tabs'); tabs.setAttribute('role', 'tablist');
+		const tabBtns = {};
+		for (const [k, label] of [['trans', '翻译'], ['fav', '收藏'], ['read', '阅读']]) {
+			const b = el('button', 'tpz-sec-tab' + (k === activeTab ? ' is-on' : ''));
+			b.type = 'button'; b.textContent = label; b.setAttribute('role', 'tab');
+			b.setAttribute('aria-selected', k === activeTab ? 'true' : 'false');
+			tabBtns[k] = b; tabs.appendChild(b);
+		}
+		const favPane = el('div', 'tpz-sec-pane');
+		const transPane = el('div', 'tpz-sec-pane'); transPane.hidden = activeTab !== 'trans';
+		const readPane = el('div', 'tpz-sec-pane'); readPane.hidden = activeTab !== 'read';
+		const panes = { trans: transPane, fav: favPane, read: readPane };
+		const transEmpty = el('div', 'tpz-sec-empty');
+		transEmpty.textContent = '在阅读区选中文字开始翻译后，这里会同步显示。';
+		const transView = el('div', 'tpz-ov tpz-sideview');
+		const tPhon = el('div', 'tpz-phon');
+		const tPair = el('div', 'tpz-pair');
+		const tOut = el('div', 'tpz-out'); tOut.setAttribute('contenteditable', 'false');
+		tPair.appendChild(tOut);
+		const tActions = el('div', 'tpz-actions');
+		const tCopy = el('button', 'tpz-action'); tCopy.type = 'button'; setActionBtn(tCopy, 'copy', '复制译文');
+		const tFav = el('button', 'tpz-action'); tFav.type = 'button'; setActionBtn(tFav, 'bookmark', '收藏原文');
+		const tOpen = el('button', 'tpz-action'); tOpen.type = 'button'; setActionBtn(tOpen, 'dir', '打开收藏');
+		tActions.appendChild(tCopy); tActions.appendChild(tFav); tActions.appendChild(tOpen);
+		transView.appendChild(tPhon); transView.appendChild(tPair); transView.appendChild(tActions);
+		transView.hidden = true; transEmpty.hidden = true;
+		transPane.appendChild(transEmpty); transPane.appendChild(transView);
+		const readEmpty = el('div', 'tpz-sec-empty');
+		readEmpty.textContent = '在阅读区选中文字开始翻译后，这里会显示阅读分析。';
+		const readView = el('div', 'tpz-ov tpz-sideview');
+		const rCard = el('div', 'tpz-card');
+		const rBar = el('div', 'tpz-readbar');
+		const rTag = el('button', 'tpz-tagbtn'); rTag.type = 'button'; rTag.textContent = '加入全部标签';
+		const rNote = el('button', 'tpz-tagbtn'); rNote.type = 'button'; rNote.textContent = '复制到笔记';
+		rBar.appendChild(rTag); rBar.appendChild(rNote);
+		readView.appendChild(rCard); readView.appendChild(rBar);
+		readView.hidden = true; readEmpty.hidden = true;
+		readPane.appendChild(readEmpty); readPane.appendChild(readView);
+		const sideToast = el('div', 'tpz-sec-toast');
 		// 底部筛选：单词 / 其他 / 全部（其他 = 短语/句子/段落等非单词）
 		const fbar = el('div', 'tpz-filters');
 		let kind = 'all';
@@ -4448,7 +4985,8 @@ function renderFavSection(body, item) {
 		fbar.appendChild(mkF('单词', 'word'));
 		fbar.appendChild(mkF('其他', 'other'));
 		fbar.appendChild(mkF('全部', 'all'));
-		root.appendChild(tools); root.appendChild(sortMenu); root.appendChild(searchRow); root.appendChild(list); root.appendChild(fbar); root.appendChild(note);
+		favPane.appendChild(tools); favPane.appendChild(sortMenu); favPane.appendChild(searchRow); favPane.appendChild(list); favPane.appendChild(note); favPane.appendChild(fbar);
+		root.appendChild(tabs); root.appendChild(favPane); root.appendChild(transPane); root.appendChild(readPane); root.appendChild(sideToast);
 		try { body.replaceChildren(root); } catch (e) { _log('renderFavSection replaceChildren: ' + e); }
 
 		const currentId = item && typeof item.id === 'number' ? item.id : 0;
@@ -4499,6 +5037,7 @@ function renderFavSection(body, item) {
 		const doDelete = async (idxs) => {
 			await deleteFavoriteIndices(idxs);
 			await reload();
+			refreshVisibleFavPopups();
 			setNote('已删除 ' + idxs.length + ' 条');
 		};
 		const clear = () => { active = null; searchRow.style.display = 'none'; sortMenu.style.display = 'none'; if (delMode) { delMode = false; render(); } };
@@ -4558,6 +5097,113 @@ function renderFavSection(body, item) {
 			ob.addEventListener('click', () => { sortMode = v; sortMenu.style.display = 'none'; active = null; render(); });
 			sortMenu.appendChild(ob);
 		});
+		/* ===== 侧栏三页签：同步翻译弹窗内容 ===== */
+		const sideTrans = makeSideState(doc, 'trans');
+		sideTrans.ovEl = transView; sideTrans.outEl = tOut; sideTrans.pairEl = tPair; sideTrans.scrollEl = tPair;
+		sideTrans.phonEl = tPhon; sideTrans.wordHintEl = null; sideTrans.toastEl = sideToast;
+		sideTrans.tab = 'trans'; sideTrans.ovVisible = true; sideTrans.maxed = true;
+		transView.style.setProperty('--tpz-fs', sideTrans.fontSize + 'px');
+		const sideRead = makeSideState(doc, 'read');
+		sideRead.rcardEl = rCard; sideRead.tagAllBtn = rTag; sideRead.copyNoteBtn = rNote; sideRead.toastEl = sideToast;
+		sideRead.tab = 'read'; sideRead.ovVisible = true; sideRead.maxed = true;
+		readView.style.setProperty('--tpz-fs', sideRead.fontSize + 'px');
+		const syncSideTheme = (src) => {
+			const dark = !!(src && src.dark);
+			transView.classList.toggle('tpz-dark', dark);
+			readView.classList.toggle('tpz-dark', dark);
+			sideTrans.dark = sideRead.dark = dark;
+			const fs = Number(src && src.fontSize) || sideTrans.fontSize;
+			if (fs && sideTrans.fontSize !== fs) { sideTrans.fontSize = fs; transView.style.setProperty('--tpz-fs', fs + 'px'); }
+			if (fs && sideRead.fontSize !== fs) { sideRead.fontSize = fs; readView.style.setProperty('--tpz-fs', fs + 'px'); }
+		};
+		let lastTransSig = '';
+		const syncTrans = (force) => {
+			const src = lastPopupState;
+			if (!src || !src.lastText) { lastTransSig = ''; transView.hidden = true; transEmpty.hidden = false; return; }
+			transView.hidden = false; transEmpty.hidden = true;
+			syncSideTheme(src);
+			const sig = [src.lastText, src.resultText || '', src.display || '', src.wordText || '', JSON.stringify(src.wordPhon || null), src.err ? 1 : 0, src.wordLink ? 1 : 0, src.itemId || 0].join('\u001f');
+			if (!force && sig === lastTransSig) return;
+			lastTransSig = sig;
+			sideTrans.lastText = src.lastText;
+			sideTrans.resultText = src.resultText || '';
+			sideTrans.display = src.display || 'translation';
+			sideTrans.wordText = src.wordText || '';
+			sideTrans.wordPhon = src.wordPhon || null;
+			sideTrans.wordLink = src.wordLink !== false;
+			sideTrans.err = !!src.err;
+			sideTrans.itemId = src.itemId || 0;
+			sideTrans.itemTitle = src.itemTitle || '';
+			sideTrans.forceOut = true;
+			renderUI(sideTrans);
+		};
+		const cloneSide = (o) => { try { return o == null ? o : JSON.parse(JSON.stringify(o)); } catch (e) { return o; } };
+		const syncRead = () => {
+			const src = lastPopupState;
+			if (!src || !src.lastText) { readView.hidden = true; readEmpty.hidden = false; return; }
+			readView.hidden = false; readEmpty.hidden = true;
+			syncSideTheme(src);
+			const needText = sideRead.lastText !== src.lastText;
+			let needRender = false;
+			if (needText) {
+				sideRead.lastText = src.lastText;
+				sideRead.itemId = src.itemId || 0;
+				sideRead.itemTitle = src.itemTitle || '';
+				sideRead.vars = null;
+				sideRead.varsText = '';
+				sideRead.varsBusy = false;
+				sideRead._varsSeq = (sideRead._varsSeq || 0) + 1;
+				sideRead.addedTags = null;
+				sideRead.schema = null;
+				needRender = true;
+			} else if (sideRead.itemId !== (src.itemId || 0)) {
+				sideRead.itemId = src.itemId || 0;
+				sideRead.itemTitle = src.itemTitle || '';
+			}
+			if (!sideRead.varsBusy && (!sideRead.vars || sideRead.vars.error) && src.vars && src.varsText === src.lastText) {
+				sideRead.vars = cloneSide(src.vars);
+				sideRead.varsText = src.lastText;
+				sideRead.schema = cloneSide(src.schema);
+				needRender = true;
+			}
+			if (needRender) renderReadPane(sideRead);
+			else if (!sideRead.vars && !sideRead.varsBusy) renderReadPane(sideRead);
+		};
+		const switchSideTab = (k, force) => {
+			if (!panes[k]) k = 'fav';
+			if (activeTab === 'fav' && k !== 'fav') { try { clear(); } catch (e) {} }
+			activeTab = k;
+			sideTab = k;
+			for (const key of ['trans', 'fav', 'read']) {
+				const on = key === k;
+				if (tabBtns[key]) { tabBtns[key].classList.toggle('is-on', on); tabBtns[key].setAttribute('aria-selected', on ? 'true' : 'false'); }
+				if (panes[key]) panes[key].hidden = !on;
+			}
+			if (k === 'trans') syncTrans(force);
+			else if (k === 'read') syncRead();
+		};
+		for (const [k, b] of Object.entries(tabBtns)) b.addEventListener('click', () => switchSideTab(k, true));
+		tCopy.addEventListener('click', () => {
+			const t = outTranslationText(sideTrans).trim() || sideTrans.lastText;
+			if (!t) { flash(sideTrans, '还没有可复制的译文'); return; }
+			copyText(doc, t); flash(sideTrans, '已复制译文');
+		});
+		tFav.addEventListener('click', () => {
+			if (!sideTrans.lastText) { flash(sideTrans, '还没有可收藏的原文'); return; }
+			appendFavorite(sideTrans, true).catch((e) => flash(sideTrans, '收藏失败：' + ((e && e.message) || e)));
+		});
+		tOpen.addEventListener('click', () => switchSideTab('fav', true));
+		rTag.addEventListener('click', () => { addVarTags(sideRead, 'all').catch((e) => flash(sideRead, '加入标签失败：' + ((e && e.message) || e))); });
+		rNote.addEventListener('click', () => { copyVarsToNote(sideRead).catch((e) => flash(sideRead, '复制到笔记失败：' + ((e && e.message) || e))); });
+		switchSideTab(activeTab, true);
+		const sidePoll = setInterval(() => {
+			try {
+				if (!root.isConnected) { clearInterval(sidePoll); return; }
+				if (!root.getBoundingClientRect().width) return;
+				if (activeTab === 'trans') syncTrans(false);
+				else if (activeTab === 'read') syncRead();
+			} catch (e) {}
+		}, 500);
 		FAV.refresh = reload;
 		reload();
 	} catch (e) {
@@ -4566,7 +5212,7 @@ function renderFavSection(body, item) {
 			const d = body.ownerDocument;
 			const X = 'http://www.w3.org/1999/xhtml';
 			const msg = d.createElementNS(X, 'div');
-			msg.textContent = '收藏列表加载失败：' + ((e && e.message) || e);
+			msg.textContent = '翻译单词本加载失败：' + ((e && e.message) || e);
 			body.replaceChildren(msg);
 		} catch (e2) {}
 	}

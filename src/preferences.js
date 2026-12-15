@@ -487,7 +487,7 @@
 			try {
 				const { FilePicker } = ChromeUtils.importESModule('chrome://zotero/content/modules/filePicker.mjs');
 				const fp = new FilePicker();
-				fp.init(window, '选择「收藏列表」保存文件夹', fp.modeGetFolder);
+				fp.init(window, '选择「翻译单词本」保存文件夹', fp.modeGetFolder);
 				const rv = await fp.show();
 				if (rv === fp.returnOK || rv === fp.returnReplace) folder = fp.file;
 			} catch (e) {}

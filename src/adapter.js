@@ -1,3 +1,4 @@
+/* exported ZBTAdapter */
 /* Translation-Notebook — Zotero 适配层
  *
  * 目的：把插件里所有「私有 / 非公开」的 Zotero 内部结构访问集中到这一个文件。

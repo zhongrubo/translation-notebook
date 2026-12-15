@@ -2,7 +2,7 @@
 # .label       -> 分区标题文字（Zotero 官方 collapsible-section 的 label 属性）
 # .tooltiptext -> 侧边栏按钮悬停提示（图标下不显示任何文字）
 zbt-item-pane-header =
-    .label = 收藏列表
+    .label = 翻译单词本
 
 zbt-item-pane-sidenav =
-    .tooltiptext = 收藏列表
+    .tooltiptext = 翻译单词本
