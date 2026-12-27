@@ -9,6 +9,8 @@
 	--zbt-tint: #dee1ec;
 	--zbt-ctl: #fafafa;
 	--zbt-r: 6px;
+	--zbt-r-card: 8px;
+	--zbt-squircle: superellipse(1.6);
 	background: var(--zbt-bg);
 	color: var(--zbt-ink);
 	font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "PingFang SC", "Microsoft YaHei", sans-serif;
@@ -37,7 +39,7 @@
 .zbt-prefs .zbt-panel {
 	background: var(--zbt-surface);
 	border: 1px solid var(--zbt-line);
-	border-radius: var(--zbt-r);
+	border-radius: var(--zbt-r-card);
 	padding: 13px 15px 14px;
 	margin: 0 0 10px;
 }
@@ -202,3 +204,8 @@
 		--zbt-ctl: #303033;
 	}
 }
+
+/* Corner Smoothing 60%（progressive）：支持 corner-shape 的引擎启用；
+   Zotero 10 / Firefox 140 会安全降级为普通 border-radius。 */
+.zbt-prefs, .zbt-prefs * { corner-shape: var(--zbt-squircle, superellipse(1.6)); }
+.zbt-prefs .zbt-num { corner-shape: round; }

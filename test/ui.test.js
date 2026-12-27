@@ -146,7 +146,7 @@ ok('A−/A+ 与操作按钮同色（深色）', /\.tpz-ov\.tpz-dark \.tpz-action
 ok('最大化：译文容器填满剩余高度', /\.tpz-ov\.tpz-max \.tpz-pair\s*\{[^}]*flex:1 1 auto/.test(css));
 ok('最大化：底部操作栏贴底', /\.tpz-ov\.tpz-max \.tpz-actions,[\s\S]*?margin-top:auto/.test(css));
 ok('最大化：收藏/阅读内容填满', /\.tpz-ov\.tpz-max \.tpz-flist,[\s\S]*?flex:1 1 auto/.test(css));
-ok('弹窗外框改为外置 ring，标题栏与页面同宽', /box-shadow:0 0 0 1px var\(--z-border\)/.test(css) && /\.tpz-ov \.tpz-head\s*\{[^}]*margin:-8px -10px 0/.test(css));
+ok('弹窗外框改为外置 ring，标题栏与页面同宽', /box-shadow:0 0 0 1px var\(--z-border\)/.test(css) && /\.tpz-ov \.tpz-head\s*\{[^}]*margin:calc\(var\(--r-win-pad, 8px\) \* -1\) calc\(var\(--r-win-pad, 8px\) \* -1\) 0/.test(css));
 ok('标题栏采用 Zotero 灰色', /--z-header:#f2f2f2/.test(css));
 ok('弹窗采用 Zotero 浅色/深色底色', /--z-bg:#fff/.test(css) && /--z-bg:#1e1e1e/.test(css));
 ok('弹窗边框采用 Zotero 边框色', /--z-border:rgba\(0,0,0,\.149\)/.test(css) && /--z-border:rgba\(255,255,255,\.18\)/.test(css));
@@ -305,7 +305,7 @@ ok('无 Zotero 时 hideSelectionPopup 返回 false', adap.hideSelectionPopup(nul
 ok('无 Zotero 时 hidePopupInAllReaders 返回 0', adap.hidePopupInAllReaders() === 0);
 
 const boot = fs.readFileSync(SRC, 'utf8');
-ok('startup 中载入 adapter.js', /loadSubScript\(ROOT_URI \+ 'adapter\.js'/.test(boot));
+ok('startup 中载入 adapter.js（Zotero 11 allowUnsafeURL）', /loadSubScriptWithOptions\(url, \{ target: this, allowUnsafeURL: true \}\)/.test(boot) && /loader\.loadSubScript\(url, this\)/.test(boot));
 ok('提供诊断入口', /Zotero\.__zbtDiag = buildDiagnostics/.test(boot));
 ok('错误写入环形日志', /function logErr\(/.test(boot) && /function buildDiagnostics\(/.test(boot));
 
