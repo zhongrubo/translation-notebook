@@ -62,8 +62,10 @@ ok('翻译模型帮助保留动态端点占位符', md['ai-base'].includes('{{EN
 ok('帮助弹窗使用翻译弹窗字号变量', /zbt-help-dialog[\s\S]{0,800}var\(--tpz-fs/.test(fs.readFileSync(path.join(SRC, 'preferences.css'), 'utf8')));
 ok('帮助按钮包含箭头弹层定位逻辑', /positionHelp\(\)/.test(prefJ) && /data-placement/.test(prefJ));
 ok('帮助弹层处理 Tab 焦点', /e\.key === 'Tab'/.test(prefJ) && /last\.focus\(\)/.test(prefJ));
-
 const prefC = fs.readFileSync(path.join(SRC, 'preferences.css'), 'utf8');
+ok('帮助弹窗标题栏左侧有圆形帮助图标，标题文字不加粗', /<html:div class="zbt-help-head">\s*<html:span class="zbt-help-disc zbt-help-head-icon" aria-hidden="true">\?<\/html:span>\s*<html:span class="zbt-help-title"/.test(prefX) && /\.zbt-prefs \.zbt-help-title \{[^}]*font-weight:400;/.test(prefC) && /\.zbt-prefs \.zbt-help-head-icon \{ flex:0 0 var\(--zbt-help-d\); \}/.test(prefC));
+ok('帮助正文不使用加粗，操作说明用第一步/第二步等步骤表达', keys.every(k => !/\*\*/.test(md[k])) && keys.filter(k => md[k].includes('第一步')).length >= 18 && (prefC.match(/\.zbt-prefs \.zbt-help-body[^{]*\{[^}]*font-weight:400;/g) || []).length >= 2 && !/\.zbt-prefs \.zbt-help-body strong \{ font-weight:600; \}/.test(prefC));
+
 ok('标准操作按钮统一为 128×30，并与文本框共用高度 token', /--zbt-ctl-h: 30px/.test(prefC) && /--zbt-btn-h: var\(--zbt-ctl-h\)/.test(prefC) && /--zbt-btn-w: 128px/.test(prefC) && /\.zbt-prefs \.zbt-btn,\s*\.zbt-prefs \.zbt-doclink \{[\s\S]{0,260}height: var\(--zbt-btn-h\); width: var\(--zbt-btn-w\); min-width: var\(--zbt-btn-w\)/.test(prefC) && /\.zbt-prefs \.zbt-ctl,[\s\S]{0,220}height: var\(--zbt-ctl-h\)/.test(prefC));
 ok('解除 Zotero 主题对按钮的 25px 高度限制', /\.zbt-prefs button \{ max-height: none; \}/.test(prefC) && /\.zbt-prefs \.zbt-btn,[\s\S]{0,260}max-height: none;/.test(prefC));
 ok('所有设置行采用左标题、右控件同一行，标题与右侧控件间距收紧', !/zbt-sub-h|is-block/.test(prefX) && /\.zbt-prefs \.zbt-row \{[\s\S]{0,200}grid-template-columns: 116px minmax\(0, 1fr\) var\(--zbt-btn-h\);[\s\S]{0,100}column-gap: 8px;/.test(prefC));

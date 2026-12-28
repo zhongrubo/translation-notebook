@@ -463,7 +463,8 @@
 	background:linear-gradient(180deg, var(--zh-head-top), var(--zh-head-bottom));
 	border-bottom:1px solid var(--zh-line); border-radius:12px 12px 0 0;
 }
-.zbt-prefs .zbt-help-title { flex:1 1 auto; min-width:0; font-size:var(--tpz-fs, 13.5px); font-weight:600; line-height:1.4; }
+.zbt-prefs .zbt-help-head-icon { flex:0 0 var(--zbt-help-d); }
+.zbt-prefs .zbt-help-title { flex:1 1 auto; min-width:0; font-size:var(--tpz-fs, 13.5px); font-weight:400; line-height:1.4; }
 .zbt-prefs .zbt-help-close {
 	box-sizing:border-box; flex:0 0 var(--zbt-btn-h); width:var(--zbt-btn-h); height:var(--zbt-btn-h); max-height:none; display:inline-flex; align-items:center; justify-content:center;
 	margin:0; padding:0; border:1px solid var(--zh-line); border-radius:var(--zbt-r); background:rgba(255,255,255,.55);
@@ -503,7 +504,7 @@
 .zbt-prefs .zbt-help-body .md-h1,
 .zbt-prefs .zbt-help-body .md-h2,
 .zbt-prefs .zbt-help-body .md-h3,
-.zbt-prefs .zbt-help-body .md-h4 { margin:14px 0 6px; font-weight:600; line-height:1.4; letter-spacing:0; }
+.zbt-prefs .zbt-help-body .md-h4 { margin:14px 0 6px; font-weight:400; line-height:1.4; letter-spacing:0; }
 .zbt-prefs .zbt-help-body .md-h1 { font-size:calc(var(--tpz-fs, 13.5px) * 1.15); }
 .zbt-prefs .zbt-help-body .md-h2 { font-size:calc(var(--tpz-fs, 13.5px) * 1.1); }
 .zbt-prefs .zbt-help-body .md-h3 { font-size:calc(var(--tpz-fs, 13.5px) * 1.04); padding-bottom:4px; border-bottom:1px solid var(--zh-line); }
@@ -518,7 +519,7 @@
 .zbt-prefs .zbt-help-body li::marker { color:var(--zh-sub); }
 .zbt-prefs .zbt-help-body ul:last-child,
 .zbt-prefs .zbt-help-body ol:last-child { margin-bottom:0; }
-.zbt-prefs .zbt-help-body strong { font-weight:600; }
+.zbt-prefs .zbt-help-body strong { font-weight:400; }
 .zbt-prefs .zbt-help-body blockquote { margin:12px 0 0; padding:2px 0 2px 11px; border-inline-start:3px solid var(--zh-line); color:var(--zh-sub); }
 .zbt-prefs .zbt-help-body hr { margin:14px 0; border:0; border-top:1px solid var(--zh-line); }
 .zbt-prefs .zbt-help-body pre { margin:0 0 10px; padding:9px 11px; overflow:auto; border:1px solid var(--zh-line); border-radius:var(--zbt-r); background:var(--zh-code); }
