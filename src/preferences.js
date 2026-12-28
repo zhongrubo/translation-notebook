@@ -108,7 +108,7 @@
 	const POPUP_PAGE_KEYS = ['fav', 'read'];
 	const ALL_PANEL_KEYS = ['model', 'dict', 'read', 'prompt', 'fav', 'pages'];
 	const HELP_TITLES = {"ai-provider": "服务商", "ai-base": "接口地址", "ai-key": "API Key", "ai-model": "模型", "ai-source": "原文语言", "ai-target": "目标语言", "ui-display": "翻译显示", "ui-wordlink": "悬停对照", "ai-thinking": "深度思考", "dict-provider": "词典服务", "dict-url": "请求 URL", "dict-path": "释义 JSON 路径", "dict-lang": "释义语言", "dict-key": "该词典 API Key", "dict-headers": "额外请求头", "read-fields": "分析字段", "read-extras": "自定义字段", "ai-prompt": "句子翻译", "ai-wordprompt": "单词释义", "favdir": "翻译单词本位置", "side-pages": "右侧侧边栏显示", "popup-pages": "翻译弹窗显示"};
-	const HELP_MARKDOWN = {"ai-provider": "选择要用来翻译的 AI 服务商。\n\n- 切换服务商时，接口地址和模型会自动换成它的预设。\n- API Key 按服务商分别保存。\n- 点「API 文档 ↗」可查看该服务商的配置说明。\n", "ai-base": "填服务商提供的接口地址。填 Base URL 会自动补全 `/chat/completions`，也可直接填完整端点。\n\n当前实际请求端点：{{ENDPOINT}}\n", "ai-key": "填该服务商的 API Key，密钥按服务商分别保存。\n\n本机 Ollama 可留空。\n", "ai-model": "填服务商提供的模型 ID，例如 `deepseek-flash`。请使用该服务商支持的模型。\n", "ai-source": "选择要翻译的原文语言。不确定时保持「自动检测」即可。\n", "ai-target": "选择翻译成哪种语言。划词和句子翻译都使用这个目标语言。\n", "ui-display": "- **普通模式**：只显示译文。\n- **对照模式**：按句显示原文和译文。原文只读可选中，译文可修改；复制只复制译文。\n\n切换在下一次划词时生效。\n", "ui-wordlink": "仅对照模式可用。鼠标停在原文单词上时，高亮译文中的对应部分；停留约 0.4 秒会额外调用一次 AI 对齐（有缓存）。\n", "ai-thinking": "- **快速**：关闭深度思考，通常快 2–3 倍。\n- **服务商默认**：沿用模型的设置。\n- **严谨**：开启深度思考，术语更稳，但更慢。\n", "dict-provider": "选择查词用的词典。内置词典可直接使用；需要 API Key 的，在下方填写。\n\n查词失败会自动改用 AI；选「关闭」后，所有单词都改用 AI 翻译。\n", "dict-url": "仅自定义或需自行接入的词典使用。请填词典接口地址（可自建网关）。\n\n- `{word}`：要查的单词\n- `{key}`：下方填写的 API Key\n", "dict-path": "只用于「自定义词典」。留空会解析完整返回；填 JSON 路径可只取指定部分（数组会自动展开）。\n", "dict-lang": "只用于「自定义词典」：选择显示中文释义还是英文释义。\n", "dict-key": "填当前词典需要的 API Key。每个词典单独保存；不需要密钥的词典可留空。\n", "dict-headers": "只用于「自定义词典」。每行填一个请求头：\n\n- 格式：`名字: 值`\n- 例如：`Authorization: Bearer xxx`\n", "read-fields": "勾选要在「阅读」页显示的字段。\n\n- **实验设计、自变量、因变量、无关变量**可在阅读页逐条增删。\n- 其他字段按需勾选。\n", "read-extras": "每行填一个自定义字段，会显示在「阅读」页。例如：样本量、实验材料。\n", "ai-prompt": "用于翻译句子或段落。留空时使用内置默认提示词。\n\n占位符：`{text}` 原文、`{word}` 单词、`{target}` 目标语言、`{source}` 原文语言。\n\n点「恢复默认提示词」可一键重置。\n", "ai-wordprompt": "用于词典关闭、不可用，或单词改交给 AI 时。留空时使用内置默认提示词。\n\n支持与句子翻译相同的占位符。\n", "favdir": "收藏以 CSV 保存在这里，并同步到 Zotero 笔记；文件丢失可从笔记恢复。\n\n可直接填路径，或用「选择存储位置」；点「恢复默认位置」会恢复默认路径。\n", "side-pages": "勾选右侧「翻译单词本」中要显示的页签；至少保留一个，修改后立即生效。\n\n- **翻译**：译文、音标和操作按钮\n- **收藏**：收藏原文列表、搜索和排序\n- **阅读**：实验设计、自变量、因变量\n", "popup-pages": "设置划词翻译弹窗中显示哪些页签，修改后立即生效。\n\n- 「翻译」始终显示。\n- 勾选「收藏」或「阅读」后会多出对应页签；取消即隐藏。\n"};
+	const HELP_MARKDOWN = {"ai-provider": "选择要用来翻译的 AI 服务商。\n\n- 切换服务商时，接口地址和模型会自动换成它的预设。\n- API Key 按服务商分别保存。\n- 点「API 文档 ↗」可查看该服务商的配置说明。\n", "ai-base": "填服务商提供的接口地址。填 Base URL 会自动补全 `/chat/completions`，也可直接填完整端点。\n\n当前实际请求端点：{{ENDPOINT}}\n", "ai-key": "填该服务商的 API Key，密钥按服务商分别保存。\n\n本机 Ollama 可留空。\n", "ai-model": "填服务商提供的模型 ID，例如 `deepseek-flash`。请使用该服务商支持的模型。\n", "ai-source": "选择要翻译的原文语言。不确定时保持「自动检测」即可。\n", "ai-target": "选择翻译成哪种语言。划词和句子翻译都使用这个目标语言。\n", "ui-display": "- **普通模式**：只显示译文。\n- **对照模式**：按句显示原文和译文。原文只读可选中，译文可修改；复制只复制译文。\n\n切换在下一次划词时生效。\n", "ui-wordlink": "仅对照模式可用。鼠标停在原文单词上时，高亮译文中的对应部分；停留约 0.4 秒会额外调用一次 AI 对齐（有缓存）。\n", "ai-thinking": "- **快速**：关闭深度思考，通常快 2–3 倍。\n- **服务商默认**：沿用模型的设置。\n- **严谨**：开启深度思考，术语更稳，但更慢。\n", "dict-provider": "选择查词用的词典。内置词典可直接使用；需要 API Key 的，在下方填写。\n\n查词失败会自动改用 AI；选「关闭」后，所有单词都改用 AI 翻译。\n", "dict-url": "仅自定义或需自行接入的词典使用。请填词典接口地址（可自建网关）。\n\n- `{word}`：要查的单词\n- `{key}`：下方填写的 API Key\n", "dict-path": "只用于「自定义词典」。留空会解析完整返回；填 JSON 路径可只取指定部分（数组会自动展开）。\n", "dict-lang": "只用于「自定义词典」：选择显示中文释义还是英文释义。\n", "dict-key": "填当前词典需要的 API Key。每个词典单独保存；不需要密钥的词典可留空。\n", "dict-headers": "只用于「自定义词典」。每行填一个请求头：\n\n- 格式：`名字: 值`\n- 例如：`Authorization: Bearer xxx`\n", "read-fields": "勾选要在「阅读」页显示的字段。\n\n- **实验设计、自变量、因变量、无关变量**可在阅读页逐条增删。\n- 其他字段按需勾选。\n", "read-extras": "在输入框填写字段名，点右侧的 + 或按回车添加；添加后会出现在「分析字段」中。点击字段可切换选中或取消，只有选中的字段用于阅读页分析。例如：样本量、实验材料。\n鼠标悬停在自定义字段上，点右上角红色 × 可删除。\n", "ai-prompt": "用于翻译句子或段落。留空时使用内置默认提示词。\n\n占位符：`{text}` 原文、`{word}` 单词、`{target}` 目标语言、`{source}` 原文语言。\n\n点「恢复默认提示词」可一键重置。\n", "ai-wordprompt": "用于词典关闭、不可用，或单词改交给 AI 时。留空时使用内置默认提示词。\n\n支持与句子翻译相同的占位符。\n", "favdir": "收藏以 CSV 保存在这里，并同步到 Zotero 笔记；文件丢失可从笔记恢复。\n\n可直接填路径，或用「选择存储位置」；点「恢复默认位置」会恢复默认路径。\n", "side-pages": "勾选右侧「翻译单词本」中要显示的页签；至少保留一个，修改后立即生效。\n\n- **翻译**：译文、音标和操作按钮\n- **收藏**：收藏原文列表、搜索和排序\n- **阅读**：实验设计、自变量、因变量\n", "popup-pages": "设置划词翻译弹窗中显示哪些页签，修改后立即生效。\n\n- 「翻译」始终显示。\n- 勾选「收藏」或「阅读」后会多出对应页签；取消即隐藏。\n"};
 	const PANEL_DEFAULT_VERSION = 2;
 	function normalizePages(value, allowed, requireOne) {
 		const src = Array.isArray(value) ? value : allowed;
@@ -192,6 +192,7 @@
 			}, saved.ai || {}),
 			dict: Object.assign({}, { provider: 'youdao', url: DICT_PRESETS.youdao.url, path: '', lang: 'zh', headers: '', keys: {} }, saved.dict || {}),
 			ui: Object.assign({ mode: 'auto', display: 'translation', wordLink: true, sidePages: SIDE_PAGE_KEYS.slice(), popupPages: POPUP_PAGE_KEYS.slice(), collapsedPanels: ALL_PANEL_KEYS.slice(), panelDefaultVersion: PANEL_DEFAULT_VERSION }, saved.ui || {}),
+			read: Object.assign({ extras: '', extrasSelected: null }, (saved.read || {})),
 			fav: Object.assign({ dir: '' }, (saved.fav || {}))
 		};
 		cfg.ui.sidePages = normalizePages(cfg.ui.sidePages, SIDE_PAGE_KEYS, true);
@@ -640,8 +641,8 @@
 	}
 
 	const FIELDS_FALLBACK = [
-		['design', '实验设计'], ['iv', '自变量'], ['dv', '因变量'], ['cv', '无关变量'],
 		['question', '科学问题'], ['hypothesis', '假设'], ['basis', '假设依据'], ['novelty', '创新点'],
+		['design', '实验设计'], ['iv', '自变量'], ['dv', '因变量'], ['cv', '无关变量'],
 		['subjects', '被试'], ['materials', '材料'], ['method', '实验方法'], ['stats', '统计方法'],
 		['results', '主要结果'], ['limitation', '研究不足'], ['future', '未来研究方向'], ['conclusion', '结论']
 	];
@@ -651,6 +652,58 @@
 			if (typeof Zotero !== 'undefined' && Array.isArray(Zotero.__zbtReadPresets) && Zotero.__zbtReadPresets.length) return Zotero.__zbtReadPresets;
 		} catch (e) {}
 		return FIELDS_FALLBACK;
+	}
+	function parseCustomFields(raw) {
+		const seen = new Set();
+		return String(raw || '').split(/\r?\n/).map((x) => x.trim()).filter((x) => {
+			if (!x || seen.has(x)) return false;
+			seen.add(x);
+			return true;
+		}).slice(0, 12);
+	}
+	function appendCustomFieldCard(box, name, selected) {
+		const label = String(name || '').trim();
+		if (!box || !label) return null;
+		const item = document.createElementNS('http://www.w3.org/1999/xhtml', 'div');
+		const on = selected !== false;
+		item.className = 'zbt-field zbt-field-custom' + (on ? ' is-on' : '');
+		item.setAttribute('data-name', label);
+		item.setAttribute('role', 'checkbox');
+		item.setAttribute('aria-checked', on ? 'true' : 'false');
+		item.tabIndex = 0;
+		item.title = label;
+		const sp = document.createElementNS('http://www.w3.org/1999/xhtml', 'span');
+		sp.className = 'zbt-field-custom-t';
+		sp.textContent = label;
+		const del = document.createElementNS('http://www.w3.org/1999/xhtml', 'button');
+		del.type = 'button';
+		del.className = 'zbt-field-del';
+		del.title = '删除自定义字段';
+		del.setAttribute('aria-label', '删除自定义字段：' + label);
+		del.textContent = '×';
+		del.addEventListener('click', (e) => {
+			e.preventDefault(); e.stopPropagation();
+			item.remove();
+			persist();
+		});
+		const toggleCustom = () => {
+			const on2 = !item.classList.contains('is-on');
+			item.classList.toggle('is-on', on2);
+			item.setAttribute('aria-checked', on2 ? 'true' : 'false');
+			persist();
+		};
+		item.addEventListener('click', (e) => {
+			if (e.target && e.target.closest && e.target.closest('.zbt-field-del')) return;
+			toggleCustom();
+		});
+		item.addEventListener('keydown', (e) => {
+			if (e.target !== item) return;
+			if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggleCustom(); }
+		});
+		item.appendChild(sp);
+		item.appendChild(del);
+		box.appendChild(item);
+		return item;
 	}
 	function buildFieldChoices(cfg) {
 		const box = byId('zbt-read-fields');
@@ -671,6 +724,9 @@
 			wrap.appendChild(sp);
 			box.appendChild(wrap);
 		}
+		const customNames = parseCustomFields(cfg.read && cfg.read.extras);
+		const selectedCustom = cfg.read && Array.isArray(cfg.read.extrasSelected) ? new Set(cfg.read.extrasSelected) : null;
+		customNames.forEach((name) => appendCustomFieldCard(box, name, selectedCustom ? selectedCustom.has(name) : true));
 	}
 
 	function collectFromUI() {
@@ -698,8 +754,20 @@
 		cfg.ui.panelDefaultVersion = PANEL_DEFAULT_VERSION;
 		cfg.ai.prompt = inputVal('zbt-ai-prompt');
 		if (!cfg.read) cfg.read = { extras: '' };
-		cfg.read.extras = inputVal('zbt-read-extras');
 		const fbox = byId('zbt-read-fields');
+		const customNames = [];
+		const customSelected = [];
+		if (fbox) {
+			fbox.querySelectorAll('.zbt-field-custom').forEach((el) => {
+				const n = el.getAttribute('data-name') || '';
+				if (n) {
+					customNames.push(n);
+					if (el.classList.contains('is-on')) customSelected.push(n);
+				}
+			});
+		}
+		cfg.read.extras = customNames.slice(0, 12).join('\n');
+		cfg.read.extrasSelected = customSelected.slice(0, 12);
 		if (fbox) {
 			const keys = [];
 			fbox.querySelectorAll('input[type=checkbox]').forEach((el) => { if (el.checked) keys.push(el.getAttribute('data-key')); });
@@ -869,7 +937,7 @@ function currentFavFilePath() {
 			byId('zbt-ai-wordprompt').value = cfg.ai.wordPrompt || DEFAULT_WORD_PROMPT;
 			if (!cfg.read) cfg.read = { extras: '' };
 			const rex = byId('zbt-read-extras');
-			if (rex) rex.value = cfg.read.extras || '';
+			if (rex) rex.value = '';
 			buildFieldChoices(cfg);
 			byId('zbt-dict-url').value = cfg.dict.url;
 			byId('zbt-dict-path').value = cfg.dict.path;
@@ -913,9 +981,38 @@ function currentFavFilePath() {
 				updateAiDocButton();
 				persist();
 			});
-			for (const id of ['zbt-ai-base', 'zbt-ai-model', 'zbt-ai-key', 'zbt-ai-prompt', 'zbt-ai-wordprompt', 'zbt-read-extras']) {
+			for (const id of ['zbt-ai-base', 'zbt-ai-model', 'zbt-ai-key', 'zbt-ai-prompt', 'zbt-ai-wordprompt']) {
 				bindInput(id, () => { if (id === 'zbt-ai-base') updateEndpoint(); persist(); });
 			}
+			const addReadField = () => {
+				const input = byId('zbt-read-extras');
+				const box = byId('zbt-read-fields');
+				if (!input || !box) return;
+				const name = String(input.value || '').trim();
+				if (!name) { try { input.focus(); } catch (e) {} return; }
+				const existing = new Set();
+				box.querySelectorAll('.zbt-field-custom').forEach((el) => {
+					const n = el.getAttribute('data-name') || '';
+					if (n) existing.add(n);
+				});
+				if (existing.has(name) || fieldPresets().some(([, label]) => label === name)) {
+					setStatus('字段已存在：' + name, true);
+					return;
+				}
+				if (existing.size >= 12) { setStatus('最多添加 12 个自定义字段', true); return; }
+				appendCustomFieldCard(box, name);
+				input.value = '';
+				setStatus('已添加字段：' + name, false);
+				persist();
+				try { input.focus(); } catch (e) {}
+			};
+			const readAddBtn = byId('zbt-read-add');
+			if (readAddBtn) readAddBtn.addEventListener('click', addReadField);
+			const readExtraInput = byId('zbt-read-extras');
+			if (readExtraInput) readExtraInput.addEventListener('keydown', (e) => {
+				if (e.key === 'Enter') { e.preventDefault(); addReadField(); }
+				else if (e.key === 'Escape') { readExtraInput.value = ''; }
+			});
 			for (const id of ['zbt-ai-source', 'zbt-ai-target', 'zbt-dict-lang']) {
 				bindCmd(id, persist);
 			}

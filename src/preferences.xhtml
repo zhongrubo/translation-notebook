@@ -179,10 +179,11 @@
         <html:button type="button" class="zbt-help-btn" data-help="read-fields" aria-label="分析字段使用说明" title="使用说明" aria-haspopup="dialog"><html:span class="zbt-help-disc">?</html:span></html:button>
       </html:div>
 
-      <html:div class="zbt-row zbt-row-top zbt-has-help">
+      <html:div class="zbt-row zbt-has-help" id="zbt-row-read-extras">
         <html:label class="zbt-k" for="zbt-read-extras">自定义字段</html:label>
-        <html:div class="zbt-v">
-          <html:textarea id="zbt-read-extras" class="zbt-ctl zbt-area" rows="3" placeholder="样本量&#10;实验材料"/>
+        <html:div class="zbt-v zbt-v-inline">
+          <html:input type="text" id="zbt-read-extras" class="zbt-ctl" placeholder="输入字段名，如：样本量"/>
+          <html:button type="button" id="zbt-read-add" class="zbt-add-field" aria-label="添加分析字段" title="添加字段"><html:span class="zbt-plus" aria-hidden="true"></html:span></html:button>
         </html:div>
         <html:button type="button" class="zbt-help-btn" data-help="read-extras" aria-label="自定义字段使用说明" title="使用说明" aria-haspopup="dialog"><html:span class="zbt-help-disc">?</html:span></html:button>
       </html:div>

@@ -86,6 +86,7 @@
 .zbt-prefs .zbt-v-inline > .zbt-btn,
 .zbt-prefs .zbt-v-inline > .zbt-doclink { flex: 0 0 var(--zbt-btn-w); width: var(--zbt-btn-w); min-width: var(--zbt-btn-w); max-width: var(--zbt-btn-w); margin: 0; }
 .zbt-prefs .zbt-v-inline > menulist { flex: 1 1 0; width: 0; min-width: 0; max-width: 100%; margin: 0; box-sizing: border-box; }
+.zbt-prefs .zbt-v-inline > input[type="text"] { flex: 1 1 0; width: 0; min-width: 0; max-width: 100%; margin: 0; }
 .zbt-prefs .zbt-v-inline > .zbt-teststate { flex: 1 1 auto; width: auto; min-width: 0; }
 .zbt-prefs .zbt-v-stack { display: flex; flex-direction: column; gap: 8px; align-items: stretch; width: 100%; max-width: 100%; margin: 0; box-sizing: border-box; }
 .zbt-prefs .zbt-v-stack > input { width: 100%; max-width: 100%; margin: 0; box-sizing: border-box; }
@@ -266,6 +267,23 @@
 }
 .zbt-prefs .zbt-field:focus-within { border-color: color-mix(in srgb, var(--zbt-accent) 45%, var(--zbt-line)); }
 
+/* 用户添加的分析字段：文字居中，悬停时右上角出现红底白叉删除按钮 */
+.zbt-prefs .zbt-field-custom { cursor: default; padding: 0 6px; }
+.zbt-prefs .zbt-field-custom > .zbt-field-custom-t {
+	display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.zbt-prefs .zbt-field-del {
+	position: absolute; top: -6px; inset-inline-end: -6px; z-index: 3; box-sizing: border-box;
+	width: 18px; height: 18px; padding: 0; margin: 0; border: 1px solid #fff; border-radius: 50%;
+	background: #ff3b30; color: #fff; display: none; align-items: center; justify-content: center;
+	font: inherit; font-size: 13px; font-weight: 500; line-height: 1; cursor: pointer; appearance: none;
+	box-shadow: 0 1px 2px rgba(0,0,0,.25); max-height: none;
+}
+.zbt-prefs .zbt-field-custom:hover .zbt-field-del,
+.zbt-prefs .zbt-field-custom:focus-within .zbt-field-del { display: inline-flex; }
+.zbt-prefs .zbt-field-del:hover { background: #d92d20; }
+.zbt-prefs .zbt-field-del:focus-visible { outline: 2px solid color-mix(in srgb, var(--zbt-accent) 45%, transparent); outline-offset: 2px; }
+
 /* ---------- 按钮 ---------- */
 .zbt-prefs .zbt-btn,
 .zbt-prefs .zbt-doclink {
@@ -287,6 +305,22 @@
 .zbt-prefs .zbt-doclink:hover { border-color: color-mix(in srgb, var(--zbt-accent) 42%, var(--zbt-line)); background: color-mix(in srgb, var(--zbt-accent) 8%, transparent); }
 .zbt-prefs .zbt-doclink:active { background: color-mix(in srgb, var(--zbt-accent) 14%, transparent); }
 .zbt-prefs .zbt-doclink[hidden] { display: none !important; }
+/* 自定义字段添加按钮：与文本框同高的正方形加号 */
+.zbt-prefs .zbt-add-field {
+	box-sizing: border-box; flex: 0 0 var(--zbt-ctl-h); width: var(--zbt-ctl-h); min-width: var(--zbt-ctl-h);
+	height: var(--zbt-ctl-h); max-height: none; display: inline-flex; align-items: center; justify-content: center;
+	margin: 0; padding: 0; border: 1px solid currentColor; border-radius: var(--zbt-r);
+	background: var(--zbt-ctl); color: var(--zbt-line); font: inherit; font-size: 20px; font-weight: 400; line-height: 1;
+	cursor: pointer; user-select: none; appearance: none; transition: background-color .12s ease, color .12s ease;
+}
+.zbt-prefs .zbt-plus { position: relative; display: block; width: 14px; height: 14px; flex: 0 0 14px; }
+.zbt-prefs .zbt-plus::before,
+.zbt-prefs .zbt-plus::after { content: ""; position: absolute; background: currentColor; border-radius: 1px; }
+.zbt-prefs .zbt-plus::before { left: 50%; top: 0; width: 2px; height: 100%; transform: translateX(-50%); }
+.zbt-prefs .zbt-plus::after { top: 50%; left: 0; width: 100%; height: 2px; transform: translateY(-50%); }
+.zbt-prefs .zbt-add-field:hover { background: color-mix(in srgb, var(--zbt-ink) 5%, var(--zbt-ctl)); color: var(--zbt-sub); }
+.zbt-prefs .zbt-add-field:active { background: color-mix(in srgb, var(--zbt-ink) 9%, var(--zbt-ctl)); color: var(--zbt-ink); }
+.zbt-prefs .zbt-add-field:focus-visible { outline: 2px solid color-mix(in srgb, var(--zbt-accent) 45%, transparent); outline-offset: 2px; }
 .zbt-prefs .zbt-teststate { color:var(--zbt-sub); font-size:inherit; line-height:1.45; overflow-wrap:anywhere; }
 .zbt-prefs .zbt-teststate.is-ok { color:#1c7c3d; }
 .zbt-prefs .zbt-teststate.is-error { color:#c0392b; }

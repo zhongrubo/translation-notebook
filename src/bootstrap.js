@@ -11,7 +11,7 @@ try { Zotero.debug('[Translation-Notebook] EVALUATED'); } catch (e) {}
  * ============================================================ */
 
 const PLUGIN_ID = 'zotero-better-translate@zrb.local';
-let ZBT_VERSION = '1.6.19';
+let ZBT_VERSION = '1.6.20';
 const LOG_PREF = 'extensions.zotero.bettertranslate.log';
 const LOG_MAX = 60;
 
@@ -3318,8 +3318,8 @@ function parseJsonLoose(s) {
 }
 /* 阅读页可选字段（key 稳定，label 用于展示与提示词） */
 const READ_PRESETS = [
-	['design', '实验设计'], ['iv', '自变量'], ['dv', '因变量'], ['cv', '无关变量'],
 	['question', '科学问题'], ['hypothesis', '假设'], ['basis', '假设依据'], ['novelty', '创新点'],
+	['design', '实验设计'], ['iv', '自变量'], ['dv', '因变量'], ['cv', '无关变量'],
 	['subjects', '被试'], ['materials', '材料'], ['method', '实验方法'], ['stats', '统计方法'],
 	['results', '主要结果'], ['limitation', '研究不足'], ['future', '未来研究方向'], ['conclusion', '结论']
 ];
@@ -3336,8 +3336,11 @@ function readSchema(cfg) {
 	let keys = Array.isArray(r.fields) ? r.fields.filter(k => READ_LABELS[k]) : [];
 	keys = [...new Set(keys)];
 	if (!keys.length) keys = READ_DEFAULT_FIELDS.slice();
-	const customs = readExtras(r.extras);
-	return { keys, customs };
+	const extras = readExtras(r.extras);
+	const selectedCustom = Array.isArray(r.extrasSelected) ? new Set(r.extrasSelected.map(String)) : null;
+	// 旧版配置没有 extrasSelected：自定义字段默认全部选中
+	const customs = selectedCustom ? extras.filter(name => selectedCustom.has(name)) : extras.slice();
+	return { keys, customs, allCustoms: extras };
 }
 function buildVarBody(mode, model, text, thinking, target, schema) {
 	const lang = (target && String(target).trim()) || '中文';
@@ -3505,7 +3508,8 @@ function renderReadPane(st) {
 			const cfg = loadSettings();
 			cfg.read = cfg.read || {};
 			cfg.read.fields = schema.keys.slice();
-			cfg.read.extras = schema.customs.join('\n');
+			cfg.read.extras = (schema.allCustoms || schema.customs || []).join('\n');
+			cfg.read.extrasSelected = (schema.customs || []).slice();
 			saveSettings(cfg);
 		} catch (e) { logErr('read-schema', e); }
 	};
@@ -3517,6 +3521,7 @@ function renderReadPane(st) {
 	};
 	const dropCustom = (name) => {
 		schema.customs = schema.customs.filter(x => x !== name);
+		schema.allCustoms = (schema.allCustoms || []).filter(x => x !== name);
 		saveSchema();
 		renderReadPane(st);
 	};
