@@ -152,21 +152,21 @@
 .zbt-prefs .zbt-field input[type="checkbox"],
 .zbt-prefs .zbt-check input[type="checkbox"] {
 	appearance: none; -moz-appearance: none; -webkit-appearance: none;
-	box-sizing: border-box; width: 16px; height: 16px; flex: 0 0 16px;
-	margin: 0; padding: 0; border: 1.5px solid color-mix(in srgb, var(--zbt-line) 72%, var(--zbt-ink));
-	border-radius: 4px; background: var(--zbt-ctl);
+	box-sizing: border-box; width: .9em; height: .9em; flex: 0 0 .9em;
+	margin: 0; padding: 0; border: 1px solid color-mix(in srgb, var(--zbt-line) 78%, transparent);
+	border-radius: 3px; background: var(--zbt-ctl);
 	cursor: pointer; transition: border-color .12s ease, background-color .12s ease, box-shadow .12s ease;
 }
 .zbt-prefs .zbt-card input[type="radio"] { border-radius: 50%; }
 .zbt-prefs .zbt-card input[type="radio"]:checked {
 	border-color: var(--zbt-accent);
-	background: radial-gradient(circle at 50% 50%, var(--zbt-accent) 0 4.2px, transparent 4.8px);
+	background: radial-gradient(circle at 50% 50%, var(--zbt-accent) 0 3.4px, transparent 4px);
 }
 .zbt-prefs .zbt-card-check input[type="checkbox"]:checked,
 .zbt-prefs .zbt-field input[type="checkbox"]:checked,
 .zbt-prefs .zbt-check input[type="checkbox"]:checked {
 	border-color: var(--zbt-accent);
-	background: var(--zbt-accent) url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAyNCAyNCcgZmlsbD0nbm9uZScgc3Ryb2tlPScjZmZmJyBzdHJva2Utd2lkdGg9JzMuMicgc3Ryb2tlLWxpbmVjYXA9J3JvdW5kJyBzdHJva2UtbGluZWpvaW49J3JvdW5kJz48cGF0aCBkPSdNMjAgNiA5IDE3bC01LTUnLz48L3N2Zz4=") center / 11px 11px no-repeat;
+	background: var(--zbt-accent) url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAyNCAyNCcgZmlsbD0nbm9uZScgc3Ryb2tlPScjZmZmJyBzdHJva2Utd2lkdGg9JzMuMicgc3Ryb2tlLWxpbmVjYXA9J3JvdW5kJyBzdHJva2UtbGluZWpvaW49J3JvdW5kJz48cGF0aCBkPSdNMjAgNiA5IDE3bC01LTUnLz48L3N2Zz4=") center / 9px 9px no-repeat;
 }
 .zbt-prefs .zbt-card input[type="radio"]:focus-visible,
 .zbt-prefs .zbt-card-check input[type="checkbox"]:focus-visible,
