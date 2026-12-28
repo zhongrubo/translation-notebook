@@ -11,7 +11,7 @@ try { Zotero.debug('[Translation-Notebook] EVALUATED'); } catch (e) {}
  * ============================================================ */
 
 const PLUGIN_ID = 'zotero-better-translate@zrb.local';
-let ZBT_VERSION = '1.6.31';
+let ZBT_VERSION = '1.6.32';
 const LOG_PREF = 'extensions.zotero.bettertranslate.log';
 const LOG_MAX = 60;
 
@@ -1573,19 +1573,31 @@ collapsible-section.tpz-sec-coll[open] > .tpz-sec-body { flex:1 1 auto !importan
 .tpz-sec .tpz-ov.tpz-sideview > .tpz-actions,
 .tpz-sec .tpz-ov.tpz-sideview > .tpz-readbar { margin-top:9px; }
 
-/* ===== 1.6.31 右侧翻译页：整页译文框延伸到外框底部，底部按钮悬浮留白 ===== */
+/* ===== 1.6.32 右侧翻译页：整页译文框延伸到底部，按钮与底部圆角同心 ===== */
 .tpz-sec-frame > .tpz-sec-pane-read { padding-top:8px; }
 .tpz-sec-frame > .tpz-sec-pane-trans { padding:0; gap:0; }
-.tpz-sec .tpz-ov.tpz-sideview.tpz-transview { position:relative !important; padding:0 !important; gap:0 !important; }
+.tpz-sec .tpz-ov.tpz-sideview.tpz-transview {
+	--tpz-trans-action-inset:3px;
+	position:relative !important; padding:0 !important; gap:0 !important;
+}
 .tpz-sec .tpz-ov.tpz-sideview.tpz-transview > .tpz-pair {
-	border-radius:0 0 var(--r-ctl, 6px) var(--r-ctl, 6px);
+	border-radius:0 0 calc(var(--r-ctl, 6px) - 1px) calc(var(--r-ctl, 6px) - 1px);
 	padding-bottom:calc(var(--tpz-fs, 13.5px) * 1.63 + 24px);
 }
 .tpz-sec .tpz-ov.tpz-sideview.tpz-transview > .tpz-actions {
-	position:absolute; left:8px; right:8px; bottom:8px; width:auto;
+	position:absolute;
+	left:var(--tpz-trans-action-inset); right:var(--tpz-trans-action-inset); bottom:var(--tpz-trans-action-inset);
+	width:auto;
 	margin-top:0 !important; padding-left:0; padding-right:0; box-sizing:border-box;
 }
-.tpz-sec-frame > .tpz-sec-pane-trans > .tpz-sec-empty { border:none; background:transparent; }
+.tpz-sec .tpz-ov.tpz-sideview.tpz-transview > .tpz-actions > .tpz-action:first-child {
+	border-bottom-left-radius:calc(var(--r-ctl, 6px) - var(--tpz-trans-action-inset) - 1px);
+}
+.tpz-sec .tpz-ov.tpz-sideview.tpz-transview > .tpz-actions > .tpz-action:last-child {
+	border-bottom-right-radius:calc(var(--r-ctl, 6px) - var(--tpz-trans-action-inset) - 1px);
+}
+.tpz-sec-frame > .tpz-sec-pane-trans > .tpz-sec-empty,
+.tpz-sec-frame > .tpz-sec-pane-read > .tpz-sec-empty { border:none; background:transparent; }
 
 /* ===== 1.6.30 右侧收藏页：内容与按钮距整体外框四周等距 ===== */
 .tpz-sec-frame > .tpz-sec-pane-fav { padding:8px; }
