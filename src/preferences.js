@@ -844,7 +844,11 @@ function currentFavFilePath() {
 			setPageValues('zbt-side-pages', cfg.ui.sidePages);
 			setPageValues('zbt-popup-pages', cfg.ui.popupPages);
 			const wlInit = byId('zbt-ui-wordlink');
-			if (wlInit) wlInit.checked = cfg.ui.wordLink !== false;
+			if (wlInit) {
+				wlInit.checked = cfg.ui.wordLink !== false;
+				const wlWrap = wlInit.closest ? wlInit.closest('.zbt-check') : null;
+				if (wlWrap) wlWrap.classList.toggle('is-on', wlInit.checked);
+			}
 			fillMenu('zbt-dict-provider',
 				Object.keys(DICT_PRESETS).map(k => ({ value: k, label: DICT_PRESETS[k].label }))
 					.concat([{ value: 'off', label: '关闭（单词也走 AI）' }]),
@@ -920,7 +924,12 @@ function currentFavFilePath() {
 					persist();
 				});
 			}
-			bindInput('zbt-ui-wordlink', persist);
+			bindInput('zbt-ui-wordlink', () => {
+				const wl = byId('zbt-ui-wordlink');
+				const wlWrap = wl && wl.closest ? wl.closest('.zbt-check') : null;
+				if (wlWrap) wlWrap.classList.toggle('is-on', !!wl.checked);
+				persist();
+			});
 			const displayBox = byId('zbt-ui-display');
 			if (displayBox) {
 				displayBox.addEventListener('change', () => {
