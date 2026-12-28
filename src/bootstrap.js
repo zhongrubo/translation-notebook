@@ -11,7 +11,7 @@ try { Zotero.debug('[Translation-Notebook] EVALUATED'); } catch (e) {}
  * ============================================================ */
 
 const PLUGIN_ID = 'zotero-better-translate@zrb.local';
-let ZBT_VERSION = '1.6.39';
+let ZBT_VERSION = '1.6.41';
 const LOG_PREF = 'extensions.zotero.bettertranslate.log';
 const LOG_MAX = 60;
 
@@ -944,6 +944,8 @@ const POPUP_CSS = `
 .tpz-ov .tpz-radd { display:inline-flex; align-items:center; margin:6px 0 2px 11px; padding:0 8px; height:22px;
 	border:1px dashed var(--ctl-line-2); border-radius:var(--ctl-r); background:transparent;
 	color:var(--sub); font-size:calc(var(--tpz-fs, 13.5px) * 0.89); }
+.tpz-ov .tpz-radd { gap:5px; }
+.tpz-ov .tpz-addico { width:12px; height:12px; flex:0 0 auto; display:block; }
 .tpz-ov .tpz-radd:hover { background:rgba(128,128,128,.08); color:#2f2f36; }
 .tpz-ov.tpz-dark .tpz-radd:hover { background:rgba(255,255,255,.10); color:#f2f2f4; }
 .tpz-ov.tpz-dark .tpz-rdel:hover { color:#ff8f86; background:rgba(255,143,134,.14); }
@@ -1580,6 +1582,57 @@ collapsible-section.tpz-sec-coll[open] > .tpz-sec-body { flex:1 1 auto !importan
 .tpz-sec-frame > .tpz-sec-pane-read { padding:8px; }
 .tpz-sec-frame > .tpz-sec-pane-read > .tpz-ov.tpz-sideview { padding:0 !important; gap:8px !important; }
 
+/* ===== 1.6.40 右侧阅读页：标题、文本框与按钮左边缘统一对齐 ===== */
+.tpz-sec .tpz-ov.tpz-sideview .tpz-csec { padding-left:0; padding-right:0; }
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rrow.is-sub > .tpz-rlab { padding-left:0; }
+.tpz-sec .tpz-ov.tpz-sideview .tpz-radd { margin-left:0; }
+.tpz-sec .tpz-ov.tpz-sideview .tpz-fpickwrap { margin-left:0; }
+
+/* ===== 1.6.41 右侧阅读页：变量行横跨整页，名称使用简洁圆角文本框 ===== */
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rlab {
+	flex:0 0 auto; width:100%; max-width:none;
+	display:flex; align-items:center; gap:8px; min-width:0;
+}
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rlab .tpz-vname {
+	display:block; flex:1 1 auto; width:auto; min-width:0; box-sizing:border-box;
+	min-height:32px; padding:4px 8px;
+	border:1px solid rgba(128,128,128,.22); border-radius:var(--r-ctl, 6px);
+	background:var(--tpz-page-bg, #fff); color:inherit;
+	line-height:1.6; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+	box-shadow:none;
+}
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rlab.is-wrap .tpz-vname {
+	white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+	overflow-wrap:normal; word-break:normal;
+}
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rlab .tpz-vname:hover {
+	background:var(--tpz-page-bg, #fff); box-shadow:none;
+}
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rlab .tpz-vname:focus {
+	background:var(--tpz-page-bg, #fff); box-shadow:none; outline:none;
+	border-color:rgba(128,128,128,.4);
+	overflow-x:auto; text-overflow:clip; scrollbar-width:none;
+}
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rlab .tpz-vbtn,
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rlab .tpz-rdel {
+	flex:0 0 26px; width:26px; min-width:26px; padding:0; box-sizing:border-box;
+	border:1px solid rgba(128,128,128,.22); border-radius:var(--r-ctl, 6px);
+	background:var(--tpz-page-bg, #fff); opacity:1;
+}
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rlab .tpz-vbtn { color:var(--sub); }
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rlab .tpz-vbtn svg { width:12px; height:12px; }
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rlab .tpz-vbtn:hover {
+	background:var(--tpz-page-bg, #fff); border-color:rgba(128,128,128,.4); color:inherit;
+}
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rlab > .tpz-rdel {
+	margin-left:auto; color:var(--sub); opacity:1;
+	font-size:calc(var(--tpz-fs, 13.5px) * 1.2); line-height:1;
+}
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rrow:hover .tpz-rdel { opacity:1; }
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rdel:hover {
+	background:rgba(178,59,52,.08); border-color:rgba(178,59,52,.35); color:#b23b34; opacity:1;
+}
+
 /* ===== 1.6.32 右侧翻译页：整页译文框延伸到底部，按钮与底部圆角同心 ===== */
 .tpz-sec-frame > .tpz-sec-pane-trans { padding:0; gap:0; }
 .tpz-sec .tpz-ov.tpz-sideview.tpz-transview {
@@ -1712,6 +1765,11 @@ collapsible-section.tpz-sec-coll[open] > .tpz-sec-body { flex:1 1 auto !importan
 .tpz-ov:not(.tpz-sideview) .tpz-rlab .tpz-vname,
 .tpz-ov:not(.tpz-sideview) .tpz-rlab .tpz-lvname {
 	white-space:normal; overflow:visible; text-overflow:clip;
+}
+
+/* ===== 1.6.41 弹窗阅读页：去掉文本框外层分组圆角框 ===== */
+.tpz-ov:not(.tpz-sideview) .tpz-csec {
+	border:none; border-radius:0; background:transparent;
 }
 
 `;
@@ -3050,6 +3108,11 @@ function elOf(doc, tag, cls, text) {
 	if (text != null) n.textContent = text;
 	return n;
 }
+function svgEl(doc, tag, attrs) {
+	const n = doc.createElementNS('http://www.w3.org/2000/svg', tag);
+	if (attrs) Object.keys(attrs).forEach(k => n.setAttribute(k, attrs[k]));
+	return n;
+}
 function hasTextSelection(doc) {
 	try {
 		const w = doc && doc.defaultView;
@@ -3558,7 +3621,10 @@ function varRow(st, kind, idx, v, sec, onDel) {
 		const b = elOf(doc, 'button', 'tpz-vbtn');
 		b.type = 'button';
 		b.title = (kind === 'iv' ? '把该自变量' : '把该因变量') + '加入 Zotero 标签';
-		b.innerHTML = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" shape-rendering="geometricPrecision" stroke-linejoin="round"><path d="M2.6 3.1h4.2l6.2 6.2-4.1 4.1-6.3-6.3V3.1Z"/><circle cx="5.3" cy="5.8" r=".85"/></svg>';
+		const svg = svgEl(doc, 'svg', { viewBox: '0 0 16 16', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.3', 'shape-rendering': 'geometricPrecision', 'stroke-linejoin': 'round' });
+		svg.appendChild(svgEl(doc, 'path', { d: 'M2.6 3.1h4.2l6.2 6.2-4.1 4.1-6.3-6.3V3.1Z' }));
+		svg.appendChild(svgEl(doc, 'circle', { cx: '5.3', cy: '5.8', r: '.85' }));
+		b.replaceChildren(svg);
 		b.addEventListener('click', (e) => { e.stopPropagation(); addVarTags(st, { kind, idx }); });
 		return b;
 	};
@@ -3605,6 +3671,15 @@ function readDelBtn(doc, fn, title) {
 	b.textContent = '×';
 	b.addEventListener('click', (e) => { e.stopPropagation(); fn(); });
 	return b;
+}
+function fillAddButton(b, text) {
+	const doc = b.ownerDocument;
+	const svg = svgEl(doc, 'svg', { class: 'tpz-addico', viewBox: '0 0 16 16', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.3', 'stroke-linecap': 'round', 'shape-rendering': 'geometricPrecision', 'aria-hidden': 'true' });
+	svg.appendChild(svgEl(doc, 'path', { d: 'M8 3.4v9.2M3.4 8h9.2' }));
+	const label = doc.createElement('span');
+	label.textContent = text;
+	b.replaceChildren(svg);
+	b.appendChild(label);
 }
 function renderReadPane(st) {
 	const box = st.rcardEl;
@@ -3682,7 +3757,7 @@ function renderReadPane(st) {
 	const mkAdd = (sec, text, fn) => {
 		const b = elOf(doc, 'button', 'tpz-radd');
 		b.type = 'button';
-		b.textContent = text;
+		fillAddButton(b, text);
 		b.addEventListener('click', (e) => { e.stopPropagation(); fn(); });
 		sec.appendChild(b);
 	};
@@ -3695,17 +3770,17 @@ function renderReadPane(st) {
 	if (keys.indexOf('iv') >= 0) {
 		const sec = mkSection('自变量', '');
 		ivs.forEach((x, i) => varRow(st, 'iv', i, x, sec, () => { ivs.splice(i, 1); renderReadPane(st); }));
-		mkAdd(sec, '＋ 添加自变量', () => { ivs.push({ name: '新自变量', type: '', definition: '', levels: [] }); renderReadPane(st); });
+		mkAdd(sec, '添加自变量', () => { ivs.push({ name: '新自变量', type: '', definition: '', levels: [] }); renderReadPane(st); });
 	}
 	if (keys.indexOf('dv') >= 0) {
 		const sec = mkSection('因变量', 'dv');
 		dvs.forEach((x, i) => varRow(st, 'dv', i, x, sec, () => { dvs.splice(i, 1); renderReadPane(st); }));
-		mkAdd(sec, '＋ 添加因变量', () => { dvs.push({ name: '新因变量', definition: '', measure: '' }); renderReadPane(st); });
+		mkAdd(sec, '添加因变量', () => { dvs.push({ name: '新因变量', definition: '', measure: '' }); renderReadPane(st); });
 	}
 	if (keys.indexOf('cv') >= 0) {
 		const sec = mkSection('无关变量', 'cf');
 		cvs.forEach((x, i) => varRow(st, 'cv', i, x, sec, () => { cvs.splice(i, 1); renderReadPane(st); }));
-		mkAdd(sec, '＋ 添加无关变量', () => { cvs.push({ name: '新变量', definition: '', control: '' }); renderReadPane(st); });
+		mkAdd(sec, '添加无关变量', () => { cvs.push({ name: '新变量', definition: '', control: '' }); renderReadPane(st); });
 	}
 
 	const generic = keys.filter(k => ['design', 'iv', 'dv', 'cv'].indexOf(k) < 0).map(k => ({ key: k, label: READ_LABELS[k], custom: false }))
@@ -3723,8 +3798,9 @@ function renderReadPane(st) {
 	const remaining = READ_PRESETS.filter(([k]) => keys.indexOf(k) < 0).map(([k, l]) => ({ k, l }));
 	if (remaining.length) {
 		const wrap = elOf(doc, 'div', 'tpz-fpickwrap');
-		const b = elOf(doc, 'button', 'tpz-radd', '＋ 添加字段');
+		const b = elOf(doc, 'button', 'tpz-radd');
 		b.type = 'button';
+		fillAddButton(b, '添加字段');
 		const panel = elOf(doc, 'div', 'tpz-fpick');
 		panel.style.display = 'none';
 		remaining.forEach(x => {
