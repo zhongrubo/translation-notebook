@@ -151,6 +151,13 @@ ok('标题栏采用 Zotero 灰色', /--z-header:#f2f2f2/.test(css));
 ok('弹窗采用 Zotero 浅色/深色底色', /--z-bg:#fff/.test(css) && /--z-bg:#1e1e1e/.test(css));
 ok('弹窗边框采用 Zotero 边框色', /--z-border:rgba\(0,0,0,\.149\)/.test(css) && /--z-border:rgba\(255,255,255,\.18\)/.test(css));
 ok('译文内容区不再额外描边（只留弹窗外框）', /\.tpz-pair\s*\{[^}]*border:none/.test(css));
+
+/* ---------- 右侧侧边栏整体圆角框 ---------- */
+ok('右侧侧栏用同一圆角框包住页签和页面', /const frame = el\('div', 'tpz-sec-frame'\);/.test(code) && /frame\.appendChild\(tabs\); frame\.appendChild\(favPane\); frame\.appendChild\(transPane\); frame\.appendChild\(readPane\);\s*root\.appendChild\(frame\);/.test(code));
+ok('侧栏整体框圆角与页签圆角一致，并由外框裁出顶部圆角', /\.tpz-sec-frame \{[\s\S]{0,280}border:1px solid rgba\(128,128,128,\.24\); border-radius:var\(--r-ctl, 6px\);[\s\S]{0,100}overflow:hidden;/.test(css));
+ok('翻译左下角与阅读右下角改为直角，页签本身不再出现圆角', /\.tpz-sec-tabs \{[\s\S]{0,260}border:none; border-bottom:1px solid rgba\(128,128,128,\.24\); border-radius:0;/.test(css) && /\.tpz-sec-tab \{[\s\S]{0,520}border-radius:0;/.test(css));
+ok('整体框内页面继续撑满剩余高度', /\.tpz-sec-frame > \.tpz-sec-pane \{ flex:1 1 0; min-height:0; display:flex; flex-direction:column; \}/.test(css));
+
 /* ---------- 页签 / 字号控件 ---------- */
 ok('选中页签没有额外内框', /\.tpz-tab\.is-on\s*\{[^}]*box-shadow:none/.test(css));
 ok('首尾页签自己做圆角', /\.tpz-tabs \.tpz-tab:first-child/.test(css) && /\.tpz-tabs \.tpz-tab:last-child/.test(css));

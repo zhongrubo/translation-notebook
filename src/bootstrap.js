@@ -11,7 +11,7 @@ try { Zotero.debug('[Translation-Notebook] EVALUATED'); } catch (e) {}
  * ============================================================ */
 
 const PLUGIN_ID = 'zotero-better-translate@zrb.local';
-let ZBT_VERSION = '1.6.26';
+let ZBT_VERSION = '1.6.27';
 const LOG_PREF = 'extensions.zotero.bettertranslate.log';
 const LOG_MAX = 60;
 
@@ -1448,10 +1448,15 @@ const POPUP_CSS = `
 
 
 /* ===== 1.1.1 右侧收藏列表：直角连体页签 + 与弹窗一致的页面表面 ===== */
+.tpz-sec-frame {
+	display:flex; flex-direction:column; flex:1 1 0; min-height:0; width:100%;
+	border:1px solid rgba(128,128,128,.24); border-radius:var(--r-ctl, 6px);
+	overflow:hidden;
+}
 .tpz-sec-tabs {
 	display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:0; width:100%;
-	margin:0 0 8px; border:1px solid rgba(128,128,128,.24); border-radius:var(--r-ctl, 6px);
-	background:rgba(128,128,128,.06); overflow:hidden;
+	margin:0 0 8px; border:none; border-bottom:1px solid rgba(128,128,128,.24); border-radius:0;
+	background:rgba(128,128,128,.06); overflow:visible;
 }
 .tpz-sec-tab {
 	display:flex; align-items:center; justify-content:center; height:26px; box-sizing:border-box;
@@ -1533,21 +1538,21 @@ item-pane-custom-section.tpz-sec-slot:has(collapsible-section.tpz-sec-coll[open]
 collapsible-section.tpz-sec-coll[open] { flex:1 1 auto !important; min-height:0 !important; }
 collapsible-section.tpz-sec-coll[open] > .tpz-sec-body { flex:1 1 auto !important; min-height:0 !important; display:flex !important; flex-direction:column; }
 .tpz-sec { flex:1 1 auto !important; min-height:0 !important; display:flex !important; flex-direction:column; }
-.tpz-sec > .tpz-sec-tabs { flex:0 0 auto; }
-.tpz-sec > .tpz-sec-pane { flex:1 1 0; min-height:0; display:flex; flex-direction:column; }
-.tpz-sec > .tpz-sec-pane[hidden] { display:none !important; }
-.tpz-sec > .tpz-sec-pane > * { flex:0 0 auto; }
-.tpz-sec > .tpz-sec-pane > .tpz-sec-list { flex:1 1 0; min-height:0; max-height:none; overflow-y:auto; }
-.tpz-sec > .tpz-sec-pane > .tpz-filters { flex:0 0 auto; position:static; bottom:auto; }
-.tpz-sec > .tpz-sec-pane > .tpz-sec-empty { flex:1 1 auto; display:flex; align-items:center; justify-content:center; }
-.tpz-sec > .tpz-sec-pane > .tpz-sec-empty[hidden] { display:none !important; }
-.tpz-sec > .tpz-sec-pane > .tpz-ov.tpz-sideview { flex:1 1 0; min-height:0; }
+.tpz-sec-frame > .tpz-sec-tabs { flex:0 0 auto; }
+.tpz-sec-frame > .tpz-sec-pane { flex:1 1 0; min-height:0; display:flex; flex-direction:column; }
+.tpz-sec-frame > .tpz-sec-pane[hidden] { display:none !important; }
+.tpz-sec-frame > .tpz-sec-pane > * { flex:0 0 auto; }
+.tpz-sec-frame > .tpz-sec-pane > .tpz-sec-list { flex:1 1 0; min-height:0; max-height:none; overflow-y:auto; }
+.tpz-sec-frame > .tpz-sec-pane > .tpz-filters { flex:0 0 auto; position:static; bottom:auto; }
+.tpz-sec-frame > .tpz-sec-pane > .tpz-sec-empty { flex:1 1 auto; display:flex; align-items:center; justify-content:center; }
+.tpz-sec-frame > .tpz-sec-pane > .tpz-sec-empty[hidden] { display:none !important; }
+.tpz-sec-frame > .tpz-sec-pane > .tpz-ov.tpz-sideview { flex:1 1 0; min-height:0; }
 .tpz-sec .tpz-ov.tpz-sideview > * { flex:0 0 auto; }
 .tpz-sec .tpz-ov.tpz-sideview > .tpz-pair { flex:1 1 0; min-height:0; max-height:none; overflow:auto; }
 .tpz-sec .tpz-ov.tpz-sideview > .tpz-card { flex:1 1 0; min-height:0; max-height:none; overflow:auto; }
 
 /* ===== 1.3.7 侧边栏统一使用弹窗的 8px 间距节奏 ===== */
-.tpz-sec > .tpz-sec-pane { gap:8px; }
+.tpz-sec-frame > .tpz-sec-pane { gap:8px; }
 .tpz-sec-tools { gap:8px; margin:0; }
 .tpz-sec-searchrow { margin-bottom:0; }
 .tpz-sec-note { margin-top:0; }
@@ -5183,6 +5188,7 @@ function renderFavSection(body, item) {
 		ensureFavCSS(doc);
 		const el = (tag, cls) => { const n = doc.createElementNS(X, tag); if (cls) n.setAttribute('class', cls); return n; };
 		const root = el('div', 'tpz-sec');
+		const frame = el('div', 'tpz-sec-frame');
 		try {
 			let e = body, bg = '';
 			const win = doc.defaultView;
@@ -5303,7 +5309,8 @@ function renderFavSection(body, item) {
 		fbar.appendChild(mkF('其他', 'other'));
 		fbar.appendChild(mkF('全部', 'all'));
 		favPane.appendChild(tools); favPane.appendChild(sortMenu); favPane.appendChild(searchRow); favPane.appendChild(list); favPane.appendChild(note); favPane.appendChild(fbar);
-		root.appendChild(tabs); root.appendChild(favPane); root.appendChild(transPane); root.appendChild(readPane); root.appendChild(sideToast);
+		frame.appendChild(tabs); frame.appendChild(favPane); frame.appendChild(transPane); frame.appendChild(readPane);
+		root.appendChild(frame); root.appendChild(sideToast);
 		try { body.replaceChildren(root); } catch (e) { _log('renderFavSection replaceChildren: ' + e); }
 		try {
 			if (root.parentElement) root.parentElement.classList.add('tpz-sec-body');
