@@ -84,6 +84,10 @@ ok('悬停对照右侧为标准开关并右对齐，轨道为原来的 50%（24�
 ok('默认/推荐角标位于卡片右上角且字号更小', /\.zbt-prefs \.zbt-card-tag \{[\s\S]{0,260}position: absolute; top: 1px; inset-inline-end: 3px;[\s\S]{0,220}font-size: 11px;/.test(prefC));
 ok('同一行选项等宽：深度思考不再使用不等宽列', /\.zbt-prefs \.zbt-cards \{ display: grid; grid-template-columns: repeat\(3, minmax\(0, 1fr\)\); gap: 8px; \}/.test(prefC) && /\.zbt-prefs \.zbt-cards\.is-two \{ grid-template-columns: repeat\(2, minmax\(0, 1fr\)\); \}/.test(prefC) && !/#zbt-ai-thinking \{ grid-template-columns/.test(prefC) && /grid-template-columns: repeat\(auto-fit, minmax\(104px, 1fr\)\)/.test(prefC));
 ok('翻译显示/深度思考改为右对齐的 macOS 风格弹出式单选菜单', /<html:select id="zbt-ui-display" class="zbt-ctl zbt-select" aria-label="翻译显示">[\s\S]{0,300}value="translation">普通模式[\s\S]{0,200}value="bilingual">对照模式/.test(prefX) && /<html:select id="zbt-ai-thinking" class="zbt-ctl zbt-select" aria-label="深度思考">[\s\S]{0,400}value="off">快速[\s\S]{0,200}value="auto">服务商默认[\s\S]{0,200}value="on">严谨/.test(prefX) && /\.zbt-prefs \.zbt-v > \.zbt-select \{[\s\S]{0,500}height: var\(--zbt-ctl-h\); width: 180px;[\s\S]{0,200}margin: 0; margin-inline-start: auto;[\s\S]{0,400}background-image: url\("data:image\/svg\+xml;base64,[^"]+"\)/.test(prefC) && /background-position: right 4px center; background-size: 20px 20px;/.test(prefC) && /if \(box\.tagName === 'SELECT'\) return box\.value \|\| fallback;/.test(prefJ) && /if \(box\.tagName === 'SELECT'\) \{[\s\S]{0,260}box\.value = want;/.test(prefJ));
+ok('弹出式单选菜单的箭头图标使用 macOS 系统蓝（浅色 #007AFF / 深色 #0A84FF）', (() => {
+	const icons = [...prefC.matchAll(/data:image\/svg\+xml;base64,([^\"]+)/g)].map((m) => Buffer.from(m[1], 'base64').toString()).filter((x) => x.includes('M6 6.5') || x.includes('M6 8.5 10 4.5l4 4'));
+	return icons.some((x) => x.includes('fill="#007AFF"')) && icons.some((x) => x.includes('fill="#0A84FF"'));
+})());
 
 ok('配置 schema 版本存在', /CONFIG_SCHEMA_VERSION = 2/.test(boot) && /CONFIG_SCHEMA_VERSION = 2/.test(prefJ));
 ok('读取设置会写入 schemaVersion', /cfg\.schemaVersion = CONFIG_SCHEMA_VERSION/.test(boot) && /cfg\.schemaVersion = CONFIG_SCHEMA_VERSION/.test(prefJ));

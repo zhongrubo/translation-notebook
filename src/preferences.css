@@ -137,7 +137,7 @@
 	margin: 0; margin-inline-start: auto; padding: 0 34px 0 10px;
 	border: 1px solid var(--zbt-line); border-radius: var(--zbt-r);
 	background-color: var(--zbt-ctl);
-	background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMCAyMCI+PHJlY3Qgd2lkdGg9IjIwIiBoZWlnaHQ9IjIwIiByeD0iNSIgZmlsbD0iIzJiNjZkMyIvPjxwYXRoIGQ9Ik02IDguNSAxMCA0LjVsNCA0TTYgMTEuNSAxMCAxNS41bDQtNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjEuOCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PC9zdmc+");
+	background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMCAyMCI+PHJlY3Qgd2lkdGg9IjIwIiBoZWlnaHQ9IjIwIiByeD0iNSIgZmlsbD0iIzAwN0FGRiIvPjxwYXRoIGQ9Ik02IDguNSAxMCA0LjVsNCA0TTYgMTEuNSAxMCAxNS41bDQtNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjEuOCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PC9zdmc+");
 	background-repeat: no-repeat; background-position: right 4px center; background-size: 20px 20px;
 	color: var(--zbt-ink); font: inherit; font-size: inherit; line-height: 1.4;
 	appearance: none; -moz-appearance: none; -webkit-appearance: none; cursor: pointer;
@@ -483,6 +483,7 @@
 		box-shadow:0 0 0 1px rgba(255,255,255,.18), 0 12px 32px rgba(0,0,0,.45), 0 2px 8px rgba(0,0,0,.25);
 	}
 	.zbt-prefs .zbt-help-close { background:rgba(255,255,255,.06); }
+	.zbt-prefs .zbt-v > .zbt-select { background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMCAyMCI+PHJlY3Qgd2lkdGg9IjIwIiBoZWlnaHQ9IjIwIiByeD0iNSIgZmlsbD0iIzBBODRGRiIvPjxwYXRoIGQ9Ik02IDguNSAxMCA0LjVsNCA0TTYgMTEuNSAxMCAxNS41bDQtNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjEuOCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PC9zdmc+"); }
 	.zbt-prefs .zbt-help-close:hover { background:rgba(255,255,255,.14); color:#fff; }
 	.zbt-prefs .zbt-help-body { scrollbar-color:rgba(255,255,255,.18) transparent; }
 	.zbt-prefs .zbt-teststate.is-ok { color:#7bd88f; }
