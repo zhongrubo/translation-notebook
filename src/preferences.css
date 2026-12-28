@@ -135,11 +135,9 @@
 /* 选项固定为单行 3 列 / 2 列，窄窗口也不折到标题下方 */
 .zbt-prefs .zbt-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .zbt-prefs .zbt-cards.is-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-/* 带角标的「快速」卡片略宽，避免窄窗口下角标压住文字 */
-.zbt-prefs #zbt-ai-thinking { grid-template-columns: 1.2fr 1fr .82fr; }
 .zbt-prefs .zbt-card {
 	position: relative; display: flex; flex-direction: row; align-items: center; justify-content: center;
-	gap: 6px; min-width: 0; height: var(--zbt-ctl-h); min-height: var(--zbt-ctl-h); padding: 0 8px; text-align: center;
+	gap: 5px; min-width: 0; height: var(--zbt-ctl-h); min-height: var(--zbt-ctl-h); padding: 0 6px; text-align: center;
 	border: 1px solid var(--zbt-line); border-radius: var(--zbt-r);
 	background: var(--zbt-ctl);
 	cursor: pointer; user-select: none;
@@ -171,8 +169,8 @@
 .zbt-prefs .zbt-card-t { display: block; font-size: inherit; font-weight: 400; line-height: 1.35; white-space: nowrap; }
 .zbt-prefs .zbt-card-d { display: block; margin-top: 2px; color: var(--zbt-sub); font-size: inherit; line-height: 1.45; }
 .zbt-prefs .zbt-card-tag {
-	position: absolute; top: 1px; inset-inline-end: 4px;
-	display: inline-block; margin: 0; padding: 0 4px;
+	position: absolute; top: 1px; inset-inline-end: 3px;
+	display: inline-block; margin: 0; padding: 0 3px;
 	border-radius: 4px; background: color-mix(in srgb, var(--zbt-tint) 70%, transparent);
 	color: var(--zbt-accent); font-size: 11px; font-weight: 500; line-height: 1.45;
 	pointer-events: none;
