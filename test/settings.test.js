@@ -64,14 +64,21 @@ ok('帮助按钮包含箭头弹层定位逻辑', /positionHelp\(\)/.test(prefJ) 
 ok('帮助弹层处理 Tab 焦点', /e\.key === 'Tab'/.test(prefJ) && /last\.focus\(\)/.test(prefJ));
 
 const prefC = fs.readFileSync(path.join(SRC, 'preferences.css'), 'utf8');
-ok('标准操作按钮共用统一尺寸 token', /--zbt-btn-h: 30px/.test(prefC) && /--zbt-btn-minw: 88px/.test(prefC) && /\.zbt-prefs \.zbt-btn,\s*\.zbt-prefs \.zbt-doclink \{/.test(prefC) && /height: var\(--zbt-btn-h\)/.test(prefC) && /min-width: var\(--zbt-btn-minw\)/.test(prefC));
+ok('标准操作按钮统一为 128×30，并与文本框共用高度 token', /--zbt-ctl-h: 30px/.test(prefC) && /--zbt-btn-h: var\(--zbt-ctl-h\)/.test(prefC) && /--zbt-btn-w: 128px/.test(prefC) && /\.zbt-prefs \.zbt-btn,\s*\.zbt-prefs \.zbt-doclink \{[\s\S]{0,260}height: var\(--zbt-btn-h\); width: var\(--zbt-btn-w\); min-width: var\(--zbt-btn-w\)/.test(prefC) && /\.zbt-prefs \.zbt-ctl,[\s\S]{0,220}height: var\(--zbt-ctl-h\)/.test(prefC));
+ok('解除 Zotero 主题对按钮的 25px 高度限制', /\.zbt-prefs button \{ max-height: none; \}/.test(prefC) && /\.zbt-prefs \.zbt-btn,[\s\S]{0,260}max-height: none;/.test(prefC));
+ok('所有设置行采用左标题、右控件同一行', !/zbt-sub-h|is-block/.test(prefX) && /\.zbt-prefs \.zbt-row \{[\s\S]{0,200}grid-template-columns: 140px minmax\(0, 1fr\) var\(--zbt-btn-h\)/.test(prefC));
+ok('翻译显示/深度思考/页面显示选项与标题在同一行', ['zbt-ui-display','zbt-ai-thinking','zbt-side-pages','zbt-popup-pages'].every(id => new RegExp('<html:div class="zbt-row zbt-row-options zbt-has-help"[^>]*>\\s*<html:span class="zbt-k">[^<]+</html:span>[\\s\\S]{0,300}id="' + id + '"').test(prefX)));
+ok('按钮行左侧是标题、右侧是按钮', ['zbt-row-ai-test','zbt-row-reset-prompt'].every(id => new RegExp('id="' + id + '">\\s*<html:span class="zbt-k">[^<]+</html:span>[\\s\\S]{0,300}<html:button[^>]*class="zbt-btn"').test(prefX)) && /翻译单词本位置<\/html:label>[\s\S]{0,800}id="zbt-favpick"[\s\S]{0,300}id="zbt-favreset"/.test(prefX));
+ok('API 文档按钮移到服务商右侧控件区', /id="zbt-ai-provider"[\s\S]{0,400}id="zbt-ai-doc"[\s\S]{0,400}data-help="ai-provider"/.test(prefX));
 ok('API 文档、测试连接与提示词/收藏按钮均为统一 HTML 按钮', /id="zbt-ai-doc" class="zbt-btn zbt-doclink"/.test(prefX) && /id="zbt-ai-test" class="zbt-btn"/.test(prefX) && !/<button\b[^>]*label=/.test(prefX) && /id="zbt-reset-prompt" class="zbt-btn"/.test(prefX) && /id="zbt-favpick" class="zbt-btn"/.test(prefX) && /id="zbt-favreset" class="zbt-btn"/.test(prefX));
 ok('转换后的按钮使用 click 事件', /if \(favPick\) favPick\.addEventListener\('click', pickFavDir\)/.test(prefJ) && /favReset\.addEventListener\('click'/.test(prefJ) && /resetBtn\.addEventListener\('click'/.test(prefJ));
 ok('帮助按钮保持小号浅色字形，命中区域与其他按钮同高', /\.zbt-prefs \.zbt-help-btn \{[\s\S]{0,400}height:var\(--zbt-btn-h\)/.test(prefC) && /opacity:\.58/.test(prefC) && /font-size:11\.5px/.test(prefC));
 ok('帮助关闭按钮和弹层确认按钮与其他按钮同高', /\.zbt-prefs \.zbt-help-close \{[\s\S]{0,260}height:var\(--zbt-btn-h\)/.test(prefC) && /\.zbt-prefs \.zbt-help-foot \.zbt-btn \{[^}]*border-color:var\(--zh-line\)/.test(prefC));
 ok('选项卡片文字居中且控件在文字上方', /\.zbt-prefs \.zbt-card \{[\s\S]{0,500}flex-direction: column; align-items: center;[\s\S]{0,200}text-align: center/.test(prefC) && /\.zbt-prefs \.zbt-card input\[type="radio"\]/.test(prefC) && /radial-gradient/.test(prefC));
+ok('选项卡片固定 2/3 列单行排列', /\.zbt-prefs \.zbt-cards \{ display: grid; grid-template-columns: repeat\(3, minmax\(0, 1fr\)\); gap: 8px; \}/.test(prefC) && /\.zbt-prefs \.zbt-cards\.is-two \{ grid-template-columns: repeat\(2, minmax\(0, 1fr\)\); \}/.test(prefC));
 ok('分析字段是四列圆角卡片并居中', /\.zbt-prefs \.zbt-fields \{ display: grid; grid-template-columns: repeat\(4, minmax\(0, 1fr\)\)/.test(prefC) && /\.zbt-prefs \.zbt-field \{[\s\S]{0,400}flex-direction: column; align-items: center/.test(prefC) && /\.zbt-prefs \.zbt-field\.is-on/.test(prefC));
 ok('分析字段选中状态会随勾选切换', /wrap\.className = 'zbt-field' \+ \(chosen\.has\(key\) \? ' is-on' : ''\)/.test(prefJ) && /wrap\.classList\.toggle\('is-on', cb\.checked\)/.test(prefJ));
+ok('默认/推荐角标位于卡片右上角且字号更小', /\.zbt-prefs \.zbt-card-tag \{[\s\S]{0,260}position: absolute; top: 6px; inset-inline-end: 6px;[\s\S]{0,220}font-size: 11px;/.test(prefC));
 
 ok('配置 schema 版本存在', /CONFIG_SCHEMA_VERSION = 2/.test(boot) && /CONFIG_SCHEMA_VERSION = 2/.test(prefJ));
 ok('读取设置会写入 schemaVersion', /cfg\.schemaVersion = CONFIG_SCHEMA_VERSION/.test(boot) && /cfg\.schemaVersion = CONFIG_SCHEMA_VERSION/.test(prefJ));
