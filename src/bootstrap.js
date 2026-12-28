@@ -11,7 +11,7 @@ try { Zotero.debug('[Translation-Notebook] EVALUATED'); } catch (e) {}
  * ============================================================ */
 
 const PLUGIN_ID = 'zotero-better-translate@zrb.local';
-let ZBT_VERSION = '1.6.28';
+let ZBT_VERSION = '1.6.29';
 const LOG_PREF = 'extensions.zotero.bettertranslate.log';
 const LOG_MAX = 60;
 
@@ -1566,19 +1566,20 @@ collapsible-section.tpz-sec-coll[open] > .tpz-sec-body { flex:1 1 auto !importan
 .tpz-sec .tpz-ov.tpz-sideview .tpz-card { gap:8px; }
 .tpz-sec .tpz-ov.tpz-sideview .tpz-csec + .tpz-csec { margin-top:0; }
 
-/* ===== 1.3.8 侧边栏左右留白与按钮基准圆角 ===== */
-.tpz-sec { padding-left:8px; padding-right:8px; }
+/* ===== 1.3.8 侧边栏左右对齐与按钮基准圆角 ===== */
+.tpz-sec { padding-left:0; padding-right:0; }
 .tpz-sec .tpz-sortmenu { border-radius:var(--r-ctl, 6px); }
 .tpz-sec .tpz-ov.tpz-sideview > .tpz-actions,
 .tpz-sec .tpz-ov.tpz-sideview > .tpz-readbar { margin-top:9px; }
 
-/* ===== 1.6.28 右侧翻译页：译文框贴住页签与操作栏，按钮四周留白一致 ===== */
+/* ===== 1.6.29 右侧翻译页：译文框贴住外框左右与页签、操作栏，底部按钮留白一致 ===== */
 .tpz-sec-frame > .tpz-sec-pane-fav,
 .tpz-sec-frame > .tpz-sec-pane-read { padding-top:8px; }
-.tpz-sec-frame > .tpz-sec-pane-trans { padding:0 8px 8px; gap:0; }
+.tpz-sec-frame > .tpz-sec-pane-trans { padding:0 0 8px; gap:0; }
 .tpz-sec .tpz-ov.tpz-sideview.tpz-transview { padding:0 !important; gap:0 !important; }
 .tpz-sec .tpz-ov.tpz-sideview.tpz-transview > .tpz-pair { border-radius:0; }
-.tpz-sec .tpz-ov.tpz-sideview.tpz-transview > .tpz-actions { margin-top:0 !important; }
+.tpz-sec .tpz-ov.tpz-sideview.tpz-transview > .tpz-actions { margin-top:0 !important; padding-left:8px; padding-right:8px; box-sizing:border-box; }
+.tpz-sec-frame > .tpz-sec-pane-trans > .tpz-sec-empty { border:none; background:transparent; }
 
 /* ===== 1.3.12 阅读页：行背景去掉，只保留灰色分组卡片 + 浅色细边文本框 ===== */
 .tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rrow,
