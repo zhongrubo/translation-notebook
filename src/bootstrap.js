@@ -11,7 +11,7 @@ try { Zotero.debug('[Translation-Notebook] EVALUATED'); } catch (e) {}
  * ============================================================ */
 
 const PLUGIN_ID = 'zotero-better-translate@zrb.local';
-let ZBT_VERSION = '1.6.30';
+let ZBT_VERSION = '1.6.31';
 const LOG_PREF = 'extensions.zotero.bettertranslate.log';
 const LOG_MAX = 60;
 
@@ -1556,6 +1556,7 @@ collapsible-section.tpz-sec-coll[open] > .tpz-sec-body { flex:1 1 auto !importan
 .tpz-sec-tools { gap:8px; margin:0; }
 .tpz-sec-searchrow { margin-bottom:0; }
 .tpz-sec-note { margin-top:0; }
+.tpz-sec-note[hidden], .tpz-sec-note:empty { display:none !important; }
 .tpz-sec .tpz-sortmenu { margin-bottom:0; }
 .tpz-sec .tpz-sec-acts { gap:8px; margin-top:8px; }
 .tpz-sec .tpz-filters { gap:8px; margin-top:0; }
@@ -1572,12 +1573,18 @@ collapsible-section.tpz-sec-coll[open] > .tpz-sec-body { flex:1 1 auto !importan
 .tpz-sec .tpz-ov.tpz-sideview > .tpz-actions,
 .tpz-sec .tpz-ov.tpz-sideview > .tpz-readbar { margin-top:9px; }
 
-/* ===== 1.6.29 右侧翻译页：译文框贴住外框左右与页签、操作栏，底部按钮留白一致 ===== */
+/* ===== 1.6.31 右侧翻译页：整页译文框延伸到外框底部，底部按钮悬浮留白 ===== */
 .tpz-sec-frame > .tpz-sec-pane-read { padding-top:8px; }
-.tpz-sec-frame > .tpz-sec-pane-trans { padding:0 0 8px; gap:0; }
-.tpz-sec .tpz-ov.tpz-sideview.tpz-transview { padding:0 !important; gap:0 !important; }
-.tpz-sec .tpz-ov.tpz-sideview.tpz-transview > .tpz-pair { border-radius:0; }
-.tpz-sec .tpz-ov.tpz-sideview.tpz-transview > .tpz-actions { margin-top:0 !important; padding-left:8px; padding-right:8px; box-sizing:border-box; }
+.tpz-sec-frame > .tpz-sec-pane-trans { padding:0; gap:0; }
+.tpz-sec .tpz-ov.tpz-sideview.tpz-transview { position:relative !important; padding:0 !important; gap:0 !important; }
+.tpz-sec .tpz-ov.tpz-sideview.tpz-transview > .tpz-pair {
+	border-radius:0 0 var(--r-ctl, 6px) var(--r-ctl, 6px);
+	padding-bottom:calc(var(--tpz-fs, 13.5px) * 1.63 + 24px);
+}
+.tpz-sec .tpz-ov.tpz-sideview.tpz-transview > .tpz-actions {
+	position:absolute; left:8px; right:8px; bottom:8px; width:auto;
+	margin-top:0 !important; padding-left:0; padding-right:0; box-sizing:border-box;
+}
 .tpz-sec-frame > .tpz-sec-pane-trans > .tpz-sec-empty { border:none; background:transparent; }
 
 /* ===== 1.6.30 右侧收藏页：内容与按钮距整体外框四周等距 ===== */
@@ -5223,7 +5230,7 @@ function renderFavSection(body, item) {
 		const filter = el('input', 'tpz-sec-input'); filter.setAttribute('type', 'text'); filter.setAttribute('placeholder', '检索原文/文献');
 		searchRow.appendChild(filter);
 		const list = el('div', 'tpz-sec-list'); list.textContent = '加载中…';
-		const note = el('div', 'tpz-sec-note'); note.textContent = '文件：' + (favFilePath() || '(未确定)');
+		const note = el('div', 'tpz-sec-note'); note.hidden = true;
 		// ===== 收藏列表顶部：翻译 / 收藏 / 阅读三页签（可在设置中配置显示） =====
 		const initialSidePages = currentSidePages();
 		let activeTab = initialSidePages.indexOf(sideTab) >= 0 ? sideTab : (initialSidePages.indexOf('trans') >= 0 ? 'trans' : initialSidePages[0]);
@@ -5337,7 +5344,7 @@ function renderFavSection(body, item) {
 		let sortMode = 'new';
 		let active = null;
 		let curOpen = null;
-		const setNote = (m) => { note.textContent = m; };
+		const setNote = (m) => { note.textContent = m; note.hidden = !m; };
 
 		const render = () => {
 			const kw = (filter.value || '').trim().toLowerCase();
@@ -5371,8 +5378,8 @@ function renderFavSection(body, item) {
 		const reload = async () => {
 			try {
 				allRows = await parseFavorites();
-				setNote(allRows.length ? '共 ' + allRows.length + ' 条收藏 · 文件：' + (favFilePath() || '') : '暂无收藏 · 文件：' + (favFilePath() || ''));
-			} catch (e) { allRows = []; setNote('读取收藏失败：' + ((e && e.message) || e) + ' · 文件：' + (favFilePath() || '')); }
+				setNote('');
+			} catch (e) { allRows = []; setNote('读取收藏失败：' + ((e && e.message) || e)); }
 			render();
 		};
 		const doDelete = async (idxs) => {
@@ -5406,7 +5413,11 @@ function renderFavSection(body, item) {
 			clear(); active = 'del'; delMode = true; render();
 			setNote('勾选后再点一次「删除」，或逐条删除');
 		});
-		bLocal.addEventListener('click', () => { clear(); setNote(revealFavFile()); });
+		bLocal.addEventListener('click', () => {
+			clear();
+			const r = revealFavFile();
+			setNote(r && r === favFilePath() ? '已定位本地收藏' : r);
+		});
 		list.addEventListener('click', async (e) => {
 			const btn = e.target.closest('button[data-a]');
 			if (!btn) return;
