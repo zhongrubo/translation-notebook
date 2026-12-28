@@ -14,6 +14,7 @@
 	--zbt-ctl-h: 30px;
 	--zbt-btn-h: var(--zbt-ctl-h);
 	--zbt-btn-w: 128px;
+	--zbt-help-d: calc(var(--zbt-btn-h) * .7);
 	--zbt-squircle: superellipse(1.6);
 	background: var(--zbt-bg);
 	color: var(--zbt-ink);
@@ -160,7 +161,7 @@
 .zbt-prefs .zbt-card-check input[type="checkbox"]:focus-visible,
 .zbt-prefs .zbt-field input[type="checkbox"]:focus-visible,
 .zbt-prefs .zbt-check input[type="checkbox"]:focus-visible { outline: 2px solid color-mix(in srgb, var(--zbt-accent) 45%, transparent); outline-offset: 2px; }
-.zbt-prefs .zbt-card-t { display: block; font-size: inherit; font-weight: 600; line-height: 1.35; }
+.zbt-prefs .zbt-card-t { display: block; font-size: inherit; font-weight: 400; line-height: 1.35; }
 .zbt-prefs .zbt-card-d { display: block; margin-top: 2px; color: var(--zbt-sub); font-size: inherit; line-height: 1.45; }
 .zbt-prefs .zbt-card-tag {
 	position: absolute; top: 6px; inset-inline-end: 6px;
@@ -299,17 +300,27 @@
 .zbt-prefs .zbt-panel.is-collapsed .zbt-panel-toggle::after { transform:rotate(0deg); }
 .zbt-prefs .zbt-panel.is-collapsed > :not(.zbt-panel-h) { display:none !important; }
 
+/* 按钮本体只保留 30px 点击热区；可见的圆盘缩到 70%（21px） */
 .zbt-prefs .zbt-help-btn {
 	box-sizing:border-box; flex:0 0 var(--zbt-btn-h); width:var(--zbt-btn-h); height:var(--zbt-btn-h);
 	max-height:none; display:inline-flex; align-items:center; justify-content:center;
-	margin:0; padding:0; border:1px solid color-mix(in srgb, var(--zbt-line) 85%, transparent); border-radius:50%;
-	background:var(--zbt-ctl); color:var(--zbt-sub);
-	font:inherit; font-size:12px; font-weight:500; line-height:1; cursor:pointer;
-	opacity:.92; transition:color .12s ease, background-color .12s ease, border-color .12s ease, opacity .12s ease;
+	margin:0; padding:0; border:0; border-radius:50%;
+	background:transparent; color:var(--zbt-sub);
+	font:inherit; line-height:1; cursor:pointer;
+	opacity:.92; transition:opacity .12s ease;
 	appearance:none;
 }
-.zbt-prefs .zbt-help-btn:hover, .zbt-prefs .zbt-help-btn:focus-visible {
-	color:var(--zbt-accent); opacity:1;
+.zbt-prefs .zbt-help-disc {
+	box-sizing:border-box; width:var(--zbt-help-d); height:var(--zbt-help-d);
+	display:inline-flex; align-items:center; justify-content:center;
+	border:1px solid color-mix(in srgb, var(--zbt-line) 85%, transparent); border-radius:50%;
+	background:var(--zbt-ctl); color:var(--zbt-sub);
+	font-size:12px; font-weight:500; line-height:1;
+	transition:color .12s ease, background-color .12s ease, border-color .12s ease;
+}
+.zbt-prefs .zbt-help-btn:hover, .zbt-prefs .zbt-help-btn:focus-visible { opacity:1; }
+.zbt-prefs .zbt-help-btn:hover .zbt-help-disc, .zbt-prefs .zbt-help-btn:focus-visible .zbt-help-disc {
+	color:var(--zbt-accent);
 	border-color:color-mix(in srgb, var(--zbt-accent) 40%, var(--zbt-line));
 	background:color-mix(in srgb, var(--zbt-accent) 9%, var(--zbt-ctl));
 }
