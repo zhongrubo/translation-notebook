@@ -11,7 +11,7 @@ try { Zotero.debug('[Translation-Notebook] EVALUATED'); } catch (e) {}
  * ============================================================ */
 
 const PLUGIN_ID = 'zotero-better-translate@zrb.local';
-let ZBT_VERSION = '1.6.0';
+let ZBT_VERSION = '1.6.1';
 const LOG_PREF = 'extensions.zotero.bettertranslate.log';
 const LOG_MAX = 60;
 
@@ -1679,6 +1679,16 @@ function readConfigBackup() {
 	if (!p) return null;
 	try { return Zotero.File.getContentsFromURL(Zotero.File.pathToFileURI(p)); } catch (e) { return null; }
 }
+let configPermsChecked = false;
+function ensureConfigPermissions() {
+	if (configPermsChecked) return;
+	configPermsChecked = true;
+	try {
+		const p = configFilePath(); const bp = configBackupPath();
+		if (p) IOUtils.setPermissions(p, 0o600).catch(() => {});
+		if (bp) IOUtils.setPermissions(bp, 0o600).catch(() => {});
+	} catch (e) {}
+}
 async function writeConfigFile(obj) {
 	const p = configFilePath();
 	if (!p) return;
@@ -1692,6 +1702,11 @@ async function writeConfigFile(obj) {
 		}
 	} catch (e) {}
 	try { await IOUtils.writeJSON(p, obj); } catch (e) {}
+	try {
+		await IOUtils.setPermissions(p, 0o600);
+		const bp = configBackupPath(); if (bp) await IOUtils.setPermissions(bp, 0o600);
+	} catch (e) {}
+	configPermsChecked = true;
 }
 function setupConfigBridge(Z) {
 	if (!Z || Z.__zbtCfgBridge) return;
@@ -1743,7 +1758,7 @@ function loadSettings() {
 	let loadedFrom = 'file';
 	let prefRaw = '';
 	try { prefRaw = Services.prefs.getCharPref(PREF_SETTINGS, '') || ''; } catch (e) {}
-	try { const r = readConfigFile(); if (r) { const p = JSON.parse(r) || {}; if (p.ai) saved = p; } } catch (e) {}
+	try { const r = readConfigFile(); if (r) { ensureConfigPermissions(); const p = JSON.parse(r) || {}; if (p.ai) saved = p; } } catch (e) {}
 	if (!saved.ai) {
 		loadedFrom = 'backup';
 		try { const r = readConfigBackup(); if (r) { const p = JSON.parse(r) || {}; if (p.ai) saved = p; } } catch (e) {}
