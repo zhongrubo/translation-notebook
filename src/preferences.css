@@ -11,6 +11,8 @@
 	--zbt-ctl: #fafafa;
 	--zbt-r: 6px;
 	--zbt-r-card: 8px;
+	--zbt-btn-h: 30px;
+	--zbt-btn-minw: 88px;
 	--zbt-squircle: superellipse(1.6);
 	background: var(--zbt-bg);
 	color: var(--zbt-ink);
@@ -60,7 +62,7 @@
 /* ---------- 行：左标签 / 右取值 ---------- */
 /* 统一表单网格：标签列 / 控件列 / 帮助列，所有行共用同一组纵向对齐线 */
 .zbt-prefs .zbt-row {
-	display: grid; grid-template-columns: 140px minmax(0, 1fr) 22px;
+	display: grid; grid-template-columns: 160px minmax(0, 1fr) var(--zbt-btn-h);
 	align-items: center; column-gap: 12px; row-gap: 7px;
 	min-height: 38px; padding: 4px 0;
 }
@@ -69,25 +71,9 @@
 .zbt-prefs .zbt-v { display: flex; align-items: center; justify-content: flex-start; min-width: 0; width: 100%; max-width: none; margin: 0; }
 .zbt-prefs .zbt-v > * { width: 100%; }
 .zbt-prefs .zbt-v.is-narrow { width: 100%; max-width: none; }
-.zbt-prefs .zbt-row.is-block { grid-template-columns: minmax(0, 1fr) 22px; align-items: center; }
+.zbt-prefs .zbt-row.is-block { grid-template-columns: minmax(0, 1fr) var(--zbt-btn-h); align-items: center; }
 .zbt-prefs .zbt-row.is-block > .zbt-k { grid-column: 1; grid-row: 1; display: block; margin: 0; }
 .zbt-prefs .zbt-row.is-block > .zbt-v { grid-column: 1 / -1; grid-row: 2; display: block; width: 100%; max-width: none; margin: 0; }
-
-/* 服务商旁的「API 文档」入口：跳转该服务商官方 API 配置文档 */
-.zbt-prefs .zbt-doclink {
-	flex: 0 0 auto; min-height: 0; height: 22px; margin: 0; padding: 0 8px;
-	display: inline-flex; align-items: center; justify-content: center; gap: 4px;
-	border: 1px solid color-mix(in srgb, var(--zbt-line) 85%, transparent);
-	border-radius: var(--zbt-r); background: transparent; appearance: none;
-	color: var(--zbt-accent); font: inherit; font-size: inherit; line-height: 20px; text-align: center;
-	cursor: pointer; white-space: nowrap; user-select: none;
-}
-.zbt-prefs .zbt-doclink:hover {
-	border-color: color-mix(in srgb, var(--zbt-accent) 42%, var(--zbt-line));
-	background: color-mix(in srgb, var(--zbt-accent) 8%, transparent);
-}
-.zbt-prefs .zbt-doclink:active { background: color-mix(in srgb, var(--zbt-accent) 14%, transparent); }
-.zbt-prefs .zbt-doclink[hidden] { display: none !important; }
 
 /* 点词对照复选框 */
 .zbt-prefs .zbt-check {
@@ -101,7 +87,7 @@
 	display: flex; align-items: center; gap: 10px;
 	margin: 16px 0 8px; color: var(--zbt-ink); font-size: inherit; font-weight: 600;
 }
-.zbt-prefs .zbt-sub-h > .zbt-help-btn { flex: 0 0 22px; margin-inline-start: auto; }
+.zbt-prefs .zbt-sub-h > .zbt-help-btn { flex: 0 0 var(--zbt-btn-h); margin-inline-start: auto; }
 
 /* ---------- 控件 ---------- */
 .zbt-prefs .zbt-ctl,
@@ -132,24 +118,44 @@
 .zbt-prefs .zbt-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
 .zbt-prefs .zbt-cards.is-two { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
 .zbt-prefs .zbt-card {
-	position: relative; display: block; min-width: 0;
-	padding: 9px 12px 10px 30px;
+	position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+	gap: 6px; min-width: 0; padding: 12px 10px 11px; text-align: center;
 	border: 1px solid var(--zbt-line); border-radius: var(--zbt-r);
+	background: var(--zbt-ctl);
 	cursor: pointer; user-select: none;
+	transition: border-color .12s ease, background-color .12s ease;
 }
 .zbt-prefs .zbt-card:hover { border-color: color-mix(in srgb, var(--zbt-line) 55%, var(--zbt-ink)); }
-.zbt-prefs .zbt-card input[type="radio"] {
-	position: absolute; inset-inline-start: 10px; top: 11px;
-	margin: 0; accent-color: var(--zbt-accent);
+/* 自绘控件图标：圆形单选框 / 方形复选框，统一尺寸、居中放在文字上方 */
+.zbt-prefs .zbt-card input[type="radio"],
+.zbt-prefs .zbt-card-check input[type="checkbox"],
+.zbt-prefs .zbt-field input[type="checkbox"],
+.zbt-prefs .zbt-check input[type="checkbox"] {
+	appearance: none; -moz-appearance: none; -webkit-appearance: none;
+	box-sizing: border-box; width: 16px; height: 16px; flex: 0 0 16px;
+	margin: 0; padding: 0; border: 1.5px solid color-mix(in srgb, var(--zbt-line) 72%, var(--zbt-ink));
+	border-radius: 4px; background: var(--zbt-ctl);
+	cursor: pointer; transition: border-color .12s ease, background-color .12s ease, box-shadow .12s ease;
 }
-.zbt-prefs .zbt-card-check input[type="checkbox"] {
-	position: absolute; inset-inline-start: 10px; top: 11px;
-	margin: 0; accent-color: var(--zbt-accent);
+.zbt-prefs .zbt-card input[type="radio"] { border-radius: 50%; }
+.zbt-prefs .zbt-card input[type="radio"]:checked {
+	border-color: var(--zbt-accent);
+	background: radial-gradient(circle at 50% 50%, var(--zbt-accent) 0 4.2px, transparent 4.8px);
 }
-.zbt-prefs .zbt-card-t { display: block; font-size: inherit; font-weight: 600; }
+.zbt-prefs .zbt-card-check input[type="checkbox"]:checked,
+.zbt-prefs .zbt-field input[type="checkbox"]:checked,
+.zbt-prefs .zbt-check input[type="checkbox"]:checked {
+	border-color: var(--zbt-accent);
+	background: var(--zbt-accent) url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAyNCAyNCcgZmlsbD0nbm9uZScgc3Ryb2tlPScjZmZmJyBzdHJva2Utd2lkdGg9JzMuMicgc3Ryb2tlLWxpbmVjYXA9J3JvdW5kJyBzdHJva2UtbGluZWpvaW49J3JvdW5kJz48cGF0aCBkPSdNMjAgNiA5IDE3bC01LTUnLz48L3N2Zz4=") center / 11px 11px no-repeat;
+}
+.zbt-prefs .zbt-card input[type="radio"]:focus-visible,
+.zbt-prefs .zbt-card-check input[type="checkbox"]:focus-visible,
+.zbt-prefs .zbt-field input[type="checkbox"]:focus-visible,
+.zbt-prefs .zbt-check input[type="checkbox"]:focus-visible { outline: 2px solid color-mix(in srgb, var(--zbt-accent) 45%, transparent); outline-offset: 2px; }
+.zbt-prefs .zbt-card-t { display: block; font-size: inherit; font-weight: 600; line-height: 1.35; }
 .zbt-prefs .zbt-card-d { display: block; margin-top: 2px; color: var(--zbt-sub); font-size: inherit; line-height: 1.45; }
 .zbt-prefs .zbt-card-tag {
-	display: inline-block; margin-top: 7px; padding: 1px 6px;
+	display: inline-block; margin-top: 0; padding: 1px 7px;
 	border-radius: var(--zbt-r); background: color-mix(in srgb, var(--zbt-tint) 70%, transparent);
 	color: var(--zbt-accent); font-size: inherit; line-height: 1.5;
 }
@@ -182,24 +188,44 @@
 }
 
 /* ---------- 字段多选框 ---------- */
-.zbt-prefs .zbt-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 5px 14px; }
+.zbt-prefs .zbt-fields { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .zbt-prefs .zbt-field {
-	display: inline-flex; align-items: center; gap: 6px;
-	padding: 2px 0; font-size: inherit; cursor: pointer; user-select: none;
+	display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+	gap: 6px; min-width: 0; min-height: 58px; padding: 8px 6px 9px;
+	text-align: center; font-size: inherit; line-height: 1.35;
+	border: 1px solid var(--zbt-line); border-radius: var(--zbt-r);
+	background: var(--zbt-ctl);
+	cursor: pointer; user-select: none;
+	transition: border-color .12s ease, background-color .12s ease;
 }
-.zbt-prefs .zbt-field input { margin: 0; accent-color: var(--zbt-accent); }
+.zbt-prefs .zbt-field:hover { border-color: color-mix(in srgb, var(--zbt-line) 55%, var(--zbt-ink)); }
+.zbt-prefs .zbt-field.is-on {
+	background: var(--zbt-tint);
+	border-color: color-mix(in srgb, var(--zbt-accent) 38%, var(--zbt-line));
+}
+.zbt-prefs .zbt-field:focus-within { border-color: color-mix(in srgb, var(--zbt-accent) 45%, var(--zbt-line)); }
 
 /* ---------- 按钮 ---------- */
 .zbt-prefs .zbt-btnrow { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin-top: 10px; }
-.zbt-prefs .zbt-btn {
-	height: 30px; min-width: 0; padding: 0 14px;
+.zbt-prefs .zbt-btn,
+.zbt-prefs .zbt-doclink {
+	box-sizing: border-box; height: var(--zbt-btn-h); min-width: var(--zbt-btn-minw); margin: 0; padding: 0 14px;
 	border: 1px solid var(--zbt-line); border-radius: var(--zbt-r);
 	background: var(--zbt-ctl); color: var(--zbt-ink);
-	font: inherit; font-size: inherit; cursor: pointer;
-	display: inline-flex; align-items: center; justify-content: center;
+	font: inherit; font-size: inherit; font-weight: 400; line-height: 1; white-space: nowrap;
+	cursor: pointer; user-select: none; appearance: none;
+	display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+	transition: border-color .12s ease, background-color .12s ease, color .12s ease;
 }
 .zbt-prefs .zbt-btn:hover { background: color-mix(in srgb, var(--zbt-ink) 5%, var(--zbt-ctl)); }
 .zbt-prefs .zbt-btn:active { background: color-mix(in srgb, var(--zbt-ink) 9%, var(--zbt-ctl)); }
+.zbt-prefs .zbt-btn:focus-visible,
+.zbt-prefs .zbt-doclink:focus-visible { outline: 2px solid color-mix(in srgb, var(--zbt-accent) 45%, transparent); outline-offset: 2px; }
+/* 服务商旁的「API 文档」入口：与普通按钮同尺寸，仅用强调色区分 */
+.zbt-prefs .zbt-doclink { background: transparent; color: var(--zbt-accent); }
+.zbt-prefs .zbt-doclink:hover { border-color: color-mix(in srgb, var(--zbt-accent) 42%, var(--zbt-line)); background: color-mix(in srgb, var(--zbt-accent) 8%, transparent); }
+.zbt-prefs .zbt-doclink:active { background: color-mix(in srgb, var(--zbt-accent) 14%, transparent); }
+.zbt-prefs .zbt-doclink[hidden] { display: none !important; }
 .zbt-prefs .zbt-testrow { display:flex; flex-wrap:wrap; align-items:center; gap:8px 10px; margin-top:12px; padding-top:12px; border-top:1px solid color-mix(in srgb, var(--zbt-line) 70%, transparent); }
 .zbt-prefs .zbt-teststate { color:var(--zbt-sub); font-size:inherit; line-height:1.45; overflow-wrap:anywhere; }
 .zbt-prefs .zbt-teststate.is-ok { color:#1c7c3d; }
@@ -265,17 +291,17 @@
 .zbt-prefs .zbt-panel.is-collapsed > :not(.zbt-panel-h) { display:none !important; }
 
 .zbt-prefs .zbt-help-btn {
-	flex:0 0 22px; width:22px; height:22px;
+	box-sizing:border-box; flex:0 0 var(--zbt-btn-h); width:var(--zbt-btn-h); height:var(--zbt-btn-h);
 	display:inline-flex; align-items:center; justify-content:center;
-	margin:0; padding:0; border:1px solid var(--zbt-line); border-radius:50%;
-	background:var(--zbt-ctl); color:var(--zbt-sub);
-	font:inherit; font-size:13px; font-weight:600; line-height:1; cursor:pointer;
+	margin:0; padding:0; border:1px solid transparent; border-radius:50%;
+	background:transparent; color:var(--zbt-sub);
+	font:inherit; font-size:11.5px; font-weight:500; line-height:1; cursor:pointer;
+	opacity:.58; transition:color .12s ease, background-color .12s ease, opacity .12s ease;
 	appearance:none;
 }
-.zbt-prefs .zbt-help-btn:hover {
-	color:var(--zbt-accent);
-	border-color:color-mix(in srgb, var(--zbt-accent) 40%, var(--zbt-line));
-	background:color-mix(in srgb, var(--zbt-accent) 8%, var(--zbt-ctl));
+.zbt-prefs .zbt-help-btn:hover, .zbt-prefs .zbt-help-btn:focus-visible {
+	color:var(--zbt-accent); opacity:1;
+	background:color-mix(in srgb, var(--zbt-accent) 9%, transparent);
 }
 .zbt-prefs .zbt-help-btn:focus-visible { outline:2px solid color-mix(in srgb, var(--zbt-accent) 45%, transparent); outline-offset:2px; }
 
@@ -320,8 +346,8 @@
 }
 .zbt-prefs .zbt-help-title { flex:1 1 auto; min-width:0; font-size:var(--tpz-fs, 13.5px); font-weight:600; line-height:1.4; }
 .zbt-prefs .zbt-help-close {
-	flex:0 0 22px; width:22px; height:22px; display:inline-flex; align-items:center; justify-content:center;
-	margin:0; padding:0; border:1px solid var(--zh-line); border-radius:6px; background:rgba(255,255,255,.55);
+	box-sizing:border-box; flex:0 0 var(--zbt-btn-h); width:var(--zbt-btn-h); height:var(--zbt-btn-h); display:inline-flex; align-items:center; justify-content:center;
+	margin:0; padding:0; border:1px solid var(--zh-line); border-radius:var(--zbt-r); background:rgba(255,255,255,.55);
 	color:var(--zh-sub); font:inherit; font-size:calc(var(--tpz-fs, 13.5px) * .963); line-height:1; cursor:pointer;
 }
 .zbt-prefs .zbt-help-close:hover { background:#fff; border-color:var(--zh-line-strong); color:#2f2f36; }
@@ -332,8 +358,7 @@
 }
 .zbt-prefs .zbt-help-foot { display:flex; justify-content:flex-end; flex:none; padding:5px 10px 9px; border-top:0; }
 .zbt-prefs .zbt-help-foot .zbt-btn {
-	height:24px; padding:0 10px; border:1px solid var(--zh-line); border-radius:6px;
-	background:rgba(128,128,128,.02); color:var(--zh-text); font-size:calc(var(--tpz-fs, 13.5px) * .889); line-height:1;
+	border-color:var(--zh-line); background:rgba(128,128,128,.02); color:var(--zh-text);
 }
 .zbt-prefs .zbt-help-foot .zbt-btn:hover { background:var(--zh-hover); }
 

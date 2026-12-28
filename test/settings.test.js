@@ -63,6 +63,16 @@ ok('帮助弹窗使用翻译弹窗字号变量', /zbt-help-dialog[\s\S]{0,800}va
 ok('帮助按钮包含箭头弹层定位逻辑', /positionHelp\(\)/.test(prefJ) && /data-placement/.test(prefJ));
 ok('帮助弹层处理 Tab 焦点', /e\.key === 'Tab'/.test(prefJ) && /last\.focus\(\)/.test(prefJ));
 
+const prefC = fs.readFileSync(path.join(SRC, 'preferences.css'), 'utf8');
+ok('标准操作按钮共用统一尺寸 token', /--zbt-btn-h: 30px/.test(prefC) && /--zbt-btn-minw: 88px/.test(prefC) && /\.zbt-prefs \.zbt-btn,\s*\.zbt-prefs \.zbt-doclink \{/.test(prefC) && /height: var\(--zbt-btn-h\)/.test(prefC) && /min-width: var\(--zbt-btn-minw\)/.test(prefC));
+ok('API 文档、测试连接与提示词/收藏按钮均为统一 HTML 按钮', /id="zbt-ai-doc" class="zbt-btn zbt-doclink"/.test(prefX) && /id="zbt-ai-test" class="zbt-btn"/.test(prefX) && !/<button\b[^>]*label=/.test(prefX) && /id="zbt-reset-prompt" class="zbt-btn"/.test(prefX) && /id="zbt-favpick" class="zbt-btn"/.test(prefX) && /id="zbt-favreset" class="zbt-btn"/.test(prefX));
+ok('转换后的按钮使用 click 事件', /if \(favPick\) favPick\.addEventListener\('click', pickFavDir\)/.test(prefJ) && /favReset\.addEventListener\('click'/.test(prefJ) && /resetBtn\.addEventListener\('click'/.test(prefJ));
+ok('帮助按钮保持小号浅色字形，命中区域与其他按钮同高', /\.zbt-prefs \.zbt-help-btn \{[\s\S]{0,400}height:var\(--zbt-btn-h\)/.test(prefC) && /opacity:\.58/.test(prefC) && /font-size:11\.5px/.test(prefC));
+ok('帮助关闭按钮和弹层确认按钮与其他按钮同高', /\.zbt-prefs \.zbt-help-close \{[\s\S]{0,260}height:var\(--zbt-btn-h\)/.test(prefC) && /\.zbt-prefs \.zbt-help-foot \.zbt-btn \{[^}]*border-color:var\(--zh-line\)/.test(prefC));
+ok('选项卡片文字居中且控件在文字上方', /\.zbt-prefs \.zbt-card \{[\s\S]{0,500}flex-direction: column; align-items: center;[\s\S]{0,200}text-align: center/.test(prefC) && /\.zbt-prefs \.zbt-card input\[type="radio"\]/.test(prefC) && /radial-gradient/.test(prefC));
+ok('分析字段是四列圆角卡片并居中', /\.zbt-prefs \.zbt-fields \{ display: grid; grid-template-columns: repeat\(4, minmax\(0, 1fr\)\)/.test(prefC) && /\.zbt-prefs \.zbt-field \{[\s\S]{0,400}flex-direction: column; align-items: center/.test(prefC) && /\.zbt-prefs \.zbt-field\.is-on/.test(prefC));
+ok('分析字段选中状态会随勾选切换', /wrap\.className = 'zbt-field' \+ \(chosen\.has\(key\) \? ' is-on' : ''\)/.test(prefJ) && /wrap\.classList\.toggle\('is-on', cb\.checked\)/.test(prefJ));
+
 ok('配置 schema 版本存在', /CONFIG_SCHEMA_VERSION = 2/.test(boot) && /CONFIG_SCHEMA_VERSION = 2/.test(prefJ));
 ok('读取设置会写入 schemaVersion', /cfg\.schemaVersion = CONFIG_SCHEMA_VERSION/.test(boot) && /cfg\.schemaVersion = CONFIG_SCHEMA_VERSION/.test(prefJ));
 ok('配置读取有文件/备份/旧偏好降级', /readConfigFile\(\)/.test(boot) && /readConfigBackup\(\)/.test(boot) && /loadedFrom = 'backup'/.test(boot) && /loadedFrom = 'pref'/.test(boot) && /prefNeedsCleanup/.test(boot));

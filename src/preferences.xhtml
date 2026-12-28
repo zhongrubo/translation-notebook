@@ -16,7 +16,7 @@
       <html:div class="zbt-row zbt-has-help">
         <html:div class="zbt-kgroup">
           <html:label class="zbt-k" for="zbt-ai-provider">服务商</html:label>
-          <html:button type="button" id="zbt-ai-doc" class="zbt-doclink" title="打开当前服务商的官方 API 配置文档">API 文档 ↗</html:button>
+          <html:button type="button" id="zbt-ai-doc" class="zbt-btn zbt-doclink" title="打开当前服务商的官方 API 配置文档">API 文档 ↗</html:button>
         </html:div>
         <html:div class="zbt-v is-narrow">
           <menulist native="true" id="zbt-ai-provider" class="zbt-ctl"><menupopup/></menulist>
@@ -215,7 +215,7 @@
       </html:div>
 
       <html:div class="zbt-btnrow">
-        <button id="zbt-reset-prompt" class="zbt-btn" label="恢复默认提示词"/>
+        <html:button type="button" id="zbt-reset-prompt" class="zbt-btn">恢复默认提示词</html:button>
       </html:div>
     </html:section>
 
@@ -232,8 +232,8 @@
       </html:div>
 
       <html:div class="zbt-btnrow">
-        <button id="zbt-favpick" class="zbt-btn" label="选择存储位置"/>
-        <button id="zbt-favreset" class="zbt-btn" label="恢复默认位置"/>
+        <html:button type="button" id="zbt-favpick" class="zbt-btn">选择存储位置</html:button>
+        <html:button type="button" id="zbt-favreset" class="zbt-btn">恢复默认位置</html:button>
       </html:div>
     </html:section>
 

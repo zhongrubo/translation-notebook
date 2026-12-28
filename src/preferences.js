@@ -651,12 +651,12 @@
 		box.replaceChildren();
 		for (const [key, label] of fieldPresets()) {
 			const wrap = document.createElementNS('http://www.w3.org/1999/xhtml', 'label');
-			wrap.className = 'zbt-field';
+			wrap.className = 'zbt-field' + (chosen.has(key) ? ' is-on' : '');
 			const cb = document.createElementNS('http://www.w3.org/1999/xhtml', 'input');
 			cb.type = 'checkbox';
 			cb.setAttribute('data-key', key);
 			cb.checked = chosen.has(key);
-			cb.addEventListener('change', () => { persist(); });
+			cb.addEventListener('change', () => { wrap.classList.toggle('is-on', cb.checked); persist(); });
 			const sp = document.createElementNS('http://www.w3.org/1999/xhtml', 'span');
 			sp.textContent = label;
 			wrap.appendChild(cb);
@@ -961,9 +961,9 @@ function currentFavFilePath() {
 			const favDirEl = byId('zbt-favdir');
 			if (favDirEl) favDirEl.addEventListener('input', refreshFavPathHint);
 			const favPick = byId('zbt-favpick');
-			if (favPick) favPick.addEventListener('command', pickFavDir);
+			if (favPick) favPick.addEventListener('click', pickFavDir);
 			const favReset = byId('zbt-favreset');
-			if (favReset) favReset.addEventListener('command', () => {
+			if (favReset) favReset.addEventListener('click', () => {
 				cfg.fav.dir = '';
 				byId('zbt-favdir').value = DEFAULT_FAV_PATH;   // 立即回填默认路径
 				persist();                                     // 先保存，刷新才能读到新值
@@ -972,7 +972,7 @@ function currentFavFilePath() {
 			});
 			const resetBtn = byId('zbt-reset-prompt');
 			if (resetBtn) {
-				resetBtn.addEventListener('command', () => {
+				resetBtn.addEventListener('click', () => {
 					byId('zbt-ai-prompt').value = DEFAULT_PROMPT;
 					byId('zbt-ai-wordprompt').value = DEFAULT_WORD_PROMPT;
 					persist();
