@@ -11,7 +11,7 @@ try { Zotero.debug('[Translation-Notebook] EVALUATED'); } catch (e) {}
  * ============================================================ */
 
 const PLUGIN_ID = 'zotero-better-translate@zrb.local';
-let ZBT_VERSION = '1.6.33';
+let ZBT_VERSION = '1.6.34';
 const LOG_PREF = 'extensions.zotero.bettertranslate.log';
 const LOG_MAX = 60;
 
@@ -1514,7 +1514,7 @@ const POPUP_CSS = `
 .tpz-sec .tpz-filters {
 	display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:6px; width:100%;
 	margin:4px 0 0; padding:6px 0 4px; position:sticky; bottom:0; z-index:3;
-	background:var(--tpz-sec-bg, #f2f2f2); border-top:1px solid rgba(128,128,128,.14);
+	background:var(--tpz-sec-bg, #f2f2f2); border-top:none;
 }
 .tpz-sec .tpz-filters .tpz-fbtn {
 	width:100%; min-width:0; height:26px; padding:0 6px; box-sizing:border-box;
@@ -1590,11 +1590,8 @@ collapsible-section.tpz-sec-coll[open] > .tpz-sec-body { flex:1 1 auto !importan
 	width:auto;
 	margin-top:0 !important; padding-left:0; padding-right:0; box-sizing:border-box;
 }
-.tpz-sec .tpz-ov.tpz-sideview.tpz-transview > .tpz-actions > .tpz-action:first-child {
-	border-bottom-left-radius:calc(var(--r-ctl, 6px) - var(--tpz-trans-action-inset) - 1px);
-}
-.tpz-sec .tpz-ov.tpz-sideview.tpz-transview > .tpz-actions > .tpz-action:last-child {
-	border-bottom-right-radius:calc(var(--r-ctl, 6px) - var(--tpz-trans-action-inset) - 1px);
+.tpz-sec .tpz-ov.tpz-sideview.tpz-transview > .tpz-actions > .tpz-action {
+	border-radius:var(--r-ctl, 6px);
 }
 .tpz-sec-frame > .tpz-sec-pane-trans > .tpz-sec-empty,
 .tpz-sec-frame > .tpz-sec-pane-read > .tpz-sec-empty { border:none; background:transparent; }
