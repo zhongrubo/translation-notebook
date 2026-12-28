@@ -11,7 +11,7 @@ try { Zotero.debug('[Translation-Notebook] EVALUATED'); } catch (e) {}
  * ============================================================ */
 
 const PLUGIN_ID = 'zotero-better-translate@zrb.local';
-let ZBT_VERSION = '1.6.32';
+let ZBT_VERSION = '1.6.33';
 const LOG_PREF = 'extensions.zotero.bettertranslate.log';
 const LOG_MAX = 60;
 
@@ -1613,6 +1613,35 @@ collapsible-section.tpz-sec-coll[open] > .tpz-sec-body { flex:1 1 auto !importan
 	box-sizing:border-box; flex:1 1 0; min-width:0; min-height:32px;
 	border:1px solid rgba(128,128,128,.22); border-radius:var(--r-ctl, 6px);
 	background:transparent; padding:4px 8px;
+}
+
+/* ===== 1.6.33 右侧阅读页：标题在上、文本框在下，文本框直接承担边框与圆角 ===== */
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-clabel {
+	padding-left:0; font-weight:600;
+}
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-clabel .tpz-dot { display:none; }
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rrow {
+	flex-direction:column; align-items:stretch; gap:4px; padding:0;
+}
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rrow + .tpz-rrow { margin-top:8px; }
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rlab {
+	flex:0 0 auto; width:auto; max-width:none;
+}
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rval {
+	flex:0 0 auto; width:100%; min-width:0; min-height:0; padding:0;
+	border:none; border-radius:0; background:transparent;
+}
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rval > .tpz-fv {
+	display:block; width:100%; min-height:32px; padding:4px 8px; box-sizing:border-box;
+	border:1px solid rgba(128,128,128,.22); border-radius:var(--r-ctl, 6px);
+}
+
+/* ===== 1.6.33 右侧侧栏：所有按钮高度统一为 26px ===== */
+.tpz-sec { --tpz-sec-btn-h: 26px; }
+.tpz-sec button {
+	height:var(--tpz-sec-btn-h) !important;
+	min-height:var(--tpz-sec-btn-h) !important;
+	max-height:none !important;
 }
 
 /* ===== 1.5.0 可配置页面显示 ===== */
