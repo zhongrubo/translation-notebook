@@ -162,6 +162,7 @@ ok('右侧翻译页译文框改为直角，页签下方与操作栏上方均无�
 ok('右侧翻译页底部按钮距整体外框左、右、底部均为 8px', /\.tpz-sec-frame > \.tpz-sec-pane-trans \{ padding:0 0 8px; gap:0; \}/.test(css) && /\.tpz-sec \.tpz-ov\.tpz-sideview \.tpz-actions \{[\s\S]{0,180}gap:6px; width:100%;/.test(css) && /\.tpz-sec \.tpz-ov\.tpz-sideview\.tpz-transview > \.tpz-actions \{ margin-top:0 !important; padding-left:8px; padding-right:8px; box-sizing:border-box; \}/.test(css));
 ok('右侧栏外框与顶部页签向两侧铺满，与其它侧边栏菜单左右对齐', /\.tpz-sec \{ padding-left:0; padding-right:0; \}/.test(css) && /\.tpz-sec-frame \{[\s\S]{0,220}width:100%;/.test(css) && /\.tpz-sec-tabs \{[\s\S]{0,160}width:100%;/.test(css));
 ok('右侧翻译页无译文时不显示虚线空状态框', /\.tpz-sec-frame > \.tpz-sec-pane-trans > \.tpz-sec-empty \{ border:none; background:transparent; \}/.test(css));
+ok('右侧收藏页内容和按钮距整体外框四周均为 8px', /\.tpz-sec-frame > \.tpz-sec-pane-fav \{ padding:8px; \}/.test(css) && /\.tpz-sec-frame > \.tpz-sec-pane-fav > \.tpz-filters \{ margin:0; padding:0; \}/.test(css) && /\.tpz-sec-tools \{ gap:8px; margin:0; \}/.test(css));
 
 /* ---------- 页签 / 字号控件 ---------- */
 ok('选中页签没有额外内框', /\.tpz-tab\.is-on\s*\{[^}]*box-shadow:none/.test(css));
