@@ -11,7 +11,7 @@ try { Zotero.debug('[Translation-Notebook] EVALUATED'); } catch (e) {}
  * ============================================================ */
 
 const PLUGIN_ID = 'zotero-better-translate@zrb.local';
-let ZBT_VERSION = '1.6.41';
+let ZBT_VERSION = '1.6.42';
 const LOG_PREF = 'extensions.zotero.bettertranslate.log';
 const LOG_MAX = 60;
 
@@ -1595,10 +1595,10 @@ collapsible-section.tpz-sec-coll[open] > .tpz-sec-body { flex:1 1 auto !importan
 }
 .tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rlab .tpz-vname {
 	display:block; flex:1 1 auto; width:auto; min-width:0; box-sizing:border-box;
-	min-height:32px; padding:4px 8px;
+	height:26px; min-height:26px; padding:2px 8px;
 	border:1px solid rgba(128,128,128,.22); border-radius:var(--r-ctl, 6px);
 	background:var(--tpz-page-bg, #fff); color:inherit;
-	line-height:1.6; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+	line-height:20px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
 	box-shadow:none;
 }
 .tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rlab.is-wrap .tpz-vname {
@@ -1609,8 +1609,9 @@ collapsible-section.tpz-sec-coll[open] > .tpz-sec-body { flex:1 1 auto !importan
 	background:var(--tpz-page-bg, #fff); box-shadow:none;
 }
 .tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rlab .tpz-vname:focus {
-	background:var(--tpz-page-bg, #fff); box-shadow:none; outline:none;
-	border-color:rgba(128,128,128,.4);
+	background:var(--tpz-page-bg, #fff) !important;
+	box-shadow:none !important; outline:none !important;
+	border-color:rgba(128,128,128,.4) !important;
 	overflow-x:auto; text-overflow:clip; scrollbar-width:none;
 }
 .tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rlab .tpz-vbtn,
@@ -1631,6 +1632,62 @@ collapsible-section.tpz-sec-coll[open] > .tpz-sec-body { flex:1 1 auto !importan
 .tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rrow:hover .tpz-rdel { opacity:1; }
 .tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rdel:hover {
 	background:rgba(178,59,52,.08); border-color:rgba(178,59,52,.35); color:#b23b34; opacity:1;
+}
+
+/* ===== 1.6.42 右侧阅读页：统一字级、控件高度与 8px 间距节奏 ===== */
+.tpz-sec .tpz-ov.tpz-sideview {
+	--tpz-read-fs: calc(var(--tpz-fs, 13.5px) * 0.963);
+}
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-csec { padding:0; }
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-clabel {
+	margin:0 0 8px; padding:0;
+	font-size:var(--tpz-read-fs); line-height:20px; font-weight:600;
+}
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rlab { line-height:20px; }
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rrow.is-var { gap:8px; }
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-flabel,
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-lvname,
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rval > .tpz-fv,
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rlab .tpz-vname,
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rlab .tpz-badge {
+	font-size:var(--tpz-read-fs);
+}
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rval > .tpz-fv {
+	min-height:32px; padding:5px 8px; line-height:20px;
+}
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rlab .tpz-badge {
+	display:inline-flex; align-items:center; height:26px; padding:0 8px; box-sizing:border-box;
+	line-height:1; background:var(--tpz-page-bg, #fff);
+}
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rval > .tpz-fv:hover {
+	background:var(--tpz-page-bg, #fff);
+}
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rval > .tpz-fv:focus {
+	background:var(--tpz-page-bg, #fff) !important;
+	outline:none !important; box-shadow:none !important;
+	border-color:rgba(128,128,128,.4) !important;
+}
+.tpz-sec .tpz-ov.tpz-sideview .tpz-radd {
+	margin:8px 0 0; padding:0 8px; height:26px;
+	border-color:rgba(128,128,128,.22); border-radius:var(--r-ctl, 6px);
+	background:var(--tpz-page-bg, #fff); font-size:var(--tpz-read-fs);
+}
+.tpz-sec .tpz-ov.tpz-sideview .tpz-radd:hover { background:rgba(128,128,128,.06); }
+.tpz-sec .tpz-ov.tpz-sideview .tpz-fpickwrap { margin:0; }
+.tpz-sec .tpz-ov.tpz-sideview .tpz-fpick { margin:8px 0 0 0; }
+.tpz-sec .tpz-ov.tpz-sideview .tpz-readbar .tpz-tagbtn {
+	border-color:rgba(128,128,128,.22); border-radius:var(--r-ctl, 6px);
+	background:var(--tpz-page-bg, #fff); font-size:var(--tpz-read-fs);
+}
+.tpz-sec .tpz-ov.tpz-sideview .tpz-readbar .tpz-tagbtn:hover:not(:disabled) {
+	background:rgba(128,128,128,.06);
+}
+.tpz-sec .tpz-ov.tpz-sideview > .tpz-card {
+	margin-right:calc(var(--tpz-read-sbw, 0px) * -1);
+	scrollbar-width:thin; scrollbar-color:rgba(0,0,0,.18) transparent;
+}
+.tpz-sec .tpz-ov.tpz-sideview.tpz-dark > .tpz-card {
+	scrollbar-color:rgba(255,255,255,.18) transparent;
 }
 
 /* ===== 1.6.32 右侧翻译页：整页译文框延伸到底部，按钮与底部圆角同心 ===== */
@@ -3605,6 +3662,7 @@ function varRow(st, kind, idx, v, sec, onDel) {
 		const row = elOf(doc, 'div', 'tpz-rrow');
 		if (sec._alt % 2) row.classList.add('is-alt');
 		if (isSub) row.classList.add('is-sub');
+		if (labParts.some(x => x && x.classList && x.classList.contains('tpz-vname'))) row.classList.add('is-var');
 		sec._alt++;
 		if (taggable && st.addedTags && st.addedTags.has(tag)) row.classList.add('is-added');
 		const lab = elOf(doc, 'div', 'tpz-rlab');
@@ -3656,6 +3714,15 @@ function sizeReadLabels(box) {
 	const wrap = (w + 2) > cap;
 	box.style.setProperty('--labw', use + 'px');
 	labs.forEach(l => { l.classList.toggle('is-wrap', wrap); });
+}
+
+function syncReadScrollbar(st) {
+	try {
+		const card = st && st.rcardEl;
+		if (!card || !card.parentElement || !card.parentElement.classList.contains('tpz-sideview')) return;
+		const w = Math.max(0, card.offsetWidth - card.clientWidth);
+		card.parentElement.style.setProperty('--tpz-read-sbw', w + 'px');
+	} catch (e) {}
 }
 
 function readSchemaFor(st) {
@@ -3833,6 +3900,7 @@ function renderReadPane(st) {
 	if (st.tagAllBtn) st.tagAllBtn.disabled = !(ivs.length || dvs.length);
 	if (st.copyNoteBtn) st.copyNoteBtn.disabled = !hasAny;
 	sizeReadLabels(box);
+	syncReadScrollbar(st);
 	fitOverlay(st);
 }
 const NOTE_MARK_START = '<!--zbt-vars-start-->';
@@ -5657,6 +5725,7 @@ function renderFavSection(body, item) {
 			}
 			if (needRender) renderReadPane(sideRead);
 			else if (!sideRead.vars && !sideRead.varsBusy) renderReadPane(sideRead);
+			syncReadScrollbar(sideRead);
 		};
 		const switchSideTab = (k, force) => {
 			if (!panes[k]) k = 'fav';
