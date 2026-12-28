@@ -26,15 +26,16 @@
 /* 标题由 Zotero 设置面板按 pane 的 rawLabel 自动注入（h1），
    这里不再自带同名 h1，只负责排版，避免标题重复出现两次 */
 .zbt-prefs .zbt-page > h1 {
-	margin: 2px 0 2px; font-size: 17px; font-weight: 400;
+	margin: 0 0 8px; padding: 0 2px; font-size: 17px; font-weight: 400;
 	letter-spacing: normal; line-height: 1.3;
 }
 .zbt-prefs .zbt-hero {
 	display: flex; align-items: center; justify-content: flex-end; gap: 16px;
-	padding: 0 2px 10px;
+	min-height: 0; padding: 0 2px 4px;
 }
 .zbt-prefs .zbt-hero-sub { margin: 0; color: var(--zbt-sub); font-size: inherit; }
 .zbt-prefs .zbt-state { color: var(--zbt-sub); font-size: inherit; white-space: normal; max-width: 42%; text-align: end; }
+.zbt-prefs .zbt-state:empty { display: none; }
 
 /* ---------- 分组面板 ---------- */
 .zbt-prefs .zbt-panel {
@@ -57,14 +58,20 @@
 }
 
 /* ---------- 行：左标签 / 右取值 ---------- */
-.zbt-prefs .zbt-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; min-height: 34px; padding: 3px 0; }
-.zbt-prefs .zbt-k { flex: 0 0 auto; color: var(--zbt-ink); font-size: inherit; }
-.zbt-prefs .zbt-v { flex: 1 1 260px; margin-inline-start: auto; display: flex; justify-content: flex-end; min-width: 0; width: auto; max-width: 380px; }
+/* 统一表单网格：标签列 / 控件列 / 帮助列，所有行共用同一组纵向对齐线 */
+.zbt-prefs .zbt-row {
+	display: grid; grid-template-columns: 140px minmax(0, 1fr) 22px;
+	align-items: center; column-gap: 12px; row-gap: 7px;
+	min-height: 38px; padding: 4px 0;
+}
+.zbt-prefs .zbt-k { color: var(--zbt-ink); font-size: inherit; line-height: 1.4; }
+.zbt-prefs .zbt-kgroup { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.zbt-prefs .zbt-v { display: flex; align-items: center; justify-content: flex-start; min-width: 0; width: 100%; max-width: none; margin: 0; }
 .zbt-prefs .zbt-v > * { width: 100%; }
-.zbt-prefs .zbt-v.is-narrow { flex: 0 1 220px; width: 220px; max-width: 100%; }
-.zbt-prefs .zbt-row.is-block { display: block; }
-.zbt-prefs .zbt-row.is-block .zbt-k { display: block; margin: 0 0 6px; }
-.zbt-prefs .zbt-row.is-block .zbt-v { flex: none; width: auto; max-width: none; margin: 0; display: block; }
+.zbt-prefs .zbt-v.is-narrow { width: 100%; max-width: none; }
+.zbt-prefs .zbt-row.is-block { grid-template-columns: minmax(0, 1fr) 22px; align-items: center; }
+.zbt-prefs .zbt-row.is-block > .zbt-k { grid-column: 1; grid-row: 1; display: block; margin: 0; }
+.zbt-prefs .zbt-row.is-block > .zbt-v { grid-column: 1 / -1; grid-row: 2; display: block; width: 100%; max-width: none; margin: 0; }
 
 /* 服务商旁的「API 文档」入口：跳转该服务商官方 API 配置文档 */
 .zbt-prefs .zbt-doclink {
@@ -89,10 +96,12 @@
 }
 .zbt-prefs .zbt-check input { margin: 0; accent-color: var(--zbt-accent); flex: none; }
 
-/* 小标题（深度思考） */
+/* 小标题（深度思考等设置分组） */
 .zbt-prefs .zbt-sub-h {
-	margin: 12px 0 6px; color: var(--zbt-ink); font-size: inherit; font-weight: 600;
+	display: flex; align-items: center; gap: 10px;
+	margin: 16px 0 8px; color: var(--zbt-ink); font-size: inherit; font-weight: 600;
 }
+.zbt-prefs .zbt-sub-h > .zbt-help-btn { flex: 0 0 22px; margin-inline-start: auto; }
 
 /* ---------- 控件 ---------- */
 .zbt-prefs .zbt-ctl,
@@ -191,7 +200,7 @@
 }
 .zbt-prefs .zbt-btn:hover { background: color-mix(in srgb, var(--zbt-ink) 5%, var(--zbt-ctl)); }
 .zbt-prefs .zbt-btn:active { background: color-mix(in srgb, var(--zbt-ink) 9%, var(--zbt-ctl)); }
-.zbt-prefs .zbt-testrow { display:flex; flex-wrap:wrap; align-items:center; gap:8px 10px; margin-top:10px; }
+.zbt-prefs .zbt-testrow { display:flex; flex-wrap:wrap; align-items:center; gap:8px 10px; margin-top:12px; padding-top:12px; border-top:1px solid color-mix(in srgb, var(--zbt-line) 70%, transparent); }
 .zbt-prefs .zbt-teststate { color:var(--zbt-sub); font-size:inherit; line-height:1.45; overflow-wrap:anywhere; }
 .zbt-prefs .zbt-teststate.is-ok { color:#1c7c3d; }
 .zbt-prefs .zbt-teststate.is-error { color:#c0392b; }
@@ -270,12 +279,12 @@
 }
 .zbt-prefs .zbt-help-btn:focus-visible { outline:2px solid color-mix(in srgb, var(--zbt-accent) 45%, transparent); outline-offset:2px; }
 
-/* 帮助按钮固定在选项行最右侧 */
-.zbt-prefs .zbt-row.zbt-has-help,
-.zbt-prefs .zbt-sub-h.zbt-has-help { position:relative; padding-inline-end:30px; }
+/* 帮助按钮占据统一的右侧列（block 行放在标签行右侧） */
 .zbt-prefs .zbt-row > .zbt-help-btn,
-.zbt-prefs .zbt-sub-h > .zbt-help-btn { position:absolute; inset-inline-end:0; top:50%; transform:translateY(-50%); margin:0; }
-.zbt-prefs .zbt-row.is-block.zbt-has-help > .zbt-help-btn { top:1px; transform:none; }
+.zbt-prefs .zbt-sub-h > .zbt-help-btn { justify-self: end; align-self: center; margin: 0; }
+.zbt-prefs .zbt-sub-h > .zbt-help-btn { margin-inline-start: auto; }
+.zbt-prefs .zbt-row > .zbt-help-btn { grid-column: 3; }
+.zbt-prefs .zbt-row.is-block > .zbt-help-btn { grid-column: 2; grid-row: 1; }
 
 /* 箭头弹窗：表面、渐变标题栏、阴影与翻译弹窗一致，大小由内容决定 */
 .zbt-prefs .zbt-help-layer {

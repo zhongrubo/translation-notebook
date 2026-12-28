@@ -250,7 +250,7 @@
 	function setStatus(msg, isError) {
 		const st = byId('zbt-status');
 		if (!st) return;
-		try { setText(st, msg || ' '); st.style.color = isError ? '#c00' : ''; } catch (e) {}
+		try { setText(st, msg || ''); st.style.color = isError ? '#c00' : ''; } catch (e) {}
 	}
 
 	function cardValue(boxId, fallback) {
@@ -754,7 +754,7 @@
 				try { clearTimeout(persist._t); } catch (e) {}
 				persist._t = setTimeout(() => {
 					const st = byId('zbt-status');
-					if (st && st.textContent.indexOf('✓') === 0) { setText(st, ' '); st.title = ''; }
+					if (st && st.textContent.indexOf('✓') === 0) { setText(st, ''); st.title = ''; }
 				}, 4000);
 				return true;
 			}

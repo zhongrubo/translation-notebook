@@ -1,6 +1,6 @@
 # Translation-Notebook（Zotero 7 ~ 11 插件）
 
-**最新版本：1.6.1** · [下载 XPI](https://github.com/zhongrubo/translation-notebook/releases/download/v1.6.1/translation-notebook-1.6.1.xpi) · [更新日志](CHANGELOG.md) · [源码](src/)
+**最新版本：1.6.2** · [下载 XPI](https://github.com/zhongrubo/translation-notebook/releases/download/v1.6.2/translation-notebook-1.6.2.xpi) · [更新日志](CHANGELOG.md) · [源码](src/)
 
 在 Zotero 阅读器中**选中文字即翻译**，结果直接显示在 **Zotero 自带的“文本选中”弹窗内**，不另生成任何窗口：
 - 选中**单个英文单词**（带引号、括号、逗号句号、连字符、所有格、缩写点均可）→ **单词模式**：先用**词典**，词典关闭或取词失败时改用 **AI 单词讲解**（释义/理解/用法/辨析）；
@@ -12,7 +12,7 @@
 
 设置项（AI 服务商、双语选择、词典 Key 等）位于 **Zotero 原生设置面板**中，使用 Zotero 原生控件与样式。
 
-设置页已重新整理：6 张卡片默认折叠、宽度随设置面板自适应；每个功能选项右侧的圆形「?」可打开 Markdown 箭头说明弹窗（样式与翻译弹窗一致）。 AI 配置卡片底部提供「测试连接」按钮，可直接检查当前配置。
+设置页已重新整理：6 张卡片默认折叠、宽度随设置面板自适应；设置行采用统一三列网格，标签、输入框、帮助按钮各自对齐。每个功能选项右侧的圆形「?」可打开 Markdown 箭头说明弹窗（样式与翻译弹窗一致）。 AI 配置卡片底部提供「测试连接」按钮，可直接检查当前配置。
 
 ## 界面预览
 
@@ -89,7 +89,7 @@
 - 打包：
   ```bash
   cd src
-  zip -r -X ../translation-notebook-1.6.1.xpi \
+  zip -r -X ../translation-notebook-1.6.2.xpi \
     manifest.json bootstrap.js prefs.js preferences.xhtml preferences.js preferences.css adapter.js \
     icon.png icon@2x.png icon-32.png icon-128.png locale README.md REQUIREMENTS.md
   ```

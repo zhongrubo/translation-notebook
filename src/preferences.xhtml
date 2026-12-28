@@ -6,7 +6,7 @@
   <html:div class="zbt-page main-section">
 
     <html:header class="zbt-hero">
-      <html:span class="zbt-state" id="zbt-status">&#160;</html:span>
+      <html:span class="zbt-state" id="zbt-status"></html:span>
     </html:header>
 
     <!-- 1 翻译模型 -->
@@ -14,8 +14,10 @@
       <html:h2 class="zbt-panel-h"><html:button type="button" class="zbt-panel-toggle" aria-expanded="false"><html:span class="zbt-panel-icon" data-icon="model" aria-hidden="true"></html:span>翻译模型</html:button></html:h2>
 
       <html:div class="zbt-row zbt-has-help">
-        <html:label class="zbt-k" for="zbt-ai-provider">服务商</html:label>
-        <html:button type="button" id="zbt-ai-doc" class="zbt-doclink" title="打开当前服务商的官方 API 配置文档">API 文档 ↗</html:button>
+        <html:div class="zbt-kgroup">
+          <html:label class="zbt-k" for="zbt-ai-provider">服务商</html:label>
+          <html:button type="button" id="zbt-ai-doc" class="zbt-doclink" title="打开当前服务商的官方 API 配置文档">API 文档 ↗</html:button>
+        </html:div>
         <html:div class="zbt-v is-narrow">
           <menulist native="true" id="zbt-ai-provider" class="zbt-ctl"><menupopup/></menulist>
         </html:div>
