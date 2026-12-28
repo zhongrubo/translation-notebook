@@ -11,7 +11,7 @@ try { Zotero.debug('[Translation-Notebook] EVALUATED'); } catch (e) {}
  * ============================================================ */
 
 const PLUGIN_ID = 'zotero-better-translate@zrb.local';
-let ZBT_VERSION = '1.6.24';
+let ZBT_VERSION = '1.6.25';
 const LOG_PREF = 'extensions.zotero.bettertranslate.log';
 const LOG_MAX = 60;
 
@@ -1591,6 +1591,31 @@ collapsible-section.tpz-sec-coll[open] > .tpz-sec-body { flex:1 1 auto !importan
 .tpz-ov .tpz-tabs .tpz-tab.tpz-tab-first-visible { border-left:none; border-radius:var(--ctl-r) 0 0 var(--ctl-r); }
 .tpz-ov .tpz-tabs .tpz-tab.tpz-tab-last-visible { border-radius:0 var(--ctl-r) var(--ctl-r) 0; }
 .tpz-ov .tpz-tabs .tpz-tab.tpz-tab-only-visible { border-left:none; border-radius:var(--ctl-r); }
+
+/* ===== 1.6.25 弹窗阅读页：标题一行、内容下一行（侧边栏保持原左右布局） ===== */
+.tpz-ov:not(.tpz-sideview) .tpz-rrow {
+	display:flex; flex-direction:column; align-items:stretch; gap:4px;
+	padding:6px 10px 7px; min-height:0; background:transparent !important;
+}
+.tpz-ov:not(.tpz-sideview) .tpz-rrow + .tpz-rrow { margin-top:6px; }
+.tpz-ov:not(.tpz-sideview) .tpz-rlab {
+	flex:0 0 auto; width:auto; max-width:none; min-width:0;
+	display:flex; align-items:center; gap:5px; white-space:normal; line-height:1.45;
+}
+.tpz-ov:not(.tpz-sideview) .tpz-rrow.is-sub > .tpz-rlab { padding-left:0; }
+.tpz-ov:not(.tpz-sideview) .tpz-rval {
+	flex:0 0 auto; width:100%; min-width:0; min-height:30px; padding:6px 9px;
+	box-sizing:border-box; border:1px solid var(--ctl-line, var(--line));
+	border-radius:var(--r-ctl, 6px); background:rgba(128,128,128,.035);
+}
+.tpz-ov.tpz-dark:not(.tpz-sideview) .tpz-rval { background:rgba(255,255,255,.045); }
+.tpz-ov:not(.tpz-sideview) .tpz-rrow.is-added .tpz-rval {
+	border-color:rgba(90,160,100,.35); background:rgba(90,160,100,.06);
+}
+.tpz-ov:not(.tpz-sideview) .tpz-rlab .tpz-vname,
+.tpz-ov:not(.tpz-sideview) .tpz-rlab .tpz-lvname {
+	white-space:normal; overflow:visible; text-overflow:clip;
+}
 
 `;
 
