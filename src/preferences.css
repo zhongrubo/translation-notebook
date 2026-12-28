@@ -478,6 +478,7 @@
 }
 .zbt-prefs .zbt-help-foot { display:flex; justify-content:flex-end; flex:none; padding:5px 10px 9px; border-top:0; }
 .zbt-prefs .zbt-help-foot .zbt-btn {
+	width:auto; min-width:72px; height:26px; padding:0 14px;
 	border-color:var(--zh-line); background:rgba(128,128,128,.02); color:var(--zh-text);
 }
 .zbt-prefs .zbt-help-foot .zbt-btn:hover { background:var(--zh-hover); }
