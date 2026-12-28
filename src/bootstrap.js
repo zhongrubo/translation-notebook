@@ -11,7 +11,7 @@ try { Zotero.debug('[Translation-Notebook] EVALUATED'); } catch (e) {}
  * ============================================================ */
 
 const PLUGIN_ID = 'zotero-better-translate@zrb.local';
-let ZBT_VERSION = '1.6.42';
+let ZBT_VERSION = '1.6.43';
 const LOG_PREF = 'extensions.zotero.bettertranslate.log';
 const LOG_MAX = 60;
 
@@ -1595,7 +1595,7 @@ collapsible-section.tpz-sec-coll[open] > .tpz-sec-body { flex:1 1 auto !importan
 }
 .tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rlab .tpz-vname {
 	display:block; flex:1 1 auto; width:auto; min-width:0; box-sizing:border-box;
-	height:26px; min-height:26px; padding:2px 8px;
+	height:32px; min-height:32px; padding:5px 8px;
 	border:1px solid rgba(128,128,128,.22); border-radius:var(--r-ctl, 6px);
 	background:var(--tpz-page-bg, #fff); color:inherit;
 	line-height:20px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
@@ -1688,6 +1688,19 @@ collapsible-section.tpz-sec-coll[open] > .tpz-sec-body { flex:1 1 auto !importan
 }
 .tpz-sec .tpz-ov.tpz-sideview.tpz-dark > .tpz-card {
 	scrollbar-color:rgba(255,255,255,.18) transparent;
+}
+
+/* ===== 1.6.43 右侧阅读页：删除按钮与关闭按钮同款 ===== */
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rlab > .tpz-rdel {
+	flex:0 0 22px; width:22px; min-width:22px;
+	height:22px !important; min-height:22px !important;
+	margin-left:auto; padding:0; box-sizing:border-box;
+	border:1px solid var(--line); border-radius:var(--r-ctl, 6px);
+	background:var(--tpz-page-bg, #fff); color:var(--sub); opacity:1;
+	font-size:calc(var(--tpz-fs, 13.5px) * 0.963); line-height:1;
+}
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rlab > .tpz-rdel:hover {
+	background:var(--hover); border-color:var(--line-strong); color:inherit; opacity:1;
 }
 
 /* ===== 1.6.32 右侧翻译页：整页译文框延伸到底部，按钮与底部圆角同心 ===== */
@@ -3735,7 +3748,7 @@ function readDelBtn(doc, fn, title) {
 	const b = elOf(doc, 'button', 'tpz-rdel');
 	b.type = 'button';
 	b.title = title || '删除这一项';
-	b.textContent = '×';
+	b.textContent = '✕';
 	b.addEventListener('click', (e) => { e.stopPropagation(); fn(); });
 	return b;
 }
