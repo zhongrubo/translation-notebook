@@ -93,7 +93,7 @@
 /* 悬停对照：方形复选框放在与文本框等高的圆角矩形框内并居中 */
 .zbt-prefs .zbt-check {
 	box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-	height: var(--zbt-ctl-h); min-height: var(--zbt-ctl-h); width: auto; min-width: 64px; padding: 0 12px;
+	height: var(--zbt-ctl-h); min-height: var(--zbt-ctl-h); width: calc((100% - 8px) / 2); padding: 0 12px;
 	border: 1px solid var(--zbt-line); border-radius: var(--zbt-r); background: var(--zbt-ctl);
 	font-size: inherit; line-height: 1.35; cursor: pointer; user-select: none;
 	transition: border-color .12s ease, background-color .12s ease;
