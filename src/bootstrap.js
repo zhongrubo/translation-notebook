@@ -11,7 +11,7 @@ try { Zotero.debug('[Translation-Notebook] EVALUATED'); } catch (e) {}
  * ============================================================ */
 
 const PLUGIN_ID = 'zotero-better-translate@zrb.local';
-let ZBT_VERSION = '1.6.36';
+let ZBT_VERSION = '1.6.37';
 const LOG_PREF = 'extensions.zotero.bettertranslate.log';
 const LOG_MAX = 60;
 
@@ -1530,7 +1530,7 @@ const POPUP_CSS = `
 	display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:6px; width:100%;
 }
 .tpz-sec-frame > .tpz-sec-pane-read > .tpz-ov.tpz-sideview > .tpz-readbar {
-	width:auto; margin-left:7px; margin-right:7px;
+	width:100%; margin-left:0; margin-right:0; margin-top:0 !important;
 }
 .tpz-sec .tpz-ov.tpz-sideview .tpz-readbar .tpz-tagbtn {
 	width:100%; min-width:0; padding:0 6px; justify-content:center; box-sizing:border-box;
@@ -1576,8 +1576,11 @@ collapsible-section.tpz-sec-coll[open] > .tpz-sec-body { flex:1 1 auto !importan
 .tpz-sec .tpz-ov.tpz-sideview > .tpz-actions,
 .tpz-sec .tpz-ov.tpz-sideview > .tpz-readbar { margin-top:9px; }
 
+/* ===== 1.6.37 右侧阅读页：内容与按钮统一使用 8px 内边距 ===== */
+.tpz-sec-frame > .tpz-sec-pane-read { padding:8px; }
+.tpz-sec-frame > .tpz-sec-pane-read > .tpz-ov.tpz-sideview { padding:0 !important; gap:8px !important; }
+
 /* ===== 1.6.32 右侧翻译页：整页译文框延伸到底部，按钮与底部圆角同心 ===== */
-.tpz-sec-frame > .tpz-sec-pane-read { padding-top:8px; }
 .tpz-sec-frame > .tpz-sec-pane-trans { padding:0; gap:0; }
 .tpz-sec .tpz-ov.tpz-sideview.tpz-transview {
 	--tpz-trans-action-inset:8px;
