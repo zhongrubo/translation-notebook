@@ -332,8 +332,8 @@
 .zbt-prefs .zbt-plus { position: relative; display: block; width: 14px; height: 14px; flex: 0 0 14px; }
 .zbt-prefs .zbt-plus::before,
 .zbt-prefs .zbt-plus::after { content: ""; position: absolute; background: currentColor; border-radius: 1px; }
-.zbt-prefs .zbt-plus::before { left: 50%; top: 0; width: 2px; height: 100%; transform: translateX(-50%); }
-.zbt-prefs .zbt-plus::after { top: 50%; left: 0; width: 100%; height: 2px; transform: translateY(-50%); }
+.zbt-prefs .zbt-plus::before { left: 50%; top: 0; width: 1.25px; height: 100%; transform: translateX(-50%); }
+.zbt-prefs .zbt-plus::after { top: 50%; left: 0; width: 100%; height: 1.25px; transform: translateY(-50%); }
 .zbt-prefs .zbt-add-field:hover { background: color-mix(in srgb, var(--zbt-ink) 5%, var(--zbt-ctl)); color: var(--zbt-sub); }
 .zbt-prefs .zbt-add-field:active { background: color-mix(in srgb, var(--zbt-ink) 9%, var(--zbt-ctl)); color: var(--zbt-ink); }
 .zbt-prefs .zbt-add-field:focus-visible { outline: 2px solid color-mix(in srgb, var(--zbt-accent) 45%, transparent); outline-offset: 2px; }

@@ -1,6 +1,6 @@
 # Translation-Notebook（Zotero 7 ~ 11 插件）
 
-**最新版本：1.6.21** · [下载 XPI](https://github.com/zhongrubo/translation-notebook/releases/download/v1.6.21/translation-notebook-1.6.21.xpi) · [更新日志](CHANGELOG.md) · [源码](src/)
+**最新版本：1.6.22** · [下载 XPI](https://github.com/zhongrubo/translation-notebook/releases/download/v1.6.22/translation-notebook-1.6.22.xpi) · [更新日志](CHANGELOG.md) · [源码](src/)
 
 在 Zotero 阅读器中**选中文字即翻译**，结果直接显示在 **Zotero 自带的“文本选中”弹窗内**，不另生成任何窗口：
 - 选中**单个英文单词**（带引号、括号、逗号句号、连字符、所有格、缩写点均可）→ **单词模式**：先用**词典**，词典关闭或取词失败时改用 **AI 单词讲解**（释义/理解/用法/辨析）；
@@ -89,7 +89,7 @@
 - 打包：
   ```bash
   cd src
-  zip -r -X ../translation-notebook-1.6.21.xpi \
+  zip -r -X ../translation-notebook-1.6.22.xpi \
     manifest.json bootstrap.js prefs.js preferences.xhtml preferences.js preferences.css adapter.js \
     icon.png icon@2x.png icon-32.png icon-128.png locale README.md REQUIREMENTS.md
   ```
