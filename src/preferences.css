@@ -93,9 +93,9 @@
 /* 悬停对照：标准开关，轨道与文本框同高并右对齐 */
 .zbt-prefs .zbt-check {
 	box-sizing: border-box; display: inline-flex; align-items: center; justify-content: flex-start;
-	height: var(--zbt-ctl-h); min-height: var(--zbt-ctl-h); width: 48px; min-width: 48px; padding: 0 3px;
+	height: 15px; min-height: 15px; width: 24px; min-width: 24px; padding: 0 1.5px;
 	margin-inline-start: auto;
-	border: 1px solid color-mix(in srgb, var(--zbt-line) 85%, transparent); border-radius: 999px; background: var(--zbt-ctl);
+	border: .5px solid color-mix(in srgb, var(--zbt-line) 85%, transparent); border-radius: 999px; background: var(--zbt-ctl);
 	font-size: inherit; line-height: 1.35; cursor: pointer; user-select: none;
 	transition: border-color .16s ease, background-color .16s ease;
 }
@@ -168,13 +168,13 @@
 .zbt-prefs .zbt-check input[type="checkbox"]:focus-visible { outline: 2px solid color-mix(in srgb, var(--zbt-accent) 45%, transparent); outline-offset: 2px; }
 /* 开关滑块：白色圆形，开启时右移 */
 .zbt-prefs .zbt-check input[type="checkbox"] {
-	box-sizing: border-box; width: 24px; height: 24px; flex: 0 0 24px;
-	margin: 0; padding: 0; border: 1px solid color-mix(in srgb, var(--zbt-line) 85%, transparent); border-radius: 50%;
+	box-sizing: border-box; width: 12px; height: 12px; flex: 0 0 12px;
+	margin: 0; padding: 0; border: .5px solid color-mix(in srgb, var(--zbt-line) 85%, transparent); border-radius: 50%;
 	background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.18); cursor: pointer;
 	transition: transform .16s ease, border-color .16s ease, background-color .16s ease;
 }
 .zbt-prefs .zbt-check input[type="checkbox"]:checked { border-color: transparent; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.18); }
-.zbt-prefs .zbt-check.is-on input[type="checkbox"] { transform: translateX(16px); }
+.zbt-prefs .zbt-check.is-on input[type="checkbox"] { transform: translateX(8px); }
 .zbt-prefs .zbt-check input[type="checkbox"]:focus-visible { outline: none; }
 
 .zbt-prefs .zbt-card-t { display: block; font-size: inherit; font-weight: 400; line-height: 1.35; white-space: nowrap; }
@@ -191,6 +191,31 @@
 	border-color: color-mix(in srgb, var(--zbt-accent) 38%, var(--zbt-line));
 }
 .zbt-prefs .zbt-card.is-on .zbt-card-tag { background: color-mix(in srgb, var(--zbt-accent) 14%, transparent); }
+
+/* ---------- 单选分段选项卡（macOS 风格，整组右对齐） ---------- */
+.zbt-prefs .zbt-cards.zbt-segmented {
+	display: grid; gap: 2px; padding: 2px; box-sizing: border-box;
+	height: var(--zbt-ctl-h); min-height: var(--zbt-ctl-h);
+	width: auto; max-width: 100%; margin-inline-start: auto;
+	border: 1px solid color-mix(in srgb, var(--zbt-line) 80%, transparent);
+	border-radius: var(--zbt-r);
+	background: color-mix(in srgb, var(--zbt-line) 22%, var(--zbt-ctl));
+}
+.zbt-prefs #zbt-ui-display.zbt-segmented { grid-template-columns: repeat(2, minmax(0, 1fr)); width: 280px; }
+.zbt-prefs #zbt-ai-thinking.zbt-segmented { grid-template-columns: repeat(3, minmax(0, 1fr)); width: 330px; }
+.zbt-prefs .zbt-segmented .zbt-card {
+	height: 100%; min-height: 0; padding: 0 6px; gap: 4px;
+	border: 1px solid transparent; border-radius: calc(var(--zbt-r) - 2px);
+	background: transparent; box-shadow: none;
+}
+.zbt-prefs .zbt-segmented .zbt-card:hover {
+	background: color-mix(in srgb, var(--zbt-ctl) 45%, transparent); border-color: transparent;
+}
+.zbt-prefs .zbt-segmented .zbt-card.is-on {
+	background: var(--zbt-ctl);
+	border-color: color-mix(in srgb, var(--zbt-line) 65%, transparent);
+	box-shadow: 0 1px 1px rgba(0,0,0,.12);
+}
 
 /* ---------- 提示条 ---------- */
 .zbt-prefs .zbt-callout {
@@ -467,6 +492,8 @@
 		box-shadow:0 0 0 1px rgba(255,255,255,.18), 0 12px 32px rgba(0,0,0,.45), 0 2px 8px rgba(0,0,0,.25);
 	}
 	.zbt-prefs .zbt-help-close { background:rgba(255,255,255,.06); }
+	.zbt-prefs .zbt-cards.zbt-segmented { background: #232326; border-color: #47474a; }
+	.zbt-prefs .zbt-segmented .zbt-card.is-on { background: #3a3a3d; border-color: #4b4b4f; }
 	.zbt-prefs .zbt-help-close:hover { background:rgba(255,255,255,.14); color:#fff; }
 	.zbt-prefs .zbt-help-body { scrollbar-color:rgba(255,255,255,.18) transparent; }
 	.zbt-prefs .zbt-teststate.is-ok { color:#7bd88f; }
