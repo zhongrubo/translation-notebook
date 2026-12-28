@@ -11,7 +11,7 @@ try { Zotero.debug('[Translation-Notebook] EVALUATED'); } catch (e) {}
  * ============================================================ */
 
 const PLUGIN_ID = 'zotero-better-translate@zrb.local';
-let ZBT_VERSION = '1.6.34';
+let ZBT_VERSION = '1.6.35';
 const LOG_PREF = 'extensions.zotero.bettertranslate.log';
 const LOG_MAX = 60;
 
@@ -1577,7 +1577,7 @@ collapsible-section.tpz-sec-coll[open] > .tpz-sec-body { flex:1 1 auto !importan
 .tpz-sec-frame > .tpz-sec-pane-read { padding-top:8px; }
 .tpz-sec-frame > .tpz-sec-pane-trans { padding:0; gap:0; }
 .tpz-sec .tpz-ov.tpz-sideview.tpz-transview {
-	--tpz-trans-action-inset:3px;
+	--tpz-trans-action-inset:8px;
 	position:relative !important; padding:0 !important; gap:0 !important;
 }
 .tpz-sec .tpz-ov.tpz-sideview.tpz-transview > .tpz-pair {
