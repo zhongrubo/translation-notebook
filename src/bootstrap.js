@@ -11,7 +11,7 @@ try { Zotero.debug('[Translation-Notebook] EVALUATED'); } catch (e) {}
  * ============================================================ */
 
 const PLUGIN_ID = 'zotero-better-translate@zrb.local';
-let ZBT_VERSION = '1.6.43';
+let ZBT_VERSION = '1.6.44';
 const LOG_PREF = 'extensions.zotero.bettertranslate.log';
 const LOG_MAX = 60;
 
@@ -1616,7 +1616,9 @@ collapsible-section.tpz-sec-coll[open] > .tpz-sec-body { flex:1 1 auto !importan
 }
 .tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rlab .tpz-vbtn,
 .tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rlab .tpz-rdel {
-	flex:0 0 26px; width:26px; min-width:26px; padding:0; box-sizing:border-box;
+	flex:0 0 32px; width:32px; min-width:32px;
+	height:32px !important; min-height:32px !important;
+	padding:0; box-sizing:border-box;
 	border:1px solid rgba(128,128,128,.22); border-radius:var(--r-ctl, 6px);
 	background:var(--tpz-page-bg, #fff); opacity:1;
 }
@@ -1690,10 +1692,10 @@ collapsible-section.tpz-sec-coll[open] > .tpz-sec-body { flex:1 1 auto !importan
 	scrollbar-color:rgba(255,255,255,.18) transparent;
 }
 
-/* ===== 1.6.43 右侧阅读页：删除按钮与关闭按钮同款 ===== */
+/* ===== 1.6.44 右侧阅读页：标签与删除按钮同尺寸、与文本框同高 ===== */
 .tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rlab > .tpz-rdel {
-	flex:0 0 22px; width:22px; min-width:22px;
-	height:22px !important; min-height:22px !important;
+	flex:0 0 32px; width:32px; min-width:32px;
+	height:32px !important; min-height:32px !important;
 	margin-left:auto; padding:0; box-sizing:border-box;
 	border:1px solid var(--line); border-radius:var(--r-ctl, 6px);
 	background:var(--tpz-page-bg, #fff); color:var(--sub); opacity:1;
