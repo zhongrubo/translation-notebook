@@ -66,8 +66,8 @@
 /* ---------- 行：左标签 / 右控件 ---------- */
 /* 统一三列网格：标签列 / 选项或按钮列 / 帮助列；所有内容在同一行内对齐 */
 .zbt-prefs .zbt-row {
-	display: grid; grid-template-columns: 140px minmax(0, 1fr) var(--zbt-btn-h);
-	align-items: center; column-gap: 12px; row-gap: 7px;
+	display: grid; grid-template-columns: 116px minmax(0, 1fr) var(--zbt-btn-h);
+	align-items: center; column-gap: 8px; row-gap: 7px;
 	min-height: 38px; padding: 4px 0;
 }
 .zbt-prefs .zbt-k { color: var(--zbt-ink); font-size: inherit; line-height: 1.4; }
@@ -270,15 +270,31 @@
 /* 用户添加的分析字段：文字居中，悬停时右上角出现红底白叉删除按钮 */
 .zbt-prefs .zbt-field-custom { cursor: default; padding: 0 6px; }
 .zbt-prefs .zbt-field-custom > .zbt-field-custom-t {
-	display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+	display: block; flex: 1 1 auto; min-width: 0; max-width: 100%; text-align: center;
+	overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .zbt-prefs .zbt-field-del {
 	position: absolute; top: -6px; inset-inline-end: -6px; z-index: 3; box-sizing: border-box;
 	width: 18px; height: 18px; padding: 0; margin: 0; border: 1px solid #fff; border-radius: 50%;
 	background: #ff3b30; color: #fff; display: none; align-items: center; justify-content: center;
-	font: inherit; font-size: 13px; font-weight: 500; line-height: 1; cursor: pointer; appearance: none;
+	font: inherit; font-size: 0; line-height: 0; cursor: pointer; appearance: none;
 	box-shadow: 0 1px 2px rgba(0,0,0,.25); max-height: none;
 }
+.zbt-prefs .zbt-field-del::before,
+.zbt-prefs .zbt-field-del::after {
+	content: ""; position: absolute; left: 50%; top: 50%; width: 8px; height: 1.5px;
+	border-radius: 1px; background: #fff;
+}
+.zbt-prefs .zbt-field-del::before { transform: translate(-50%, -50%) rotate(45deg); }
+.zbt-prefs .zbt-field-del::after { transform: translate(-50%, -50%) rotate(-45deg); }
+/* 自定义字段完整名称的圆角气泡（悬停超过 1 秒显示） */
+.zbt-prefs .zbt-field-tip {
+	position: fixed; z-index: 10001; box-sizing: border-box; max-width: 280px;
+	padding: 6px 10px; border: 1px solid var(--zbt-line); border-radius: var(--zbt-r-card);
+	background: var(--zbt-ctl); color: var(--zbt-ink); box-shadow: 0 4px 14px rgba(0,0,0,.18);
+	font-size: inherit; line-height: 1.45; white-space: normal; overflow-wrap: anywhere; pointer-events: none;
+}
+.zbt-prefs .zbt-field-tip[hidden] { display: none !important; }
 .zbt-prefs .zbt-field-custom:hover .zbt-field-del,
 .zbt-prefs .zbt-field-custom:focus-within .zbt-field-del { display: inline-flex; }
 .zbt-prefs .zbt-field-del:hover { background: #d92d20; }
