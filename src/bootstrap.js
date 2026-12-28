@@ -11,7 +11,7 @@ try { Zotero.debug('[Translation-Notebook] EVALUATED'); } catch (e) {}
  * ============================================================ */
 
 const PLUGIN_ID = 'zotero-better-translate@zrb.local';
-let ZBT_VERSION = '1.5.14';
+let ZBT_VERSION = '1.6.0';
 const LOG_PREF = 'extensions.zotero.bettertranslate.log';
 const LOG_MAX = 60;
 
@@ -80,6 +80,8 @@ function buildDiagnostics() {
 let ROOT_URI = '';
 const PREF_SETTINGS = 'extensions.zotero.bettertranslate.settings';
 const PREF_FILE_NAME = 'zotero-better-translate.json';
+const CONFIG_SCHEMA_VERSION = 2;
+const CONFIG_BACKUP_FILE_NAME = 'zotero-better-translate.backup.json';
 const FAV_HEADER = '文献,原文,时间,译文,评级';
 const FAV_PANE_ID = 'zbt-favorites';
 const FAV_HEADER_L10N = 'zbt-item-pane-header';
@@ -1669,28 +1671,89 @@ function readConfigFile() {
 	if (!p) return null;
 	try { return Zotero.File.getContentsFromURL(Zotero.File.pathToFileURI(p)); } catch (e) { return null; }
 }
+function configBackupPath() {
+	try { return PathUtils.join(PathUtils.profileDir, CONFIG_BACKUP_FILE_NAME); } catch (e) { return null; }
+}
+function readConfigBackup() {
+	const p = configBackupPath();
+	if (!p) return null;
+	try { return Zotero.File.getContentsFromURL(Zotero.File.pathToFileURI(p)); } catch (e) { return null; }
+}
 async function writeConfigFile(obj) {
 	const p = configFilePath();
 	if (!p) return;
+	// 保留上一份可解析配置作为恢复点；损坏的旧文件不覆盖备份。
+	try {
+		const old = await IOUtils.readUTF8(p);
+		if (old && old.trim()) {
+			JSON.parse(old);
+			const bp = configBackupPath();
+			if (bp) await IOUtils.writeUTF8(bp, old);
+		}
+	} catch (e) {}
 	try { await IOUtils.writeJSON(p, obj); } catch (e) {}
 }
 function setupConfigBridge(Z) {
 	if (!Z || Z.__zbtCfgBridge) return;
 	Z.__zbtCfgBridge = {
 		file: () => { try { return favFilePath(); } catch (e) { return null; } },
-		readRaw: () => readConfigFile(),
-		writeRaw: async (json) => { try { await writeConfigFile(JSON.parse(json)); return true; } catch (e) { return false; } }
+		readRaw: () => {
+			for (const raw of [readConfigFile(), readConfigBackup()]) {
+				if (!raw) continue;
+				try { if (JSON.parse(raw).ai) return raw; } catch (e) {}
+			}
+			return readConfigFile() || '';
+		},
+		writeRaw: async (json) => {
+			try {
+				await writeConfigFile(JSON.parse(json));
+				try { Services.prefs.setCharPref(PREF_SETTINGS, JSON.stringify({ _rev: Date.now() })); } catch (e) {}
+				return true;
+			} catch (e) { return false; }
+		},
+		testAi: async (obj) => {
+			try { return Object.assign({ ok: true }, await testAiConnection(obj)); }
+			catch (e) { return { ok: false, error: String((e && e.message) || e) }; }
+		}
 	};
+}
+
+/* 仅用于设置页「测试连接」：发一次最小非流式请求，返回耗时与最短回复。 */
+async function testAiConnection(cfg) {
+	const t0 = Date.now();
+	const ep = resolveAiEndpoint(cfg && cfg.ai && cfg.ai.base);
+	const model = String((cfg && cfg.ai && cfg.ai.model) || '').trim();
+	if (!model) throw new Error('未填写 AI 模型名');
+	const key = String((cfg && cfg.ai && cfg.ai.key) || '').replace(/[^\x20-\x7E]/g, '').trim();
+	const headers = { 'Content-Type': 'application/json' };
+	if (key) headers['Authorization'] = 'Bearer ' + key;
+	const body = buildAiBody(ep.mode, model, 'ping', 'auto', 'You are a connection test. Reply with OK only.');
+	const res = await httpRequest('POST', ep.url, { headers, body: JSON.stringify(body), timeout: 20000 });
+	if (res.status >= 400) throw aiHttpError(res, ep.url);
+	let obj = null;
+	try { obj = JSON.parse(res.text); } catch (e) {}
+	if (!obj) throw new Error('服务返回成功，但响应不是 JSON');
+	const text = String(extractAiText(ep.mode, obj) || '').trim();
+	if (!text) throw new Error('服务返回成功，但未解析到文本');
+	return { ms: Date.now() - t0, text: text.slice(0, 80) };
 }
 
 function loadSettings() {
 	let saved = {};
-	try {
-		const raw = Services.prefs.getCharPref(PREF_SETTINGS, '');
-		if (raw) saved = JSON.parse(raw) || {};
-	} catch (e) {}
-	if (!saved.ai) { try { const r = readConfigFile(); if (r) saved = JSON.parse(r) || {}; } catch (e) {} }
-	if (!saved.ai) saved = {};
+	let loadedFrom = 'file';
+	let prefRaw = '';
+	try { prefRaw = Services.prefs.getCharPref(PREF_SETTINGS, '') || ''; } catch (e) {}
+	try { const r = readConfigFile(); if (r) { const p = JSON.parse(r) || {}; if (p.ai) saved = p; } } catch (e) {}
+	if (!saved.ai) {
+		loadedFrom = 'backup';
+		try { const r = readConfigBackup(); if (r) { const p = JSON.parse(r) || {}; if (p.ai) saved = p; } } catch (e) {}
+	}
+	// 兼容旧版：只有文件与备份都不存在时，才从旧偏好键中读取完整的旧配置。
+	if (!saved.ai && prefRaw) {
+		loadedFrom = 'pref';
+		try { const p = JSON.parse(prefRaw) || {}; if (p.ai) saved = p; } catch (e) {}
+	}
+	if (!saved.ai) { saved = {}; loadedFrom = 'default'; }
 	const cfg = {
 		ai: Object.assign({}, DEFAULT_SETTINGS.ai, saved.ai || {}),
 		dict: Object.assign({}, DEFAULT_SETTINGS.dict, saved.dict || {}),
@@ -1698,6 +1761,7 @@ function loadSettings() {
 		read: Object.assign({}, DEFAULT_SETTINGS.read, saved.read || {}),
 		fav: Object.assign({}, DEFAULT_SETTINGS.fav, saved.fav || {})
 	};
+	cfg.schemaVersion = CONFIG_SCHEMA_VERSION;
 	cfg.ui.sidePages = normalizedSidePages(cfg.ui.sidePages);
 	cfg.ui.popupPages = normalizedPopupPages(cfg.ui.popupPages);
 	if (!cfg.ai.keys || typeof cfg.ai.keys !== 'object') cfg.ai.keys = {};
@@ -1720,15 +1784,27 @@ function loadSettings() {
 	if (typeof LEGACY_PROMPT !== 'undefined' && cfg.ai.prompt === LEGACY_PROMPT) cfg.ai.prompt = DEFAULT_PROMPT;
 	if (typeof OLD_DEFAULT_WORD_PROMPT !== 'undefined' && cfg.ai.wordPrompt === OLD_DEFAULT_WORD_PROMPT) cfg.ai.wordPrompt = DEFAULT_WORD_PROMPT;
 	if (typeof LEGACY_WORD_PROMPT !== 'undefined' && cfg.ai.wordPrompt === LEGACY_WORD_PROMPT) cfg.ai.wordPrompt = DEFAULT_WORD_PROMPT;
-	if (cfg.ai.prompt !== promptBefore || cfg.ai.wordPrompt !== wordPromptBefore || presetMigrated) {
+	const prefIsMarker = prefRaw.indexOf('"_rev"') >= 0 && !/"ai"\s*:/.test(prefRaw);
+	const prefNeedsCleanup = !!prefRaw && !prefIsMarker;
+	const needsPersist = loadedFrom !== 'default' && (
+		loadedFrom !== 'file' || saved.schemaVersion !== CONFIG_SCHEMA_VERSION ||
+		cfg.ai.prompt !== promptBefore || cfg.ai.wordPrompt !== wordPromptBefore || presetMigrated || prefNeedsCleanup
+	);
+	if (needsPersist) {
 		try { saveSettings(cfg); } catch (e) {}
 	}
 	return cfg;
 }
 function saveSettings(cfg) {
-	try { Services.prefs.setCharPref(PREF_SETTINGS, JSON.stringify(cfg)); } catch (e) {}
-	writeConfigFile(cfg);
+	// 配置文件是唯一主存储；偏好键只保留极小的修订号用来通知设置变更。
+	// 这样不会触碰 Zotero 偏好键的字符串长度上限，也不会在 prefs.js 留下第二份明文配置。
+	try {
+		return writeConfigFile(cfg).then(() => {
+			try { Services.prefs.setCharPref(PREF_SETTINGS, JSON.stringify({ _rev: Date.now() })); } catch (e) {}
+		}).catch(() => {});
+	} catch (e) { return Promise.resolve(); }
 }
+
 function currentSidePages() {
 	try { return normalizedSidePages((loadSettings().ui || {}).sidePages); } catch (e) { return SIDE_PAGE_ORDER.slice(); }
 }

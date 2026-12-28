@@ -6,6 +6,7 @@
 	'use strict';
 
 	const PREF_KEY = 'extensions.zotero.bettertranslate.settings';
+	const CONFIG_SCHEMA_VERSION = 2;
 	const AUTO_LANG = 'auto';
 
 	/* 与 bootstrap.js 保持一致的服务商/词典/语言清单
@@ -170,20 +171,17 @@
 	}
 
 	function loadSettings() {
-		const b = getBackend();
 		let saved = {};
-		if (b) {
-			try { const raw = b.get(PREF_KEY); if (raw) saved = JSON.parse(raw) || {}; } catch (e) {}
+		// 主存储：配置文件（桥）。偏好键只作旧版迁移来源和变更通知。
+		const br = bridge();
+		if (br && typeof br.readRaw === 'function') {
+			try { const raw = br.readRaw(); if (raw) { const p = JSON.parse(raw) || {}; if (p.ai) saved = p; } } catch (e) {}
 		}
-		// 偏好为空时，读面板侧本地文件桥
 		if (!saved.ai) {
-			try {
-				const br = bridge();
-				if (br && br.readRaw) {
-					const raw = br.readRaw();
-					if (raw) saved = JSON.parse(raw) || {};
-				}
-			} catch (e) {}
+			const b = getBackend();
+			if (b) {
+				try { const raw = b.get(PREF_KEY); if (raw) { const p = JSON.parse(raw) || {}; if (p.ai) saved = p; } } catch (e) {}
+			}
 		}
 		if (!saved.ai) saved = {};
 		const cfg = {
@@ -205,6 +203,7 @@
 			cfg.ui.collapsedPanels = ALL_PANEL_KEYS.slice();
 		}
 		cfg.ui.panelDefaultVersion = PANEL_DEFAULT_VERSION;
+		cfg.schemaVersion = CONFIG_SCHEMA_VERSION;
 		if (!cfg.ai.keys || typeof cfg.ai.keys !== 'object') cfg.ai.keys = {};
 		if (saved.ai && saved.ai.key && !cfg.ai.keys[cfg.ai.provider]) cfg.ai.keys[cfg.ai.provider] = saved.ai.key;
 		cfg.ai.key = cfg.ai.keys[cfg.ai.provider] || '';
@@ -223,6 +222,10 @@
 	}
 
 	function saveSettings(cfg) {
+		const br = bridge();
+		if (br && typeof br.writeRaw === 'function') {
+			try { return br.writeRaw(JSON.stringify(cfg)); } catch (e) {}
+		}
 		const b = getBackend();
 		if (!b) return false;
 		try { b.set(PREF_KEY, JSON.stringify(cfg)); return true; } catch (e) { return false; }
@@ -452,9 +455,22 @@
 		if (okBtn) okBtn.addEventListener('click', closeHelp);
 		layer.addEventListener('click', (e) => { if (e.target === layer) closeHelp(); });
 		document.addEventListener('keydown', (e) => {
-			if (e.key === 'Escape' && !layer.hidden) {
+			if (layer.hidden) return;
+			if (e.key === 'Escape') {
 				e.preventDefault();
 				closeHelp();
+				return;
+			}
+			if (e.key === 'Tab' && dialog) {
+				const items = Array.from(dialog.querySelectorAll('button:not([disabled])')).filter((el) => !el.hidden && el.getClientRects().length);
+				if (!items.length) return;
+				const first = items[0], last = items[items.length - 1];
+				const active = document.activeElement;
+				if (e.shiftKey && (active === first || !dialog.contains(active))) {
+					e.preventDefault(); last.focus();
+				} else if (!e.shiftKey && (active === last || !dialog.contains(active))) {
+					e.preventDefault(); first.focus();
+				}
 			}
 		});
 		window.addEventListener('resize', () => { if (!layer.hidden) positionHelp(); });
@@ -545,6 +561,44 @@
 			setStatus('✓ 已打开 ' + (p.label || '') + ' 官方文档', false);
 		} catch (e) {
 			setStatus('打开文档失败，请手动访问：' + url, true);
+		}
+	}
+
+	async function testAiConnectionUI() {
+		const btn = byId('zbt-ai-test');
+		const st = byId('zbt-ai-test-state');
+		if (!btn || !st) return;
+		try { collectFromUI(); } catch (e) {}
+		const br = bridge();
+		if (!br || typeof br.testAi !== 'function') {
+			st.className = 'zbt-teststate is-error';
+			st.textContent = '⚠ 当前环境不支持测试连接';
+			return;
+		}
+		const originalLabel = btn.textContent;
+		btn.disabled = true;
+		btn.textContent = '测试中…';
+		st.className = 'zbt-teststate';
+		st.textContent = '正在连接…';
+		st.title = '';
+		try {
+			const res = await br.testAi(JSON.parse(JSON.stringify(cfg)));
+			if (res && res.ok) {
+				st.className = 'zbt-teststate is-ok';
+				st.textContent = '✓ 连接成功' + (res.ms ? ' · ' + (res.ms / 1000).toFixed(1) + ' 秒' : '');
+				st.title = res.text ? '回复：' + res.text : '';
+			} else {
+				const msg = String((res && res.error) || '连接失败').replace(/\s+/g, ' ').trim();
+				st.className = 'zbt-teststate is-error';
+				st.textContent = '✕ ' + (msg.length > 280 ? msg.slice(0, 280) + '…' : msg);
+				st.title = msg;
+			}
+		} catch (e) {
+			st.className = 'zbt-teststate is-error';
+			st.textContent = '✕ ' + String((e && e.message) || e);
+		} finally {
+			btn.disabled = false;
+			btn.textContent = originalLabel;
 		}
 	}
 
@@ -666,26 +720,30 @@
 			const json = JSON.stringify(cfg);
 			const via = [];
 			let ok = false;
-			const b = getBackend();
-			if (b) {
-				try { b.set(PREF_KEY, json); ok = true; via.push(getBackendName()); } catch (e) {}
-			}
 			const br = bridge();
-			let filePath = '';
-			if (br) {
-				try {
-					const w = await br.writeRaw(json);
-					if (w) { ok = true; via.push('本地文件'); }
-					filePath = (br.file && br.file()) || '';
-				} catch (e) {}
+			let filePath = br && br.file ? (br.file() || '') : '';
+			// 主写本地配置文件；bridge 写入成功后会更新偏好键中的极小修订号以通知主进程。
+			if (br && typeof br.writeRaw === 'function') {
+				try { if (await br.writeRaw(json)) { ok = true; via.push('本地文件'); } } catch (e) {}
+			}
+			if (!ok) {
+				const b = getBackend();
+				if (b) {
+					try { b.set(PREF_KEY, json); ok = true; via.push(getBackendName()); } catch (e) {}
+				}
 			}
 			if (ok) {
-				// 读回自检：确认实际存储的服务商与界面一致
+				// 读回自检：优先确认主配置文件中的服务商与界面一致
 				let readback = '';
 				try {
-					const raw0 = b ? b.get(PREF_KEY) : '';
-					const raw1 = (br && br.readRaw) ? br.readRaw() : '';
-					const o = JSON.parse(raw0 || raw1 || 'null');
+					let raw1 = (br && br.readRaw) ? br.readRaw() : '';
+					let o = null;
+					try { o = raw1 ? JSON.parse(raw1) : null; } catch (e) {}
+					if (!o) {
+						const b2 = getBackend();
+						const raw0 = b2 ? b2.get(PREF_KEY) : '';
+						try { o = raw0 ? JSON.parse(raw0) : null; } catch (e) {}
+					}
 					readback = (o && o.ai && o.ai.provider) || '';
 				} catch (e) {}
 				setStatus('✓ 已保存', false);
@@ -922,12 +980,14 @@ function currentFavFilePath() {
 			}
 			const docBtn = byId('zbt-ai-doc');
 			if (docBtn) docBtn.addEventListener('click', openAiDoc);
+			const testBtn = byId('zbt-ai-test');
+			if (testBtn) testBtn.addEventListener('click', testAiConnectionUI);
 
 			// 兜底：文档级捕获任意 zbt-* 控件的输入/选择变化，确保不会漏存
 			const catchEvt = (e) => {
 				const t = e && e.target;
 				if (!t || !t.id) return;
-				if (t.id.indexOf('zbt-') !== 0 || t.id === 'zbt-status' || t.id === 'zbt-ai-endpoint') return;
+				if (t.id.indexOf('zbt-') !== 0 || t.id === 'zbt-status' || t.id === 'zbt-ai-endpoint' || t.id === 'zbt-ai-test') return;
 				persist();
 			};
 			document.addEventListener('input', catchEvt, true);

@@ -191,6 +191,10 @@
 }
 .zbt-prefs .zbt-btn:hover { background: color-mix(in srgb, var(--zbt-ink) 5%, var(--zbt-ctl)); }
 .zbt-prefs .zbt-btn:active { background: color-mix(in srgb, var(--zbt-ink) 9%, var(--zbt-ctl)); }
+.zbt-prefs .zbt-testrow { display:flex; flex-wrap:wrap; align-items:center; gap:8px 10px; margin-top:10px; }
+.zbt-prefs .zbt-teststate { color:var(--zbt-sub); font-size:inherit; line-height:1.45; overflow-wrap:anywhere; }
+.zbt-prefs .zbt-teststate.is-ok { color:#1c7c3d; }
+.zbt-prefs .zbt-teststate.is-error { color:#c0392b; }
 
 /* ---------- 页脚 ---------- */
 .zbt-prefs .zbt-about {
@@ -396,6 +400,8 @@
 	.zbt-prefs .zbt-help-close { background:rgba(255,255,255,.06); }
 	.zbt-prefs .zbt-help-close:hover { background:rgba(255,255,255,.14); color:#fff; }
 	.zbt-prefs .zbt-help-body { scrollbar-color:rgba(255,255,255,.18) transparent; }
+	.zbt-prefs .zbt-teststate.is-ok { color:#7bd88f; }
+	.zbt-prefs .zbt-teststate.is-error { color:#ff9b8f; }
 }
 
 /* Corner Smoothing 60%（progressive）：支持 corner-shape 的引擎启用；

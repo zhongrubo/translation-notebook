@@ -1,0 +1,75 @@
+#!/usr/bin/env node
+'use strict';
+
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+const SRC = path.join(__dirname, '..', 'src');
+const prefX = fs.readFileSync(path.join(SRC, 'preferences.xhtml'), 'utf8');
+const prefJ = fs.readFileSync(path.join(SRC, 'preferences.js'), 'utf8');
+const boot = fs.readFileSync(path.join(SRC, 'bootstrap.js'), 'utf8');
+
+let pass = 0, fail = 0;
+function ok(name, cond, detail) {
+	if (cond) { pass++; return; }
+	fail++;
+	console.log('✗ ' + name + (detail ? '\n    ' + detail : ''));
+}
+
+/** Extract a balanced braced value after `prefix` (strings may contain braces). */
+function afterBalanced(src, prefix, open = '{', close = '}') {
+	const start = src.indexOf(prefix);
+	if (start < 0) throw new Error('missing ' + prefix);
+	let i = src.indexOf(open, start + prefix.length - 1);
+	let depth = 0, quote = null, esc = false;
+	for (; i < src.length; i++) {
+		const c = src[i];
+		if (quote) {
+			if (esc) esc = false;
+			else if (c === '\\') esc = true;
+			else if (c === quote) quote = null;
+		} else if (c === '"' || c === "'" || c === '`') quote = c;
+		else if (c === open) depth++;
+		else if (c === close && --depth === 0) return src.slice(src.indexOf(open, start + prefix.length - 1), i + 1);
+	}
+	throw new Error('unbalanced ' + prefix);
+}
+
+const titles = JSON.parse(afterBalanced(prefJ, 'const HELP_TITLES = '));
+const md = JSON.parse(afterBalanced(prefJ, 'const HELP_MARKDOWN = '));
+const keys = [...prefX.matchAll(/class="zbt-help-btn" data-help="([^"]+)"/g)].map((m) => m[1]);
+
+ok('帮助按钮数量为 22', keys.length === 22, String(keys.length));
+ok('帮助按钮 key 不重复', new Set(keys).size === keys.length);
+ok('所有帮助按钮均有标题与正文', keys.every((k) => titles[k] && md[k]));
+ok('帮助文案全部非空且不是旧版聚合页面', keys.every((k) => md[k].trim().length > 0));
+const headings = prefX.match(/<html:h2[\s\S]*?<\/html:h2>/g) || [];
+ok('按钮不再放在卡片标题内', headings.length === 6 && headings.every((h) => !h.includes('zbt-help-btn')));
+ok('每个帮助按钮都在带 zbt-has-help 的选项行/分组中', (prefX.match(/zbt-has-help/g) || []).length === 22);
+
+const start = prefJ.indexOf('function zbtHelpEsc');
+const end = prefJ.indexOf('function collapsedPanelKeys');
+const ctx = vm.createContext({});
+vm.runInContext(prefJ.slice(start, end) + '\nthis.md = zbtHelpMarkdown;', ctx);
+const html = ctx.md('### 标题\n\n- **重点** 与 `code`\n- 第二项');
+ok('Markdown 渲染小节标题', html.includes('<div class="md-h3">标题</div>'));
+ok('Markdown 渲染无序列表', html.includes('<ul><li><strong>重点</strong> 与 <code>code</code></li>'));
+ok('Markdown 渲染多条列表项', (html.match(/<li>/g) || []).length === 2, html);
+ok('Markdown 转义 HTML', !ctx.md('<img src=x onerror=alert(1)>').includes('<img'));
+ok('Markdown 粗体内嵌 HTML 仍会被转义', !ctx.md('**<img src=x>**').includes('<img'));
+ok('22 条帮助 Markdown 均可渲染出 HTML', keys.every((k) => ctx.md(md[k].replace(/\{\{ENDPOINT\}\}/g, 'https://example.com')).includes('<')));
+ok('翻译模型帮助保留动态端点占位符', md['ai-base'].includes('{{ENDPOINT}}'));
+ok('帮助弹窗使用翻译弹窗字号变量', /zbt-help-dialog[\s\S]{0,800}var\(--tpz-fs/.test(fs.readFileSync(path.join(SRC, 'preferences.css'), 'utf8')));
+ok('帮助按钮包含箭头弹层定位逻辑', /positionHelp\(\)/.test(prefJ) && /data-placement/.test(prefJ));
+ok('帮助弹层处理 Tab 焦点', /e\.key === 'Tab'/.test(prefJ) && /last\.focus\(\)/.test(prefJ));
+
+ok('配置 schema 版本存在', /CONFIG_SCHEMA_VERSION = 2/.test(boot) && /CONFIG_SCHEMA_VERSION = 2/.test(prefJ));
+ok('读取设置会写入 schemaVersion', /cfg\.schemaVersion = CONFIG_SCHEMA_VERSION/.test(boot) && /cfg\.schemaVersion = CONFIG_SCHEMA_VERSION/.test(prefJ));
+ok('配置读取有文件/备份/旧偏好降级', /readConfigFile\(\)/.test(boot) && /readConfigBackup\(\)/.test(boot) && /loadedFrom = 'backup'/.test(boot) && /loadedFrom = 'pref'/.test(boot) && /prefNeedsCleanup/.test(boot));
+ok('JSON 文件为主存储，偏好键只保存小修订号', /writeConfigFile\(cfg\)\.then/.test(boot) && /setCharPref\(PREF_SETTINGS, JSON\.stringify\(\{ _rev/.test(boot) && !/setCharPref\(PREF_SETTINGS, JSON\.stringify\(cfg\)\)/.test(boot));
+ok('写配置前保留上一份可解析备份', /CONFIG_BACKUP_FILE_NAME/.test(boot) && /IOUtils\.writeUTF8\(bp, old\)/.test(boot));
+ok('设置页提供测试连接入口', /id="zbt-ai-test"/.test(prefX) && /testAiConnectionUI/.test(prefJ));
+ok('测试连接通过桥接层请求并设定超时', /testAi:/.test(boot) && /async function testAiConnection/.test(boot) && /timeout: 20000/.test(boot));
+
+console.log(`\n设置与帮助行为测试：${pass} 通过，${fail} 失败`);
+process.exit(fail ? 1 : 0);
