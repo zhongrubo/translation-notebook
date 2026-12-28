@@ -102,6 +102,20 @@
 	const DEFAULT_PROMPT = '你是一位专业、严谨的翻译引擎，擅长学术论文、技术文档、商业与日常文本的{source}与{target}互译。\n\n翻译要求：\n1. 忠实传译：不增译、不漏译、不擅自改写；术语采用该领域规范译法（人名、机构名首次出现可保留原文并附译名）。\n2. 文体相称：原文正式则用书面语，口语则保持自然口语；技术文档保持术语一致与句式清晰。\n3. 语言自然：{target}表达通顺地道，避免逐字硬译与“翻译腔”。\n4. 格式保留：保留原有分段、编号与换行；列表项各自成行。\n5. 只输出译文本身：不加前缀、注释或解释，不重复原文，不展示思考过程。\n\n待翻译内容：\n{text}';
 	const DEFAULT_WORD_PROMPT = '你是资深的英语词汇教学专家，正在讲解英文单词 “{word}”。请全程使用{target}输出，按下面的结构分层讲解，让学习者既懂意思、也会使用：\n\n【释义】按常用度列出词性与核心含义（多条请用 1. 2. 3. 编号），每条简明准确。\n【理解】用一两句话讲清这个词的核心概念或语感（如多义词义项间的联系、与中文直觉的差异），帮助真正理解而非死记硬背。\n【用法】给出最常见的 2–4 条搭配或句型，每行一条：搭配 —— 简短地道的英文例句（例句后附{target}译文）。\n【辨析】若存在易混淆词、常见拼写或发音易错点，用一句话提示；没有则省略本段。\n\n要求：例句短小真实、贴近日常或学术语境；内容精炼、层次清晰，除以上小节外不要输出任何其它内容。';
 
+	/* 页面显示：侧边栏 / 翻译弹窗可配置的页签。与 bootstrap.js 保持一致。 */
+	const SIDE_PAGE_KEYS = ['trans', 'fav', 'read'];
+	const POPUP_PAGE_KEYS = ['fav', 'read'];
+	const ALL_PANEL_KEYS = ['model', 'dict', 'read', 'prompt', 'fav', 'pages'];
+	const HELP_TITLES = {"ai-provider": "服务商", "ai-base": "接口地址", "ai-key": "API Key", "ai-model": "模型", "ai-source": "原文语言", "ai-target": "目标语言", "ui-display": "翻译显示", "ui-wordlink": "悬停对照", "ai-thinking": "深度思考", "dict-provider": "词典服务", "dict-url": "请求 URL", "dict-path": "释义 JSON 路径", "dict-lang": "释义语言", "dict-key": "该词典 API Key", "dict-headers": "额外请求头", "read-fields": "分析字段", "read-extras": "自定义字段", "ai-prompt": "句子翻译", "ai-wordprompt": "单词释义", "favdir": "翻译单词本位置", "side-pages": "右侧侧边栏显示", "popup-pages": "翻译弹窗显示"};
+	const HELP_MARKDOWN = {"ai-provider": "选择要用来翻译的 AI 服务商。\n\n- 切换服务商时，接口地址和模型会自动换成它的预设。\n- API Key 按服务商分别保存。\n- 点「API 文档 ↗」可查看该服务商的配置说明。\n", "ai-base": "填服务商提供的接口地址。填 Base URL 会自动补全 `/chat/completions`，也可直接填完整端点。\n\n当前实际请求端点：{{ENDPOINT}}\n", "ai-key": "填该服务商的 API Key，密钥按服务商分别保存。\n\n本机 Ollama 可留空。\n", "ai-model": "填服务商提供的模型 ID，例如 `deepseek-flash`。请使用该服务商支持的模型。\n", "ai-source": "选择要翻译的原文语言。不确定时保持「自动检测」即可。\n", "ai-target": "选择翻译成哪种语言。划词和句子翻译都使用这个目标语言。\n", "ui-display": "- **普通模式**：只显示译文。\n- **对照模式**：按句显示原文和译文。原文只读可选中，译文可修改；复制只复制译文。\n\n切换在下一次划词时生效。\n", "ui-wordlink": "仅对照模式可用。鼠标停在原文单词上时，高亮译文中的对应部分；停留约 0.4 秒会额外调用一次 AI 对齐（有缓存）。\n", "ai-thinking": "- **快速**：关闭深度思考，通常快 2–3 倍。\n- **服务商默认**：沿用模型的设置。\n- **严谨**：开启深度思考，术语更稳，但更慢。\n", "dict-provider": "选择查词用的词典。内置词典可直接使用；需要 API Key 的，在下方填写。\n\n查词失败会自动改用 AI；选「关闭」后，所有单词都改用 AI 翻译。\n", "dict-url": "仅自定义或需自行接入的词典使用。请填词典接口地址（可自建网关）。\n\n- `{word}`：要查的单词\n- `{key}`：下方填写的 API Key\n", "dict-path": "只用于「自定义词典」。留空会解析完整返回；填 JSON 路径可只取指定部分（数组会自动展开）。\n", "dict-lang": "只用于「自定义词典」：选择显示中文释义还是英文释义。\n", "dict-key": "填当前词典需要的 API Key。每个词典单独保存；不需要密钥的词典可留空。\n", "dict-headers": "只用于「自定义词典」。每行填一个请求头：\n\n- 格式：`名字: 值`\n- 例如：`Authorization: Bearer xxx`\n", "read-fields": "勾选要在「阅读」页显示的字段。\n\n- **实验设计、自变量、因变量、无关变量**可在阅读页逐条增删。\n- 其他字段按需勾选。\n", "read-extras": "每行填一个自定义字段，会显示在「阅读」页。例如：样本量、实验材料。\n", "ai-prompt": "用于翻译句子或段落。留空时使用内置默认提示词。\n\n占位符：`{text}` 原文、`{word}` 单词、`{target}` 目标语言、`{source}` 原文语言。\n\n点「恢复默认提示词」可一键重置。\n", "ai-wordprompt": "用于词典关闭、不可用，或单词改交给 AI 时。留空时使用内置默认提示词。\n\n支持与句子翻译相同的占位符。\n", "favdir": "收藏以 CSV 保存在这里，并同步到 Zotero 笔记；文件丢失可从笔记恢复。\n\n可直接填路径，或用「选择存储位置」；点「恢复默认位置」会恢复默认路径。\n", "side-pages": "勾选右侧「翻译单词本」中要显示的页签；至少保留一个，修改后立即生效。\n\n- **翻译**：译文、音标和操作按钮\n- **收藏**：收藏原文列表、搜索和排序\n- **阅读**：实验设计、自变量、因变量\n", "popup-pages": "设置划词翻译弹窗中显示哪些页签，修改后立即生效。\n\n- 「翻译」始终显示。\n- 勾选「收藏」或「阅读」后会多出对应页签；取消即隐藏。\n"};
+	const PANEL_DEFAULT_VERSION = 2;
+	function normalizePages(value, allowed, requireOne) {
+		const src = Array.isArray(value) ? value : allowed;
+		const out = allowed.filter(k => src.indexOf(k) >= 0);
+		if (requireOne && !out.length) return allowed.slice();
+		return out;
+	}
+
 	/* ---------- 偏好读写（尽力兼容面板脚本上下文） ---------- */
 	let backend = null;
 	let backendName = null;
@@ -179,9 +193,18 @@
 				thinking: 'off'
 			}, saved.ai || {}),
 			dict: Object.assign({}, { provider: 'youdao', url: DICT_PRESETS.youdao.url, path: '', lang: 'zh', headers: '', keys: {} }, saved.dict || {}),
-			ui: Object.assign({ mode: 'auto', display: 'translation', wordLink: true }, saved.ui || {}),
+			ui: Object.assign({ mode: 'auto', display: 'translation', wordLink: true, sidePages: SIDE_PAGE_KEYS.slice(), popupPages: POPUP_PAGE_KEYS.slice(), collapsedPanels: ALL_PANEL_KEYS.slice(), panelDefaultVersion: PANEL_DEFAULT_VERSION }, saved.ui || {}),
 			fav: Object.assign({ dir: '' }, (saved.fav || {}))
 		};
+		cfg.ui.sidePages = normalizePages(cfg.ui.sidePages, SIDE_PAGE_KEYS, true);
+		cfg.ui.popupPages = normalizePages(cfg.ui.popupPages, POPUP_PAGE_KEYS, false);
+		// 1.5.3 起：所有卡片默认折叠。旧版保存的展开偏好（没有面板默认版本号）首次升级时按新默认处理。
+		if (saved.ui && saved.ui.panelDefaultVersion === PANEL_DEFAULT_VERSION && Array.isArray(saved.ui.collapsedPanels)) {
+			cfg.ui.collapsedPanels = saved.ui.collapsedPanels.filter((k) => ALL_PANEL_KEYS.indexOf(k) >= 0);
+		} else {
+			cfg.ui.collapsedPanels = ALL_PANEL_KEYS.slice();
+		}
+		cfg.ui.panelDefaultVersion = PANEL_DEFAULT_VERSION;
 		if (!cfg.ai.keys || typeof cfg.ai.keys !== 'object') cfg.ai.keys = {};
 		if (saved.ai && saved.ai.key && !cfg.ai.keys[cfg.ai.provider]) cfg.ai.keys[cfg.ai.provider] = saved.ai.key;
 		cfg.ai.key = cfg.ai.keys[cfg.ai.provider] || '';
@@ -249,6 +272,195 @@
 	function displayValue() { return cardValue('zbt-ui-display', 'translation') === 'bilingual' ? 'bilingual' : 'translation'; }
 	function setDisplayValue(v) { setCardValue('zbt-ui-display', v === 'bilingual' ? 'bilingual' : 'translation'); }
 
+	function syncPageCard(input) {
+		const card = input && input.closest ? input.closest('.zbt-card') : null;
+		if (card) card.classList.toggle('is-on', !!input.checked);
+	}
+	function pageValues(boxId) {
+		const box = byId(boxId);
+		if (!box) return null;
+		const vals = [];
+		box.querySelectorAll('input[type=checkbox]').forEach((el) => { if (el.checked) vals.push(el.value); });
+		return vals;
+	}
+	function setPageValues(boxId, values) {
+		const box = byId(boxId);
+		if (!box) return;
+		const chosen = new Set(Array.isArray(values) ? values : []);
+		box.querySelectorAll('input[type=checkbox]').forEach((el) => {
+			el.checked = chosen.has(el.value);
+			syncPageCard(el);
+		});
+	}
+
+
+	/* 使用说明弹窗的轻量 Markdown 渲染（先转义 HTML，再解析安全子集） */
+	function zbtHelpEsc(v) {
+		return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+	}
+	function zbtHelpInline(escaped) {
+		return String(escaped)
+			.replace(/`([^`\n]+)`/g, '<code>$1</code>')
+			.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>')
+			.replace(/~~([^~\n]+)~~/g, '<del>$1</del>')
+			.replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, '$1<em>$2</em>')
+			.replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noreferrer noopener">$1</a>');
+	}
+	function zbtHelpMarkdown(src) {
+		const text = String(src == null ? '' : src).replace(/\r\n?/g, '\n');
+		if (!text.trim()) return '';
+		const lines = text.split('\n');
+		const out = [];
+		const para = [];
+		const quote = [];
+		let list = '';
+		const flushPara = () => { if (para.length) { out.push('<p>' + para.join('<br>') + '</p>'); para.length = 0; } };
+		const flushList = () => { if (list) { out.push('</' + list + '>'); list = ''; } };
+		const flushQuote = () => { if (quote.length) { out.push('<blockquote>' + quote.join('<br>') + '</blockquote>'); quote.length = 0; } };
+		const flushAll = () => { flushPara(); flushList(); flushQuote(); };
+		const openList = (kind) => { if (list !== kind) { flushPara(); flushList(); out.push('<' + kind + '>'); list = kind; } };
+		for (let i = 0; i < lines.length; i++) {
+			const line = lines[i].replace(/\s+$/, '');
+			const t = line.trim();
+			if (!t) { flushAll(); continue; }
+			if (/^```/.test(t)) {
+				flushAll();
+				const buf = [];
+				for (i++; i < lines.length && !/^\s*```/.test(lines[i]); i++) buf.push(lines[i]);
+				out.push('<pre><code>' + zbtHelpEsc(buf.join('\n')) + '</code></pre>');
+				continue;
+			}
+			if (/^(-{3,}|\*{3,}|_{3,})$/.test(t)) { flushAll(); out.push('<hr>'); continue; }
+			const h = t.match(/^(#{1,6})\s+(.*)$/);
+			if (h) { flushAll(); out.push('<div class="md-h' + Math.min(h[1].length, 4) + '">' + zbtHelpInline(zbtHelpEsc(h[2])) + '</div>'); continue; }
+			const q = t.match(/^>\s?(.*)$/);
+			if (q) { flushPara(); flushList(); quote.push(zbtHelpInline(zbtHelpEsc(q[1]))); continue; }
+			flushQuote();
+			const ul = t.match(/^[-*+]\s+(.*)$/);
+			if (ul) { openList('ul'); out.push('<li>' + zbtHelpInline(zbtHelpEsc(ul[1])) + '</li>'); continue; }
+			const ol = t.match(/^\d{1,3}[.)]\s+(.*)$/);
+			if (ol) { openList('ol'); out.push('<li>' + zbtHelpInline(zbtHelpEsc(ol[1])) + '</li>'); continue; }
+			flushList();
+			para.push(zbtHelpInline(zbtHelpEsc(t)));
+		}
+		flushAll();
+		return out.join('');
+	}
+
+	function collapsedPanelKeys() {
+		const out = [];
+		document.querySelectorAll('.zbt-panel[data-zbt-panel].is-collapsed').forEach((sec) => {
+			const key = sec.getAttribute('data-zbt-panel');
+			if (key) out.push(key);
+		});
+		return out;
+	}
+	function initCollapsiblePanels() {
+		const collapsed = new Set(Array.isArray(cfg.ui && cfg.ui.collapsedPanels) ? cfg.ui.collapsedPanels : []);
+		document.querySelectorAll('.zbt-panel[data-zbt-panel]').forEach((sec) => {
+			const toggle = sec.querySelector('.zbt-panel-toggle');
+			if (!toggle) return;
+			const key = sec.getAttribute('data-zbt-panel');
+			const setCollapsed = (on, save) => {
+				sec.classList.toggle('is-collapsed', !!on);
+				toggle.setAttribute('aria-expanded', on ? 'false' : 'true');
+				if (save) {
+					if (!cfg.ui || typeof cfg.ui !== 'object') cfg.ui = {};
+					cfg.ui.collapsedPanels = collapsedPanelKeys();
+					persist();
+				}
+			};
+			setCollapsed(collapsed.has(key), false);
+			toggle.addEventListener('click', () => setCollapsed(!sec.classList.contains('is-collapsed'), true));
+		});
+	}
+
+	function initHelpModal() {
+		const layer = byId('zbt-help-layer');
+		if (!layer) return;
+		const dialog = layer.querySelector('.zbt-help-dialog');
+		const title = byId('zbt-help-title');
+		const body = byId('zbt-help-body');
+		const closeBtn = byId('zbt-help-close');
+		const okBtn = byId('zbt-help-ok');
+		let trigger = null;
+		try {
+			const fs = Number(cfg && cfg.ui && cfg.ui.fontSize) || 13.5;
+			layer.style.setProperty('--tpz-fs', fs + 'px');
+		} catch (e) {}
+
+		const positionHelp = () => {
+			if (!dialog || !trigger || typeof trigger.getBoundingClientRect !== 'function') return;
+			const r = trigger.getBoundingClientRect();
+			const vw = window.innerWidth || document.documentElement.clientWidth || 0;
+			const vh = window.innerHeight || document.documentElement.clientHeight || 0;
+			const edge = 8, gap = 10;
+			const w = dialog.offsetWidth, h = dialog.offsetHeight;
+			let below = r.bottom + gap + h <= vh - edge;
+			if (!below && (r.top - gap - h < edge)) below = (vh - r.bottom) >= r.top;
+			let top = below ? r.bottom + gap : r.top - gap - h;
+			if (below) top = Math.min(top, vh - h - edge); else top = Math.max(edge, top);
+			if (top < edge) top = edge;
+			if (top + h > vh - edge) top = Math.max(edge, vh - h - edge);
+			let left = r.left + r.width / 2 - w / 2;
+			left = Math.max(edge, Math.min(left, vw - w - edge));
+			dialog.style.left = Math.max(0, Math.round(left)) + 'px';
+			dialog.style.top = Math.max(0, Math.round(top)) + 'px';
+			dialog.setAttribute('data-placement', below ? 'below' : 'above');
+			let ax = Math.round(r.left + r.width / 2 - left);
+			ax = Math.max(16, Math.min(ax, w - 16));
+			dialog.style.setProperty('--zbt-help-arrow-x', ax + 'px');
+		};
+
+		const closeHelp = () => {
+			if (layer.hidden) return;
+			layer.hidden = true;
+			if (trigger && typeof trigger.focus === 'function') {
+				try { trigger.focus(); } catch (e) {}
+			}
+			trigger = null;
+		};
+
+		const setHelpHtml = (target, html) => {
+			// This chrome document is XML/XUL. Parse the Markdown fragment as HTML, then import the
+			// HTML-namespaced nodes so div/ul/li/p keep their native block layout and list markers.
+			const parsed = new DOMParser().parseFromString('<!DOCTYPE html><html><body>' + html + '</body></html>', 'text/html');
+			const nodes = Array.from(parsed.body.childNodes).map((node) => document.importNode(node, true));
+			target.replaceChildren(...nodes);
+		};
+
+		const openHelp = (key, btn) => {
+			if (!title || !body) return;
+			const name = HELP_TITLES[key];
+			const markdown = HELP_MARKDOWN[key];
+			if (!name || !markdown) return;
+			setHelpHtml(body, zbtHelpMarkdown(markdown.replace(/\{\{ENDPOINT\}\}/g, endpointSummary())));
+			title.textContent = name + ' · 使用说明';
+			body.scrollTop = 0;
+			trigger = btn || document.activeElement;
+			layer.hidden = false;
+			positionHelp();
+			if (closeBtn) {
+				try { closeBtn.focus(); } catch (e) {}
+			}
+		};
+
+		document.querySelectorAll('.zbt-help-btn').forEach((btn) => {
+			btn.addEventListener('click', () => openHelp(btn.getAttribute('data-help'), btn));
+		});
+		if (closeBtn) closeBtn.addEventListener('click', closeHelp);
+		if (okBtn) okBtn.addEventListener('click', closeHelp);
+		layer.addEventListener('click', (e) => { if (e.target === layer) closeHelp(); });
+		document.addEventListener('keydown', (e) => {
+			if (e.key === 'Escape' && !layer.hidden) {
+				e.preventDefault();
+				closeHelp();
+			}
+		});
+		window.addEventListener('resize', () => { if (!layer.hidden) positionHelp(); });
+	}
+
+
 	function fillMenu(id, items, selected, withAuto) {
 		const m = byId(id);
 		if (!m) return;
@@ -277,6 +489,12 @@
 		if (/\/chat\/completions$/i.test(base)) return { url: base, mode: 'chat' };
 		if (/\/responses$/i.test(base)) return { url: base, mode: 'responses' };
 		return { url: base + '/chat/completions', mode: 'chat' };
+	}
+
+	function endpointSummary() {
+		const r = resolvedEndpoint(inputVal('zbt-ai-base'));
+		if (!r) return '（尚未填写接口地址）';
+		return r.url + ' · ' + (r.mode === 'responses' ? 'Responses 接口，原样使用' : 'Chat Completions 接口');
 	}
 
 	function updateEndpoint() {
@@ -409,6 +627,13 @@
 			if (!cfg.ui || typeof cfg.ui !== 'object') cfg.ui = {};
 			cfg.ui.wordLink = !!wlBox.checked;
 		}
+		if (!cfg.ui || typeof cfg.ui !== 'object') cfg.ui = {};
+		const sideVals = pageValues('zbt-side-pages');
+		if (sideVals && sideVals.length) cfg.ui.sidePages = normalizePages(sideVals, SIDE_PAGE_KEYS, true);
+		const popupVals = pageValues('zbt-popup-pages');
+		if (popupVals) cfg.ui.popupPages = normalizePages(popupVals, POPUP_PAGE_KEYS, false);
+		cfg.ui.collapsedPanels = collapsedPanelKeys();
+		cfg.ui.panelDefaultVersion = PANEL_DEFAULT_VERSION;
 		cfg.ai.prompt = inputVal('zbt-ai-prompt');
 		if (!cfg.read) cfg.read = { extras: '' };
 		cfg.read.extras = inputVal('zbt-read-extras');
@@ -463,11 +688,15 @@
 					const o = JSON.parse(raw0 || raw1 || 'null');
 					readback = (o && o.ai && o.ai.provider) || '';
 				} catch (e) {}
-				setStatus('✓ 已保存（' + (readback || cfg.ai.provider) + '；写入：' + (via.join(' + ') || '?') + '）' + (filePath ? '，文件：' + filePath : ''), false);
+				setStatus('✓ 已保存', false);
+				try {
+					const st = byId('zbt-status');
+					if (st) st.title = '写入：' + (via.join(' + ') || '?') + ' · 服务商：' + (readback || cfg.ai.provider) + (filePath ? ' · 文件：' + filePath : '');
+				} catch (e) {}
 				try { clearTimeout(persist._t); } catch (e) {}
 				persist._t = setTimeout(() => {
 					const st = byId('zbt-status');
-					if (st && st.value && st.value.indexOf('✓') === 0) st.value = ' ';
+					if (st && st.textContent.indexOf('✓') === 0) { setText(st, ' '); st.title = ''; }
 				}, 4000);
 				return true;
 			}
@@ -554,6 +783,8 @@ function currentFavFilePath() {
 			fillMenu('zbt-ai-target', LANGS.map(l => ({ value: l, label: l })), cfg.ai.target, false);
 			setThinkValue(cfg.ai.thinking || 'off');
 			setDisplayValue(cfg.ui.display || 'translation');
+			setPageValues('zbt-side-pages', cfg.ui.sidePages);
+			setPageValues('zbt-popup-pages', cfg.ui.popupPages);
 			const wlInit = byId('zbt-ui-wordlink');
 			if (wlInit) wlInit.checked = cfg.ui.wordLink !== false;
 			fillMenu('zbt-dict-provider',
@@ -580,6 +811,8 @@ function currentFavFilePath() {
 			updateEndpoint();
 			updateAiDocButton();
 			syncDictProviderUI();
+			initCollapsiblePanels();
+			initHelpModal();
 
 			/* 事件绑定：command/select/input/change 全覆盖，确保选择与输入即存 */
 			const bindCmd = (id, fn) => {
@@ -640,6 +873,22 @@ function currentFavFilePath() {
 					const card = e.target.closest && e.target.closest('.zbt-card');
 					if (!card) return;
 					setDisplayValue(card.getAttribute('data-display'));
+					persist();
+				});
+			}
+			for (const boxId of ['zbt-side-pages', 'zbt-popup-pages']) {
+				const box = byId(boxId);
+				if (!box) continue;
+				box.addEventListener('change', (e) => {
+					const cb = e.target && e.target.closest ? e.target.closest('input[type="checkbox"]') : null;
+					if (!cb || !box.contains(cb)) return;
+					if (boxId === 'zbt-side-pages' && box.querySelectorAll('input[type="checkbox"]:checked').length === 0) {
+						cb.checked = true;
+						syncPageCard(cb);
+						setStatus('右侧侧边栏至少保留一个页面。', true);
+						return;
+					}
+					syncPageCard(cb);
 					persist();
 				});
 			}

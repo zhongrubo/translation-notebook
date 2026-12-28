@@ -1,6 +1,6 @@
 # Translation-Notebook（Zotero 7 ~ 11 插件）
 
-**最新版本：1.4.1** · [下载 XPI](https://github.com/zhongrubo/translation-notebook/releases/download/v1.4.1/translation-notebook-1.4.1.xpi) · [更新日志](CHANGELOG.md) · [源码](src/)
+**最新版本：1.5.14** · [下载 XPI](https://github.com/zhongrubo/translation-notebook/releases/download/v1.5.14/translation-notebook-1.5.14.xpi) · [更新日志](CHANGELOG.md) · [源码](src/)
 
 在 Zotero 阅读器中**选中文字即翻译**，结果直接显示在 **Zotero 自带的“文本选中”弹窗内**，不另生成任何窗口：
 - 选中**单个英文单词**（带引号、括号、逗号句号、连字符、所有格、缩写点均可）→ **单词模式**：先用**词典**，词典关闭或取词失败时改用 **AI 单词讲解**（释义/理解/用法/辨析）；
@@ -11,6 +11,8 @@
 译文显示区是原生可编辑区：**撤销/重做、复制粘贴、右键菜单、拼写检查**等完整文本编辑能力均由 Zotero/浏览器原生提供，可直接修改译文。弹窗按选中内容**自动**切换词典/AI（无需模式按钮）。弹窗宽度固定（约为阅读区 40%，不可手动缩放），可整体拖动；右下角有 A−/A+ 及重置按钮可随时**放大/缩小/重置译文字体**（记忆上次字号），左下角为「⧉ 复制译文」「🔖 收藏原文」「📦 打开收藏（打开/折叠右侧「翻译单词本」分区）」三个圆角按钮（顺序从左到右）。
 
 设置项（AI 服务商、双语选择、词典 Key 等）位于 **Zotero 原生设置面板**中，使用 Zotero 原生控件与样式。
+
+设置页已重新整理：6 张卡片默认折叠、宽度随设置面板自适应；每个功能选项右侧的圆形「?」可打开 Markdown 箭头说明弹窗（样式与翻译弹窗一致）。
 
 ## 界面预览
 
@@ -48,6 +50,7 @@
 | 词典 URL | GET 地址模板，`{word}`=单词、`{key}`=该词典 Key |
 | 词典 API Key | **各词典分别记忆**，重复输入自动覆盖 |
 | 释义路径/语言 | 释义 JSON 点路径（数组自动展开）与释义语言（中/英） |
+| 页面显示 | 选择右侧「翻译单词本」显示哪些页面（翻译 / 收藏 / 阅读，至少保留一个），以及翻译弹窗是否显示收藏 / 阅读页签；「翻译」页始终显示 |
 
 > 词典接口限定为 GET + JSON 类（有道免费、Free Dictionary、Wordnik、Merriam-Webster 均为公开 JSON 接口）；官方 POST+签名类（如有道智云、百度翻译开放平台等）可自建网关后经「自定义」接入。
 > 词典无结果或失效时自动改用 AI 翻译，并在弹窗内提示。
@@ -86,7 +89,7 @@
 - 打包：
   ```bash
   cd src
-  zip -r -X ../translation-notebook-1.4.1.xpi \
+  zip -r -X ../translation-notebook-1.5.14.xpi \
     manifest.json bootstrap.js prefs.js preferences.xhtml preferences.js preferences.css adapter.js \
     icon.png icon@2x.png icon-32.png icon-128.png locale README.md REQUIREMENTS.md
   ```

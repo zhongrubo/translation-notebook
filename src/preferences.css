@@ -1,5 +1,6 @@
 /* Translation-Notebook 设置面板 —— 分组卡片式（参考 Attanger 版面：浅灰底、分组面板、左标签右取值） */
 .zbt-prefs {
+	width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box;
 	--zbt-bg: #f2f2f2;
 	--zbt-surface: #ededed;
 	--zbt-line: #cacaca;
@@ -14,29 +15,30 @@
 	background: var(--zbt-bg);
 	color: var(--zbt-ink);
 	font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "PingFang SC", "Microsoft YaHei", sans-serif;
-	font-size: 13px;
+	font-size: inherit;
 	line-height: 1.5;
 }
 
-.zbt-prefs .zbt-page { padding: 4px 0 10px; }
-.zbt-prefs [hidden="true"], .zbt-prefs .zbt-ctl[hidden="true"] { display: none !important; }
+.zbt-prefs .zbt-page { box-sizing: border-box; width: 100%; max-width: 100%; padding: 4px 0 10px; }
+.zbt-prefs [hidden], .zbt-prefs .zbt-ctl[hidden] { display: none !important; }
 
 /* ---------- 页头 ---------- */
 /* 标题由 Zotero 设置面板按 pane 的 rawLabel 自动注入（h1），
    这里不再自带同名 h1，只负责排版，避免标题重复出现两次 */
 .zbt-prefs .zbt-page > h1 {
-	margin: 2px 0 2px; font-size: 18px; font-weight: 600;
-	letter-spacing: -0.01em; line-height: 1.3;
+	margin: 2px 0 2px; font-size: 17px; font-weight: 400;
+	letter-spacing: normal; line-height: 1.3;
 }
 .zbt-prefs .zbt-hero {
-	display: flex; align-items: center; justify-content: space-between; gap: 16px;
-	padding: 0 2px 14px;
+	display: flex; align-items: center; justify-content: flex-end; gap: 16px;
+	padding: 0 2px 10px;
 }
-.zbt-prefs .zbt-hero-sub { margin: 0; color: var(--zbt-sub); font-size: 12px; }
-.zbt-prefs .zbt-state { color: var(--zbt-sub); font-size: 11.5px; white-space: normal; max-width: 42%; text-align: end; }
+.zbt-prefs .zbt-hero-sub { margin: 0; color: var(--zbt-sub); font-size: inherit; }
+.zbt-prefs .zbt-state { color: var(--zbt-sub); font-size: inherit; white-space: normal; max-width: 42%; text-align: end; }
 
 /* ---------- 分组面板 ---------- */
 .zbt-prefs .zbt-panel {
+	box-sizing: border-box; min-width: 0; max-width: 100%;
 	background: var(--zbt-surface);
 	border: 1px solid var(--zbt-line);
 	border-radius: var(--zbt-r-card);
@@ -51,25 +53,26 @@
 	display: inline-flex; align-items: center; justify-content: center;
 	width: 18px; height: 18px; border-radius: 50%;
 	background: var(--zbt-tint); color: var(--zbt-accent);
-	font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums;
+	font-size: inherit; font-weight: 600; font-variant-numeric: tabular-nums;
 }
 
 /* ---------- 行：左标签 / 右取值 ---------- */
-.zbt-prefs .zbt-row { display: flex; align-items: center; gap: 14px; min-height: 34px; padding: 3px 0; }
-.zbt-prefs .zbt-k { flex: 0 0 auto; color: var(--zbt-ink); font-size: 13px; }
-.zbt-prefs .zbt-v { margin-inline-start: auto; display: flex; justify-content: flex-end; min-width: 0; width: 380px; }
+.zbt-prefs .zbt-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; min-height: 34px; padding: 3px 0; }
+.zbt-prefs .zbt-k { flex: 0 0 auto; color: var(--zbt-ink); font-size: inherit; }
+.zbt-prefs .zbt-v { flex: 1 1 260px; margin-inline-start: auto; display: flex; justify-content: flex-end; min-width: 0; width: auto; max-width: 380px; }
 .zbt-prefs .zbt-v > * { width: 100%; }
-.zbt-prefs .zbt-v.is-narrow { width: 220px; }
+.zbt-prefs .zbt-v.is-narrow { flex: 0 1 220px; width: 220px; max-width: 100%; }
 .zbt-prefs .zbt-row.is-block { display: block; }
 .zbt-prefs .zbt-row.is-block .zbt-k { display: block; margin: 0 0 6px; }
-.zbt-prefs .zbt-row.is-block .zbt-v { width: auto; margin: 0; display: block; }
+.zbt-prefs .zbt-row.is-block .zbt-v { flex: none; width: auto; max-width: none; margin: 0; display: block; }
 
 /* 服务商旁的「API 文档」入口：跳转该服务商官方 API 配置文档 */
 .zbt-prefs .zbt-doclink {
 	flex: 0 0 auto; min-height: 0; height: 22px; margin: 0; padding: 0 8px;
+	display: inline-flex; align-items: center; justify-content: center; gap: 4px;
 	border: 1px solid color-mix(in srgb, var(--zbt-line) 85%, transparent);
 	border-radius: var(--zbt-r); background: transparent; appearance: none;
-	color: var(--zbt-accent); font: inherit; font-size: 11.5px; line-height: 20px;
+	color: var(--zbt-accent); font: inherit; font-size: inherit; line-height: 20px; text-align: center;
 	cursor: pointer; white-space: nowrap; user-select: none;
 }
 .zbt-prefs .zbt-doclink:hover {
@@ -82,13 +85,13 @@
 /* 点词对照复选框 */
 .zbt-prefs .zbt-check {
 	display: flex; align-items: center; gap: 7px;
-	font-size: 12.5px; line-height: 1.45; cursor: pointer; user-select: none;
+	font-size: inherit; line-height: 1.45; cursor: pointer; user-select: none;
 }
 .zbt-prefs .zbt-check input { margin: 0; accent-color: var(--zbt-accent); flex: none; }
 
 /* 小标题（深度思考） */
 .zbt-prefs .zbt-sub-h {
-	margin: 12px 0 6px; color: var(--zbt-ink); font-size: 12.5px; font-weight: 600;
+	margin: 12px 0 6px; color: var(--zbt-ink); font-size: inherit; font-weight: 600;
 }
 
 /* ---------- 控件 ---------- */
@@ -99,7 +102,7 @@
 	height: 30px; box-sizing: border-box;
 	border: 1px solid var(--zbt-line); border-radius: var(--zbt-r);
 	background: var(--zbt-ctl); color: var(--zbt-ink);
-	font: inherit; font-size: 13px; padding: 0 9px;
+	font: inherit; font-size: inherit; padding: 0 9px;
 	appearance: none;
 }
 .zbt-prefs menulist { padding: 0 4px 0 6px; }
@@ -111,16 +114,16 @@
 .zbt-prefs .zbt-area {
 	height: auto; min-height: 76px; padding: 8px 10px;
 	line-height: 1.55; resize: vertical;
-	font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 12px;
+	font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: inherit;
 }
 .zbt-prefs .zbt-area::placeholder,
 .zbt-prefs input::placeholder { color: color-mix(in srgb, var(--zbt-ink) 38%, transparent); }
 
 /* ---------- 三选一卡片 ---------- */
-.zbt-prefs .zbt-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.zbt-prefs .zbt-cards.is-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.zbt-prefs .zbt-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.zbt-prefs .zbt-cards.is-two { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
 .zbt-prefs .zbt-card {
-	position: relative; display: block;
+	position: relative; display: block; min-width: 0;
 	padding: 9px 12px 10px 30px;
 	border: 1px solid var(--zbt-line); border-radius: var(--zbt-r);
 	cursor: pointer; user-select: none;
@@ -130,12 +133,16 @@
 	position: absolute; inset-inline-start: 10px; top: 11px;
 	margin: 0; accent-color: var(--zbt-accent);
 }
-.zbt-prefs .zbt-card-t { display: block; font-size: 13px; font-weight: 600; }
-.zbt-prefs .zbt-card-d { display: block; margin-top: 2px; color: var(--zbt-sub); font-size: 11.5px; line-height: 1.45; }
+.zbt-prefs .zbt-card-check input[type="checkbox"] {
+	position: absolute; inset-inline-start: 10px; top: 11px;
+	margin: 0; accent-color: var(--zbt-accent);
+}
+.zbt-prefs .zbt-card-t { display: block; font-size: inherit; font-weight: 600; }
+.zbt-prefs .zbt-card-d { display: block; margin-top: 2px; color: var(--zbt-sub); font-size: inherit; line-height: 1.45; }
 .zbt-prefs .zbt-card-tag {
 	display: inline-block; margin-top: 7px; padding: 1px 6px;
 	border-radius: var(--zbt-r); background: color-mix(in srgb, var(--zbt-tint) 70%, transparent);
-	color: var(--zbt-accent); font-size: 10.5px; line-height: 1.5;
+	color: var(--zbt-accent); font-size: inherit; line-height: 1.5;
 }
 .zbt-prefs .zbt-card.is-on {
 	background: var(--zbt-tint);
@@ -150,36 +157,36 @@
 	border: 1px solid var(--zbt-line); border-radius: var(--zbt-r);
 	background: color-mix(in srgb, var(--zbt-accent) 5%, transparent);
 }
-.zbt-prefs .zbt-ci { color: var(--zbt-accent); font-size: 13px; line-height: 1.4; }
+.zbt-prefs .zbt-ci { color: var(--zbt-accent); font-size: inherit; line-height: 1.4; }
 .zbt-prefs .zbt-callout-body { min-width: 0; }
-.zbt-prefs .zbt-callout-t { display: block; font-size: 12px; font-weight: 600; }
+.zbt-prefs .zbt-callout-t { display: block; font-size: inherit; font-weight: 600; }
 .zbt-prefs .zbt-callout-d {
 	display: block; margin-top: 1px; color: var(--zbt-sub);
-	font-size: 11.5px; line-height: 1.5; white-space: normal; overflow-wrap: anywhere;
+	font-size: inherit; line-height: 1.5; white-space: normal; overflow-wrap: anywhere;
 }
 
 /* ---------- 说明文字 ---------- */
 .zbt-prefs .zbt-hint {
 	display: block; margin: 8px 0 0; max-width: 660px;
-	color: var(--zbt-sub); font-size: 11.5px; line-height: 1.55;
+	color: var(--zbt-sub); font-size: inherit; line-height: 1.55;
 	white-space: normal;
 }
 
 /* ---------- 字段多选框 ---------- */
-.zbt-prefs .zbt-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px 14px; }
+.zbt-prefs .zbt-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 5px 14px; }
 .zbt-prefs .zbt-field {
 	display: inline-flex; align-items: center; gap: 6px;
-	padding: 2px 0; font-size: 12.5px; cursor: pointer; user-select: none;
+	padding: 2px 0; font-size: inherit; cursor: pointer; user-select: none;
 }
 .zbt-prefs .zbt-field input { margin: 0; accent-color: var(--zbt-accent); }
 
 /* ---------- 按钮 ---------- */
-.zbt-prefs .zbt-btnrow { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px; }
+.zbt-prefs .zbt-btnrow { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin-top: 10px; }
 .zbt-prefs .zbt-btn {
 	height: 30px; min-width: 0; padding: 0 14px;
 	border: 1px solid var(--zbt-line); border-radius: var(--zbt-r);
 	background: var(--zbt-ctl); color: var(--zbt-ink);
-	font: inherit; font-size: 12.5px; cursor: pointer;
+	font: inherit; font-size: inherit; cursor: pointer;
 	display: inline-flex; align-items: center; justify-content: center;
 }
 .zbt-prefs .zbt-btn:hover { background: color-mix(in srgb, var(--zbt-ink) 5%, var(--zbt-ctl)); }
@@ -187,9 +194,185 @@
 
 /* ---------- 页脚 ---------- */
 .zbt-prefs .zbt-about {
-	display: flex; justify-content: space-between; gap: 16px;
-	padding: 4px 2px 0; color: var(--zbt-sub); font-size: 11.5px;
+	display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px;
+	padding: 4px 2px 0; color: var(--zbt-sub); font-size: inherit;
 }
+
+
+/* ---------- 可折叠设置卡片（参考 Attanger：线性图标 + 无边框 chevron） ---------- */
+.zbt-prefs { --zbt-chevron: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMDAwIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0ibTkgMTggNi02LTYtNiIvPjwvc3ZnPg=="); }
+.zbt-prefs .zbt-panel-h [data-icon="model"] { --zbt-icon: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMDAwIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0ibTIxLjY0IDMuNjQtMS4yOC0xLjI4YTEuMjEgMS4yMSAwIDAgMC0xLjcyIDBMMi4zNiAxOC42NGExLjIxIDEuMjEgMCAwIDAgMCAxLjcybDEuMjggMS4yOGExLjIgMS4yIDAgMCAwIDEuNzIgMEwyMS42NCA1LjM2YTEuMiAxLjIgMCAwIDAgMC0xLjcyIi8+PHBhdGggZD0ibTE0IDcgMyAzIi8+PHBhdGggZD0iTTUgNnY0Ii8+PHBhdGggZD0iTTE5IDE0djQiLz48cGF0aCBkPSJNMTAgMnYyIi8+PHBhdGggZD0iTTcgOEgzIi8+PHBhdGggZD0iTTIxIDE2aC00Ii8+PHBhdGggZD0iTTExIDNIOSIvPjwvc3ZnPg=="); }
+.zbt-prefs .zbt-panel-h [data-icon="dict"] { --zbt-icon: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMDAwIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0iTTEyIDd2MTQiLz48cGF0aCBkPSJNMyAxOGExIDEgMCAwIDEtMS0xVjRhMSAxIDAgMCAxIDEtMWg1YTQgNCAwIDAgMSA0IDQgNCA0IDAgMCAxIDQtNGg1YTEgMSAwIDAgMSAxIDF2MTNhMSAxIDAgMCAxLTEgMWgtNmEzIDMgMCAwIDAtMyAzIDMgMyAwIDAgMC0zLTN6Ii8+PC9zdmc+"); }
+.zbt-prefs .zbt-panel-h [data-icon="read"] { --zbt-icon: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMDAwIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0ibTMgMTcgMiAyIDQtNCIvPjxwYXRoIGQ9Im0zIDcgMiAyIDQtNCIvPjxwYXRoIGQ9Ik0xMyA2aDgiLz48cGF0aCBkPSJNMTMgMTJoOCIvPjxwYXRoIGQ9Ik0xMyAxOGg4Ii8+PC9zdmc+"); }
+.zbt-prefs .zbt-panel-h [data-icon="prompt"] { --zbt-icon: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMDAwIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0iTTIxIDE1YTIgMiAwIDAgMS0yIDJIN2wtNCA0VjVhMiAyIDAgMCAxIDItMmgxNGEyIDIgMCAwIDEgMiAyeiIvPjxwYXRoIGQ9Ik0xMyA4SDciLz48cGF0aCBkPSJNMTcgMTJINyIvPjwvc3ZnPg=="); }
+.zbt-prefs .zbt-panel-h [data-icon="fav"] { --zbt-icon: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMDAwIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0ibTE5IDIxLTctNC03IDRWNWEyIDIgMCAwIDEgMi0yaDEwYTIgMiAwIDAgMSAyIDJ6Ii8+PC9zdmc+"); }
+.zbt-prefs .zbt-panel-h [data-icon="pages"] { --zbt-icon: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMDAwIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHJlY3Qgd2lkdGg9IjciIGhlaWdodD0iNyIgeD0iMyIgeT0iMyIgcng9IjEiLz48cmVjdCB3aWR0aD0iNyIgaGVpZ2h0PSI3IiB4PSIxNCIgeT0iMyIgcng9IjEiLz48cmVjdCB3aWR0aD0iNyIgaGVpZ2h0PSI3IiB4PSIxNCIgeT0iMTQiIHJ4PSIxIi8+PHJlY3Qgd2lkdGg9IjciIGhlaWdodD0iNyIgeD0iMyIgeT0iMTQiIHJ4PSIxIi8+PC9zdmc+"); }
+.zbt-prefs .zbt-panel { padding:0 14px 14px; overflow:clip; }
+.zbt-prefs .zbt-panel-h {
+	display:flex; align-items:center; gap:8px;
+	margin:0 -14px 10px; padding:11px 14px;
+	border-radius:var(--zbt-r-card) var(--zbt-r-card) 0 0;
+	transition:background-color .12s ease;
+}
+.zbt-prefs .zbt-panel-h:hover { background:color-mix(in srgb, var(--zbt-ink) 4%, transparent); }
+.zbt-prefs .zbt-panel:not(.is-collapsed) > .zbt-panel-h { border-bottom:1px solid var(--zbt-line); }
+.zbt-prefs .zbt-panel-toggle {
+	flex:1 1 auto; min-width:0;
+	display:flex; align-items:center; gap:10px;
+	margin:0; padding:0; border:0; border-radius:0; background:none; color:inherit;
+	font:inherit; font-size:12px; font-weight:600; line-height:1.3; text-align:start;
+	cursor:pointer; appearance:none;
+}
+.zbt-prefs .zbt-panel-toggle::-moz-focus-inner { border:0; padding:0; }
+.zbt-prefs .zbt-panel-toggle:focus-visible {
+	outline:2px solid color-mix(in srgb, var(--zbt-accent) 45%, transparent);
+	outline-offset:3px; border-radius:var(--zbt-r);
+}
+.zbt-prefs .zbt-panel-icon {
+	display:inline-block; width:14px; height:14px; flex:0 0 14px;
+	background:currentColor; color:var(--zbt-sub);
+	-webkit-mask:var(--zbt-icon) center / contain no-repeat;
+	mask:var(--zbt-icon) center / contain no-repeat;
+	transition:color .12s ease;
+}
+.zbt-prefs .zbt-panel-h:hover .zbt-panel-icon { color:var(--zbt-ink); }
+.zbt-prefs .zbt-panel-toggle::after {
+	content:""; width:20px; height:20px; flex:0 0 20px;
+	margin-inline-start:auto; border:0; border-radius:0; padding:0;
+	background:var(--zbt-sub);
+	-webkit-mask:var(--zbt-chevron) center / contain no-repeat;
+	mask:var(--zbt-chevron) center / contain no-repeat;
+	transform:rotate(90deg);
+	transition:transform .16s ease, background-color .12s ease;
+}
+.zbt-prefs .zbt-panel-toggle:hover::after { background:var(--zbt-ink); }
+.zbt-prefs .zbt-panel.is-collapsed { padding-bottom:0; }
+.zbt-prefs .zbt-panel.is-collapsed > .zbt-panel-h { margin-bottom:0; border-radius:var(--zbt-r-card); border-bottom:0; }
+.zbt-prefs .zbt-panel.is-collapsed .zbt-panel-toggle::after { transform:rotate(0deg); }
+.zbt-prefs .zbt-panel.is-collapsed > :not(.zbt-panel-h) { display:none !important; }
+
+.zbt-prefs .zbt-help-btn {
+	flex:0 0 22px; width:22px; height:22px;
+	display:inline-flex; align-items:center; justify-content:center;
+	margin:0; padding:0; border:1px solid var(--zbt-line); border-radius:50%;
+	background:var(--zbt-ctl); color:var(--zbt-sub);
+	font:inherit; font-size:13px; font-weight:600; line-height:1; cursor:pointer;
+	appearance:none;
+}
+.zbt-prefs .zbt-help-btn:hover {
+	color:var(--zbt-accent);
+	border-color:color-mix(in srgb, var(--zbt-accent) 40%, var(--zbt-line));
+	background:color-mix(in srgb, var(--zbt-accent) 8%, var(--zbt-ctl));
+}
+.zbt-prefs .zbt-help-btn:focus-visible { outline:2px solid color-mix(in srgb, var(--zbt-accent) 45%, transparent); outline-offset:2px; }
+
+/* 帮助按钮固定在选项行最右侧 */
+.zbt-prefs .zbt-row.zbt-has-help,
+.zbt-prefs .zbt-sub-h.zbt-has-help { position:relative; padding-inline-end:30px; }
+.zbt-prefs .zbt-row > .zbt-help-btn,
+.zbt-prefs .zbt-sub-h > .zbt-help-btn { position:absolute; inset-inline-end:0; top:50%; transform:translateY(-50%); margin:0; }
+.zbt-prefs .zbt-row.is-block.zbt-has-help > .zbt-help-btn { top:1px; transform:none; }
+
+/* 箭头弹窗：表面、渐变标题栏、阴影与翻译弹窗一致，大小由内容决定 */
+.zbt-prefs .zbt-help-layer {
+	position:fixed; inset:0; z-index:9999; box-sizing:border-box; background:transparent;
+}
+.zbt-prefs .zbt-help-dialog {
+	--zh-bg:#ffffff; --zh-head-top:#ededef; --zh-head-bottom:#e6e6e9;
+	--zh-text:#1b1a1f; --zh-sub:#63636a;
+	--zh-line:rgba(0,0,0,.07); --zh-line-strong:rgba(0,0,0,.11); --zh-hover:rgba(120,120,120,.09);
+	--zh-code:rgba(128,128,128,.07);
+	position:absolute; display:flex; flex-direction:column;
+	width:max-content; max-width:min(430px, calc(100vw - 16px)); max-height:calc(100vh - 16px);
+	background:var(--zh-bg); color:var(--zh-text);
+	border:0; border-radius:12px;
+	box-shadow:0 0 0 1px rgba(0,0,0,.08), 0 18px 44px rgba(0,0,0,.16), 0 2px 6px rgba(0,0,0,.06);
+	font-size:var(--tpz-fs, 13.5px); line-height:1.5; overflow:visible;
+}
+.zbt-prefs .zbt-help-dialog::before {
+	content:""; position:absolute; left:var(--zbt-help-arrow-x, 50%); margin-left:-6px;
+	width:12px; height:12px; background:var(--zh-head-top);
+	border-left:1px solid var(--zh-line); border-top:1px solid var(--zh-line);
+	transform:rotate(45deg); pointer-events:none;
+}
+.zbt-prefs .zbt-help-dialog[data-placement="below"]::before { top:-6.5px; }
+.zbt-prefs .zbt-help-dialog[data-placement="above"]::before {
+	bottom:-6.5px; border-left:0; border-top:0; border-right:1px solid var(--zh-line); border-bottom:1px solid var(--zh-line);
+	background:var(--zh-bg);
+}
+.zbt-prefs .zbt-help-head {
+	display:flex; align-items:center; gap:8px; flex:none; padding:7px 10px;
+	background:linear-gradient(180deg, var(--zh-head-top), var(--zh-head-bottom));
+	border-bottom:1px solid var(--zh-line); border-radius:12px 12px 0 0;
+}
+.zbt-prefs .zbt-help-title { flex:1 1 auto; min-width:0; font-size:var(--tpz-fs, 13.5px); font-weight:600; line-height:1.4; }
+.zbt-prefs .zbt-help-close {
+	flex:0 0 22px; width:22px; height:22px; display:inline-flex; align-items:center; justify-content:center;
+	margin:0; padding:0; border:1px solid var(--zh-line); border-radius:6px; background:rgba(255,255,255,.55);
+	color:var(--zh-sub); font:inherit; font-size:calc(var(--tpz-fs, 13.5px) * .963); line-height:1; cursor:pointer;
+}
+.zbt-prefs .zbt-help-close:hover { background:#fff; border-color:var(--zh-line-strong); color:#2f2f36; }
+.zbt-prefs .zbt-help-body {
+	min-height:0; overflow:auto; padding:8px 12px 4px;
+	font-size:var(--tpz-fs, 13.5px); line-height:1.55;
+	scrollbar-width:thin; scrollbar-color:rgba(0,0,0,.16) transparent;
+}
+.zbt-prefs .zbt-help-foot { display:flex; justify-content:flex-end; flex:none; padding:5px 10px 9px; border-top:0; }
+.zbt-prefs .zbt-help-foot .zbt-btn {
+	height:24px; padding:0 10px; border:1px solid var(--zh-line); border-radius:6px;
+	background:rgba(128,128,128,.02); color:var(--zh-text); font-size:calc(var(--tpz-fs, 13.5px) * .889); line-height:1;
+}
+.zbt-prefs .zbt-help-foot .zbt-btn:hover { background:var(--zh-hover); }
+
+.zbt-prefs .zbt-help-body { overflow-wrap:anywhere; }
+/* innerHTML inserted in this XUL/XHTML document has no HTML UA defaults; make Markdown blocks explicit. */
+.zbt-prefs .zbt-help-body p,
+.zbt-prefs .zbt-help-body ul,
+.zbt-prefs .zbt-help-body ol,
+.zbt-prefs .zbt-help-body li,
+.zbt-prefs .zbt-help-body blockquote,
+.zbt-prefs .zbt-help-body pre,
+.zbt-prefs .zbt-help-body hr,
+.zbt-prefs .zbt-help-body .md-h1,
+.zbt-prefs .zbt-help-body .md-h2,
+.zbt-prefs .zbt-help-body .md-h3,
+.zbt-prefs .zbt-help-body .md-h4 { display:block; }
+.zbt-prefs .zbt-help-body ul { display:block; list-style:disc outside; }
+.zbt-prefs .zbt-help-body ol { display:block; list-style:decimal outside; }
+.zbt-prefs .zbt-help-body li { display:list-item; }
+.zbt-prefs .zbt-help-body > :first-child { margin-top:0; }
+.zbt-prefs .zbt-help-body p { margin:0 0 8px; }
+.zbt-prefs .zbt-help-body p:last-child { margin-bottom:0; }
+.zbt-prefs .zbt-help-body .md-h1,
+.zbt-prefs .zbt-help-body .md-h2,
+.zbt-prefs .zbt-help-body .md-h3,
+.zbt-prefs .zbt-help-body .md-h4 { margin:14px 0 6px; font-weight:600; line-height:1.4; letter-spacing:0; }
+.zbt-prefs .zbt-help-body .md-h1 { font-size:calc(var(--tpz-fs, 13.5px) * 1.15); }
+.zbt-prefs .zbt-help-body .md-h2 { font-size:calc(var(--tpz-fs, 13.5px) * 1.1); }
+.zbt-prefs .zbt-help-body .md-h3 { font-size:calc(var(--tpz-fs, 13.5px) * 1.04); padding-bottom:4px; border-bottom:1px solid var(--zh-line); }
+.zbt-prefs .zbt-help-body .md-h4 { font-size:var(--tpz-fs, 13.5px); }
+.zbt-prefs .zbt-help-body > .md-h1:first-child,
+.zbt-prefs .zbt-help-body > .md-h2:first-child,
+.zbt-prefs .zbt-help-body > .md-h3:first-child,
+.zbt-prefs .zbt-help-body > .md-h4:first-child { margin-top:0; }
+.zbt-prefs .zbt-help-body ul,
+.zbt-prefs .zbt-help-body ol { margin:0 0 8px; padding-inline-start:20px; }
+.zbt-prefs .zbt-help-body li { margin:3px 0; padding-inline-start:1px; }
+.zbt-prefs .zbt-help-body li::marker { color:var(--zh-sub); }
+.zbt-prefs .zbt-help-body ul:last-child,
+.zbt-prefs .zbt-help-body ol:last-child { margin-bottom:0; }
+.zbt-prefs .zbt-help-body strong { font-weight:600; }
+.zbt-prefs .zbt-help-body blockquote { margin:12px 0 0; padding:2px 0 2px 11px; border-inline-start:3px solid var(--zh-line); color:var(--zh-sub); }
+.zbt-prefs .zbt-help-body hr { margin:14px 0; border:0; border-top:1px solid var(--zh-line); }
+.zbt-prefs .zbt-help-body pre { margin:0 0 10px; padding:9px 11px; overflow:auto; border:1px solid var(--zh-line); border-radius:var(--zbt-r); background:var(--zh-code); }
+.zbt-prefs .zbt-help-body pre code { padding:0; background:none; }
+.zbt-prefs .zbt-help-body code {
+	font-family:ui-monospace, "SF Mono", Menlo, monospace; font-size:inherit;
+	padding:1px 4px; border-radius:var(--zbt-r); background:var(--zh-code);
+}
+.zbt-prefs .zbt-help-endpoint { overflow-wrap:anywhere; }
+.zbt-prefs .zbt-help-note { color:var(--zh-sub); }
+.zbt-prefs .zbt-help-note:empty { display:none; }
 
 /* ---------- 深色 ---------- */
 @media (prefers-color-scheme: dark) {
@@ -203,6 +386,16 @@
 		--zbt-tint: #333a4d;
 		--zbt-ctl: #303033;
 	}
+	.zbt-prefs .zbt-help-dialog {
+		--zh-bg:#1e1e1e; --zh-head-top:#272727; --zh-head-bottom:#272727;
+		--zh-text:rgba(255,255,255,.90); --zh-sub:rgba(255,255,255,.55);
+		--zh-line:rgba(255,255,255,.09); --zh-line-strong:rgba(255,255,255,.18); --zh-hover:rgba(255,255,255,.06);
+		--zh-code:rgba(255,255,255,.07);
+		box-shadow:0 0 0 1px rgba(255,255,255,.18), 0 12px 32px rgba(0,0,0,.45), 0 2px 8px rgba(0,0,0,.25);
+	}
+	.zbt-prefs .zbt-help-close { background:rgba(255,255,255,.06); }
+	.zbt-prefs .zbt-help-close:hover { background:rgba(255,255,255,.14); color:#fff; }
+	.zbt-prefs .zbt-help-body { scrollbar-color:rgba(255,255,255,.18) transparent; }
 }
 
 /* Corner Smoothing 60%（progressive）：支持 corner-shape 的引擎启用；

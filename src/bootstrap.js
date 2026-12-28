@@ -11,7 +11,7 @@ try { Zotero.debug('[Translation-Notebook] EVALUATED'); } catch (e) {}
  * ============================================================ */
 
 const PLUGIN_ID = 'zotero-better-translate@zrb.local';
-let ZBT_VERSION = '1.4.1';
+let ZBT_VERSION = '1.5.14';
 const LOG_PREF = 'extensions.zotero.bettertranslate.log';
 const LOG_MAX = 60;
 
@@ -199,6 +199,21 @@ const DEFAULT_WORD_PROMPT = '你是资深的英语词汇教学专家，正在讲
 function displayMode(v) { return v === 'bilingual' ? 'bilingual' : 'translation'; }
 const DEFAULT_FONT_SIZE = 13.5;
 
+/* 页面显示设置：
+   sidePages  = 右侧「翻译单词本」可显示的页签（至少保留一个）
+   popupPages = 翻译弹窗里除「翻译」之外额外显示的页签 */
+const SIDE_PAGE_ORDER = ['trans', 'fav', 'read'];
+const POPUP_PAGE_ORDER = ['fav', 'read'];
+function normalizedSidePages(value) {
+	const arr = Array.isArray(value) ? value : SIDE_PAGE_ORDER;
+	const out = SIDE_PAGE_ORDER.filter(k => arr.indexOf(k) >= 0);
+	return out.length ? out : SIDE_PAGE_ORDER.slice();
+}
+function normalizedPopupPages(value) {
+	const arr = Array.isArray(value) ? value : POPUP_PAGE_ORDER;
+	return POPUP_PAGE_ORDER.filter(k => arr.indexOf(k) >= 0);
+}
+
 const DEFAULT_SETTINGS = {
 	ai: {
 		provider: 'deepseek', base: AI_PRESETS.deepseek.base, key: '', model: AI_PRESETS.deepseek.model,
@@ -206,7 +221,7 @@ const DEFAULT_SETTINGS = {
 		thinking: 'off'
 	},
 	dict: { provider: 'youdao', url: DICT_PRESETS.youdao.url, path: '', lang: 'zh', headers: '', keys: {} },
-	ui: { mode: 'auto', display: 'translation', wordLink: true, fontSize: DEFAULT_FONT_SIZE },
+	ui: { mode: 'auto', display: 'translation', wordLink: true, fontSize: DEFAULT_FONT_SIZE, sidePages: SIDE_PAGE_ORDER.slice(), popupPages: POPUP_PAGE_ORDER.slice() },
 	read: { extras: '' },
 	fav: { dir: '' }
 };
@@ -1562,6 +1577,19 @@ collapsible-section.tpz-sec-coll[open] > .tpz-sec-body { flex:1 1 auto !importan
 	background:transparent; padding:4px 8px;
 }
 
+/* ===== 1.5.0 可配置页面显示 ===== */
+.tpz-ov .tpz-tab[hidden] { display:none !important; }
+.tpz-ov .tpz-action[hidden] { display:none !important; }
+.tpz-sec-tab[hidden] { display:none !important; }
+/* 侧栏页签由固定三列改为可伸缩列，隐藏部分页签后剩余页签等分铺满 */
+.tpz-sec-tabs { display:flex; }
+.tpz-sec-tab { flex:1 1 0; width:auto; }
+.tpz-sec-tab.is-last-visible { border-right:none; }
+/* 弹窗页签隐藏后，让可见的首尾页签自己带正确的圆角/分隔线 */
+.tpz-ov .tpz-tabs .tpz-tab.tpz-tab-first-visible { border-left:none; border-radius:var(--ctl-r) 0 0 var(--ctl-r); }
+.tpz-ov .tpz-tabs .tpz-tab.tpz-tab-last-visible { border-radius:0 var(--ctl-r) var(--ctl-r) 0; }
+.tpz-ov .tpz-tabs .tpz-tab.tpz-tab-only-visible { border-left:none; border-radius:var(--ctl-r); }
+
 `;
 
 /* ---------------- 基础 ---------------- */
@@ -1591,6 +1619,7 @@ const docStates = new WeakMap();
 let lastPopupState = null;
 let sideTab = 'fav';
 const docList = [];
+let settingsObserver = null;
 
 function getMainWindows() {
 	try { if (Zotero && typeof Zotero.getMainWindows === 'function') return Zotero.getMainWindows(); } catch (e) {}
@@ -1669,6 +1698,8 @@ function loadSettings() {
 		read: Object.assign({}, DEFAULT_SETTINGS.read, saved.read || {}),
 		fav: Object.assign({}, DEFAULT_SETTINGS.fav, saved.fav || {})
 	};
+	cfg.ui.sidePages = normalizedSidePages(cfg.ui.sidePages);
+	cfg.ui.popupPages = normalizedPopupPages(cfg.ui.popupPages);
 	if (!cfg.ai.keys || typeof cfg.ai.keys !== 'object') cfg.ai.keys = {};
 	cfg.ai.key = cfg.ai.keys[cfg.ai.provider] || (saved.ai && saved.ai.key) || '';
 	if (!cfg.dict.keys || typeof cfg.dict.keys !== 'object') cfg.dict.keys = {};
@@ -1697,6 +1728,39 @@ function loadSettings() {
 function saveSettings(cfg) {
 	try { Services.prefs.setCharPref(PREF_SETTINGS, JSON.stringify(cfg)); } catch (e) {}
 	writeConfigFile(cfg);
+}
+function currentSidePages() {
+	try { return normalizedSidePages((loadSettings().ui || {}).sidePages); } catch (e) { return SIDE_PAGE_ORDER.slice(); }
+}
+function currentPopupPages() {
+	try { return normalizedPopupPages((loadSettings().ui || {}).popupPages); } catch (e) { return POPUP_PAGE_ORDER.slice(); }
+}
+
+/* 按设置显示/隐藏弹窗页签；「翻译」页始终显示。返回当前可见页签。 */
+function applyPopupTabVisibility(st) {
+	const optional = currentPopupPages();
+	const visible = SIDE_PAGE_ORDER.filter(k => k === 'trans' || optional.indexOf(k) >= 0);
+	for (const k of SIDE_PAGE_ORDER) {
+		const b = st && st.tabBtns && st.tabBtns[k];
+		if (!b) continue;
+		const on = visible.indexOf(k) >= 0;
+		b.hidden = !on;
+		b.classList.toggle('tpz-tab-first-visible', on && k === visible[0]);
+		b.classList.toggle('tpz-tab-last-visible', on && k === visible[visible.length - 1]);
+		b.classList.toggle('tpz-tab-only-visible', on && visible.length === 1);
+	}
+	try { if (st && st.favOpenBtn) st.favOpenBtn.hidden = currentSidePages().indexOf('fav') < 0; } catch (e) {}
+	return visible;
+}
+function refreshOpenPopupTabs() {
+	try {
+		for (const doc of docList) {
+			const st = docStates.get(doc);
+			if (!st || !st.ovEl) continue;
+			const visible = applyPopupTabVisibility(st);
+			if (visible.indexOf(st.tab) < 0) setTab(st, 'trans');
+		}
+	} catch (e) {}
 }
 
 /* ---------------- HTTP ---------------- */
@@ -2413,6 +2477,7 @@ function ensureOverlay(st) {
 	}
 	st.tabBtns = { trans: q('tab-trans'), fav: q('tab-fav'), read: q('tab-read') };
 	st.panes = { trans: q('pane-trans'), fav: q('pane-fav'), read: q('pane-read') };
+	try { applyPopupTabVisibility(st); } catch (e) {}
 	st.fbarEl = q('fbar'); st.flistEl = q('flist'); st.fcountEl = q('fcount');
 	st.openFavBtn = q('openfav'); st.rcardEl = q('rcard'); st.tagAllBtn = q('tagall'); st.copyNoteBtn = q('copynote');
 	st.toastEl = q('toast');
@@ -2525,6 +2590,9 @@ function ensureOverlay(st) {
 
 function setTab(st, name) {
 	if (!st.ovEl) return;
+	let visibleTabs = ['trans'];
+	try { visibleTabs = applyPopupTabVisibility(st); } catch (e) {}
+	if (visibleTabs.indexOf(name) < 0) name = 'trans';
 	if (name !== 'fav') {
 		try { if (st.favCloseSort) st.favCloseSort(); } catch (e) {}
 		try { if (st.favExitDel) st.favExitDel(); } catch (e) {}
@@ -4211,6 +4279,10 @@ function onTextSelectionPopup(event) {
 		} catch (e) {}
 		ensureOverlay(st);
 		try {
+			const visibleTabs = applyPopupTabVisibility(st);
+			if (visibleTabs.indexOf(st.tab) < 0) setTab(st, 'trans');
+		} catch (e) {}
+		try {
 			const dark = (st.doc.defaultView.matchMedia && st.doc.defaultView.matchMedia('(prefers-color-scheme: dark)').matches);
 			if (dark !== st.dark) { st.dark = dark; st.ovEl.classList.toggle('tpz-dark', !!dark); }
 		} catch (e) {}
@@ -5001,8 +5073,9 @@ function renderFavSection(body, item) {
 		searchRow.appendChild(filter);
 		const list = el('div', 'tpz-sec-list'); list.textContent = '加载中…';
 		const note = el('div', 'tpz-sec-note'); note.textContent = '文件：' + (favFilePath() || '(未确定)');
-		// ===== 收藏列表顶部：翻译 / 收藏 / 阅读三页签 =====
-		let activeTab = (sideTab === 'trans' || sideTab === 'read') ? sideTab : 'fav';
+		// ===== 收藏列表顶部：翻译 / 收藏 / 阅读三页签（可在设置中配置显示） =====
+		const initialSidePages = currentSidePages();
+		let activeTab = initialSidePages.indexOf(sideTab) >= 0 ? sideTab : (initialSidePages.indexOf('trans') >= 0 ? 'trans' : initialSidePages[0]);
 		const tabs = el('div', 'tpz-sec-tabs'); tabs.setAttribute('role', 'tablist');
 		const tabBtns = {};
 		for (const [k, label] of [['trans', '翻译'], ['fav', '收藏'], ['read', '阅读']]) {
@@ -5298,6 +5371,27 @@ function renderFavSection(body, item) {
 			if (k === 'trans') syncTrans(force);
 			else if (k === 'read') syncRead();
 		};
+		let sidePagesSig = '';
+		const applySidePages = () => {
+			const pages = currentSidePages();
+			const sig = pages.join(',');
+			if (sig === sidePagesSig) return;
+			sidePagesSig = sig;
+			for (const key of SIDE_PAGE_ORDER) {
+				const b = tabBtns[key];
+				if (!b) continue;
+				const on = pages.indexOf(key) >= 0;
+				b.hidden = !on;
+				b.classList.toggle('is-last-visible', on && key === pages[pages.length - 1]);
+			}
+			// 「打开收藏」按钮依赖侧栏收藏页；侧栏隐藏收藏页时一起隐藏，并让剩余按钮等分铺满。
+			try { if (tOpen) tOpen.hidden = pages.indexOf('fav') < 0; } catch (e) {}
+			try { if (tActions) tActions.style.gridTemplateColumns = 'repeat(' + (pages.indexOf('fav') >= 0 ? 3 : 2) + ', minmax(0,1fr))'; } catch (e) {}
+			if (pages.indexOf(activeTab) < 0) {
+				const fallback = pages.indexOf('trans') >= 0 ? 'trans' : pages[0];
+				switchSideTab(fallback, true);
+			}
+		};
 		for (const [k, b] of Object.entries(tabBtns)) b.addEventListener('click', () => switchSideTab(k, true));
 		tCopy.addEventListener('click', () => {
 			const t = outTranslationText(sideTrans).trim() || sideTrans.lastText;
@@ -5311,11 +5405,13 @@ function renderFavSection(body, item) {
 		tOpen.addEventListener('click', () => switchSideTab('fav', true));
 		rTag.addEventListener('click', () => { addVarTags(sideRead, 'all').catch((e) => flash(sideRead, '加入标签失败：' + ((e && e.message) || e))); });
 		rNote.addEventListener('click', () => { copyVarsToNote(sideRead).catch((e) => flash(sideRead, '复制到笔记失败：' + ((e && e.message) || e))); });
+		applySidePages();
 		switchSideTab(activeTab, true);
 		const sidePoll = setInterval(() => {
 			try {
 				if (!root.isConnected) { clearInterval(sidePoll); return; }
 				if (!root.getBoundingClientRect().width) return;
+				applySidePages();
 				if (activeTab === 'trans') syncTrans(false);
 				else if (activeTab === 'read') syncRead();
 			} catch (e) {}
@@ -5361,6 +5457,11 @@ function startup({ id, version, rootURI }, reason) {
 		for (const win of getMainWindows()) registerForWindow(win);
 		ensureGlobalReaderHook();
 		try {
+			if (settingsObserver) { try { Services.prefs.removeObserver(PREF_SETTINGS, settingsObserver); } catch (e) {} }
+			settingsObserver = { observe: () => { refreshOpenPopupTabs(); } };
+			Services.prefs.addObserver(PREF_SETTINGS, settingsObserver);
+		} catch (e) { logErr('settings-observer', e); }
+		try {
 			Zotero.uiReadyPromise.then(() => setTimeout(() => { syncFavsNote().catch(() => {}); }, 4000));
 		} catch (e) { logErr('startup-favs-sync', e); }
 	} catch (e) { _log('startup: ' + e); logErr('startup', e); }
@@ -5386,6 +5487,8 @@ function onMainWindowUnload({ window }) {
 function shutdown(data, reason) {
 	unregisterAll();
 	releaseGlobalReaderHook();
+	try { if (settingsObserver) Services.prefs.removeObserver(PREF_SETTINGS, settingsObserver); } catch (e) {}
+	settingsObserver = null;
 	paneRegistered = false;
 	favSectionRegistered = false;
 	cleanupDocStates();
