@@ -71,7 +71,7 @@
 	min-height: 38px; padding: 4px 0;
 }
 .zbt-prefs .zbt-k { color: var(--zbt-ink); font-size: inherit; line-height: 1.4; }
-.zbt-prefs .zbt-v { display: flex; align-items: center; justify-content: flex-start; min-width: 0; width: 100%; max-width: none; margin: 0; }
+.zbt-prefs .zbt-v { display: flex; align-items: center; justify-content: flex-start; min-width: 0; width: 100%; max-width: none; margin: 0; box-sizing: border-box; }
 .zbt-prefs .zbt-v > * { width: 100%; }
 .zbt-prefs .zbt-v.is-narrow { width: 100%; max-width: none; }
 
@@ -82,15 +82,16 @@
 .zbt-prefs .zbt-row-options > .zbt-k { padding-top: 10px; }
 
 /* 右侧一行内并排放多个控件：下拉框 + 按钮、按钮 + 状态文字 */
-.zbt-prefs .zbt-v-inline { display: flex; align-items: center; gap: 8px; }
+.zbt-prefs .zbt-v-inline { display: flex; align-items: center; gap: 8px; width: 100%; max-width: 100%; box-sizing: border-box; }
 .zbt-prefs .zbt-v-inline > .zbt-btn,
-.zbt-prefs .zbt-v-inline > .zbt-doclink { flex: 0 0 var(--zbt-btn-w); width: var(--zbt-btn-w); min-width: var(--zbt-btn-w); }
-.zbt-prefs .zbt-v-inline > menulist { flex: 1 1 auto; width: auto; min-width: 0; }
+.zbt-prefs .zbt-v-inline > .zbt-doclink { flex: 0 0 var(--zbt-btn-w); width: var(--zbt-btn-w); min-width: var(--zbt-btn-w); max-width: var(--zbt-btn-w); margin: 0; }
+.zbt-prefs .zbt-v-inline > menulist { flex: 1 1 0; width: 0; min-width: 0; max-width: 100%; margin: 0; box-sizing: border-box; }
 .zbt-prefs .zbt-v-inline > .zbt-teststate { flex: 1 1 auto; width: auto; min-width: 0; }
-.zbt-prefs .zbt-v-stack { display: flex; flex-direction: column; gap: 8px; align-items: stretch; }
-.zbt-prefs .zbt-btnline { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; width: 100%; }
+.zbt-prefs .zbt-v-stack { display: flex; flex-direction: column; gap: 8px; align-items: stretch; width: 100%; max-width: 100%; margin: 0; box-sizing: border-box; }
+.zbt-prefs .zbt-v-stack > input { width: 100%; max-width: 100%; margin: 0; box-sizing: border-box; }
+.zbt-prefs .zbt-btnline { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; width: 100%; max-width: 100%; margin: 0; box-sizing: border-box; }
 /* 同行两个按钮等分整列宽度：总宽等于上方同列文本框，左右两端对齐 */
-.zbt-prefs .zbt-btnline > .zbt-btn { flex: 1 1 0; width: auto; min-width: 0; }
+.zbt-prefs .zbt-btnline > .zbt-btn { flex: 1 1 0; width: auto; min-width: 0; max-width: calc((100% - 8px) / 2); margin: 0; }
 /* 仅含按钮的行统一右对齐；测试连接的状态文字显示在按钮左侧 */
 .zbt-prefs .zbt-row-button .zbt-v-inline { justify-content: flex-end; }
 .zbt-prefs #zbt-row-ai-test .zbt-v-inline { flex-direction: row-reverse; justify-content: flex-start; }
@@ -116,13 +117,13 @@
 .zbt-prefs menulist,
 .zbt-prefs input[type="text"],
 .zbt-prefs input[type="password"] {
-	height: var(--zbt-ctl-h); box-sizing: border-box;
+	height: var(--zbt-ctl-h); box-sizing: border-box; margin: 0;
 	border: 1px solid var(--zbt-line); border-radius: var(--zbt-r);
 	background: var(--zbt-ctl); color: var(--zbt-ink);
 	font: inherit; font-size: inherit; padding: 0 9px;
 	appearance: none;
 }
-.zbt-prefs menulist { padding: 0 4px 0 6px; }
+.zbt-prefs menulist { margin: 0; padding: 0 4px 0 6px; max-width: 100%; box-sizing: border-box; }
 .zbt-prefs menulist:hover, .zbt-prefs .zbt-ctl:hover { border-color: color-mix(in srgb, var(--zbt-line) 60%, var(--zbt-ink)); }
 .zbt-prefs menulist:focus-within, .zbt-prefs .zbt-ctl:focus {
 	outline: 2px solid color-mix(in srgb, var(--zbt-accent) 32%, transparent);
