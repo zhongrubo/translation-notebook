@@ -333,7 +333,7 @@ ok('preferences.js 收集 read.fields', /read\.fields\s*=/.test(pjs));
 /* ---------- 设置页：翻译显示 ---------- */
 const prefX = fs.readFileSync(path.join(__dirname, '..', 'src', 'preferences.xhtml'), 'utf8');
 const prefJ = fs.readFileSync(path.join(__dirname, '..', 'src', 'preferences.js'), 'utf8');
-ok('设置页含翻译显示两组卡片', /id="zbt-ui-display"/.test(prefX) && /data-display="translation"/.test(prefX) && /data-display="bilingual"/.test(prefX));
+ok('设置页含翻译显示两个弹出式选项', /id="zbt-ui-display"/.test(prefX) && /value="translation">普通模式/.test(prefX) && /value="bilingual">对照模式/.test(prefX));
 ok('设置页保存 ui.display', /cfg\.ui\.display = displayValue\(\)/.test(prefJ) && /setDisplayValue\(cfg\.ui\.display/.test(prefJ));
 ok('设置页有点词对照开关', /id="zbt-ui-wordlink"/.test(prefX));
 ok('点词对照保存到 ui.wordLink', /cfg\.ui\.wordLink = !!wlBox\.checked/.test(prefJ));

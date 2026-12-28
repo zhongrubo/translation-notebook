@@ -62,20 +62,13 @@
         <html:button type="button" class="zbt-help-btn" data-help="ai-target" aria-label="目标语言使用说明" title="使用说明" aria-haspopup="dialog"><html:span class="zbt-help-disc">?</html:span></html:button>
       </html:div>
 
-      <html:div class="zbt-row zbt-row-options zbt-has-help" id="zbt-row-ui-display">
-        <html:span class="zbt-k">翻译显示</html:span>
+      <html:div class="zbt-row zbt-has-help" id="zbt-row-ui-display">
+        <html:label class="zbt-k" for="zbt-ui-display">翻译显示</html:label>
         <html:div class="zbt-v">
-          <html:div class="zbt-cards is-two zbt-segmented" id="zbt-ui-display" role="radiogroup" aria-label="翻译显示">
-            <html:label class="zbt-card" data-display="translation">
-              <html:input type="radio" name="zbt-display" value="translation"/>
-              <html:span class="zbt-card-t">普通模式</html:span>
-              <html:span class="zbt-card-tag">默认</html:span>
-            </html:label>
-            <html:label class="zbt-card" data-display="bilingual">
-              <html:input type="radio" name="zbt-display" value="bilingual"/>
-              <html:span class="zbt-card-t">对照模式</html:span>
-            </html:label>
-          </html:div>
+          <html:select id="zbt-ui-display" class="zbt-ctl zbt-select" aria-label="翻译显示">
+            <html:option value="translation">普通模式</html:option>
+            <html:option value="bilingual">对照模式</html:option>
+          </html:select>
         </html:div>
         <html:button type="button" class="zbt-help-btn" data-help="ui-display" aria-label="翻译显示使用说明" title="使用说明" aria-haspopup="dialog"><html:span class="zbt-help-disc">?</html:span></html:button>
       </html:div>
@@ -91,24 +84,14 @@
         <html:button type="button" class="zbt-help-btn" data-help="ui-wordlink" aria-label="悬停对照使用说明" title="使用说明" aria-haspopup="dialog"><html:span class="zbt-help-disc">?</html:span></html:button>
       </html:div>
 
-      <html:div class="zbt-row zbt-row-options zbt-has-help" id="zbt-row-ai-thinking">
-        <html:span class="zbt-k">深度思考</html:span>
+      <html:div class="zbt-row zbt-has-help" id="zbt-row-ai-thinking">
+        <html:label class="zbt-k" for="zbt-ai-thinking">深度思考</html:label>
         <html:div class="zbt-v">
-          <html:div class="zbt-cards zbt-segmented" id="zbt-ai-thinking" role="radiogroup" aria-label="深度思考">
-            <html:label class="zbt-card" data-think="off">
-              <html:input type="radio" name="zbt-think" value="off"/>
-              <html:span class="zbt-card-t">快速</html:span>
-              <html:span class="zbt-card-tag">推荐</html:span>
-            </html:label>
-            <html:label class="zbt-card" data-think="auto">
-              <html:input type="radio" name="zbt-think" value="auto"/>
-              <html:span class="zbt-card-t">服务商默认</html:span>
-            </html:label>
-            <html:label class="zbt-card" data-think="on">
-              <html:input type="radio" name="zbt-think" value="on"/>
-              <html:span class="zbt-card-t">严谨</html:span>
-            </html:label>
-          </html:div>
+          <html:select id="zbt-ai-thinking" class="zbt-ctl zbt-select" aria-label="深度思考">
+            <html:option value="off">快速</html:option>
+            <html:option value="auto">服务商默认</html:option>
+            <html:option value="on">严谨</html:option>
+          </html:select>
         </html:div>
         <html:button type="button" class="zbt-help-btn" data-help="ai-thinking" aria-label="深度思考使用说明" title="使用说明" aria-haspopup="dialog"><html:span class="zbt-help-disc">?</html:span></html:button>
       </html:div>

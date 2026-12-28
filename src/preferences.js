@@ -255,13 +255,21 @@
 
 	function cardValue(boxId, fallback) {
 		const box = byId(boxId);
-		const r = box && box.querySelector('input[type=radio]:checked');
+		if (!box) return fallback;
+		if (box.tagName === 'SELECT') return box.value || fallback;
+		const r = box.querySelector('input[type=radio]:checked');
 		return r ? r.value : fallback;
 	}
 	function setCardValue(boxId, v) {
 		const box = byId(boxId);
 		if (!box) return;
 		const want = String(v || '');
+		if (box.tagName === 'SELECT') {
+			const has = Array.from(box.options || []).some((o) => o.value === want);
+			if (has) box.value = want;
+			else if (box.options && box.options.length) box.selectedIndex = 0;
+			return;
+		}
 		box.querySelectorAll('.zbt-card').forEach((card) => {
 			const input = card.querySelector('input[type=radio]');
 			const on = !!input && input.value === want;
