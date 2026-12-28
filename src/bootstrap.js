@@ -11,7 +11,7 @@ try { Zotero.debug('[Translation-Notebook] EVALUATED'); } catch (e) {}
  * ============================================================ */
 
 const PLUGIN_ID = 'zotero-better-translate@zrb.local';
-let ZBT_VERSION = '1.6.25';
+let ZBT_VERSION = '1.6.26';
 const LOG_PREF = 'extensions.zotero.bettertranslate.log';
 const LOG_MAX = 60;
 
@@ -1604,14 +1604,26 @@ collapsible-section.tpz-sec-coll[open] > .tpz-sec-body { flex:1 1 auto !importan
 }
 .tpz-ov:not(.tpz-sideview) .tpz-rrow.is-sub > .tpz-rlab { padding-left:0; }
 .tpz-ov:not(.tpz-sideview) .tpz-rval {
-	flex:0 0 auto; width:100%; min-width:0; min-height:30px; padding:6px 9px;
-	box-sizing:border-box; border:1px solid var(--ctl-line, var(--line));
-	border-radius:var(--r-ctl, 6px); background:rgba(128,128,128,.035);
+	flex:0 0 auto; width:100%; min-width:0; min-height:0; padding:0;
+	box-sizing:border-box; border:none; border-radius:0; background:transparent;
 }
-.tpz-ov.tpz-dark:not(.tpz-sideview) .tpz-rval { background:rgba(255,255,255,.045); }
-.tpz-ov:not(.tpz-sideview) .tpz-rrow.is-added .tpz-rval {
+/* 1.6.26：圆角矩形直接加在可编辑文本框上，不再有外层框 */
+.tpz-ov:not(.tpz-sideview) .tpz-rrow .tpz-fv {
+	display:block; width:100%; min-height:30px; padding:6px 9px; box-sizing:border-box;
+	border:1px solid var(--ctl-line, var(--line)); border-radius:var(--r-ctl, 6px);
+	background:rgba(128,128,128,.035);
+	transition:background-color .12s ease, border-color .12s ease, box-shadow .12s ease;
+}
+.tpz-ov.tpz-dark:not(.tpz-sideview) .tpz-rrow .tpz-fv { background:rgba(255,255,255,.045); }
+.tpz-ov:not(.tpz-sideview) .tpz-rrow.is-added .tpz-fv {
 	border-color:rgba(90,160,100,.35); background:rgba(90,160,100,.06);
 }
+.tpz-ov:not(.tpz-sideview) .tpz-rrow .tpz-fv:hover { background:rgba(120,120,120,.065); }
+.tpz-ov.tpz-dark:not(.tpz-sideview) .tpz-rrow .tpz-fv:hover { background:rgba(255,255,255,.075); }
+.tpz-ov:not(.tpz-sideview) .tpz-rrow .tpz-fv:focus {
+	outline:none; background:#fff; box-shadow:inset 0 0 0 1px rgba(90,120,200,.22);
+}
+.tpz-ov.tpz-dark:not(.tpz-sideview) .tpz-rrow .tpz-fv:focus { background:rgba(255,255,255,.07); }
 .tpz-ov:not(.tpz-sideview) .tpz-rlab .tpz-vname,
 .tpz-ov:not(.tpz-sideview) .tpz-rlab .tpz-lvname {
 	white-space:normal; overflow:visible; text-overflow:clip;
