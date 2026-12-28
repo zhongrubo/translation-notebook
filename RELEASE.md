@@ -1,43 +1,43 @@
-# 发布 Translation-Notebook 1.6.12
+# 发布 Translation-Notebook 1.6.13
 
 ## 产物
 
-- `translation-notebook-1.6.12.xpi`：正式安装包
+- `translation-notebook-1.6.13.xpi`：正式安装包
 - `translation-notebook.xpi`：稳定下载名（内容同最新版）
 - `updates.json`：Zotero 自动更新清单
 - `snap.png`：README / Release 截图
 
 ## 发布
 
-推送 `main` 与 `v1.6.12` 标签后，GitHub Actions 的 `release` workflow 会自动创建 Release 并上传 XPI 与截图。
-也可以使用 `publish.sh v1.6.12`（需要已登录 `gh`）。
+推送 `main` 与 `v1.6.13` 标签后，GitHub Actions 的 `release` workflow 会自动创建 Release 并上传 XPI 与截图。
+也可以使用 `publish.sh v1.6.13`（需要已登录 `gh`）。
 
 ## 手动发布
 
 ```bash
 # 确认版本与 hash
-shasum -a 256 translation-notebook-1.6.12.xpi
-# 3eb27ebc80fb8f916f13a65a741ba245347b6a3064968640a695e274b9f71239
+shasum -a 256 translation-notebook-1.6.13.xpi
+# c030af1728643f337784220cb4656e31490f44c0aa243f54f2b97db8a9a0588a
 
 git add -A
-git commit -m "release: Translation-Notebook 1.6.12"
+git commit -m "release: Translation-Notebook 1.6.13"
 git push origin main
 
 # 标签 + Release（附件名必须与 updates.json 的 update_link 一致）
-git tag -f v1.6.12
-git push -f origin v1.6.12
-gh release create v1.6.12 translation-notebook-1.6.12.xpi snap.png \
-  --title "Translation-Notebook 1.6.12" \
-  --notes "源码、测试与 1.6.12 安装包；详见 README / CHANGELOG。"
+git tag -f v1.6.13
+git push -f origin v1.6.13
+gh release create v1.6.13 translation-notebook-1.6.13.xpi snap.png \
+  --title "Translation-Notebook 1.6.13" \
+  --notes "源码、测试与 1.6.13 安装包；详见 README / CHANGELOG。"
 ```
 
 ## 更新清单
 
 `updates.json` 当前指向：
 
-- 版本：`1.6.12`
-- 下载：`https://github.com/zhongrubo/translation-notebook/releases/download/v1.6.12/translation-notebook-1.6.12.xpi`
-- hash：`sha256:3eb27ebc80fb8f916f13a65a741ba245347b6a3064968640a695e274b9f71239`
+- 版本：`1.6.13`
+- 下载：`https://github.com/zhongrubo/translation-notebook/releases/download/v1.6.13/translation-notebook-1.6.13.xpi`
+- hash：`sha256:c030af1728643f337784220cb4656e31490f44c0aa243f54f2b97db8a9a0588a`
 - 兼容：`7.0` ~ `11.*`
 
 换包后务必重算 hash 并回写 `updates.json`。

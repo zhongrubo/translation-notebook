@@ -90,22 +90,22 @@
 .zbt-prefs .zbt-v-stack { display: flex; flex-direction: column; gap: 8px; align-items: stretch; }
 .zbt-prefs .zbt-btnline { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
 
-/* 悬停对照：方形复选框放在与文本框等高的圆角矩形框内并居中 */
+/* 悬停对照：标准开关，轨道与文本框同高并右对齐 */
 .zbt-prefs .zbt-check {
-	box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-	height: var(--zbt-ctl-h); min-height: var(--zbt-ctl-h); width: calc((100% - 8px) / 2); padding: 0 12px;
-	border: 1px solid var(--zbt-line); border-radius: var(--zbt-r); background: var(--zbt-ctl);
+	box-sizing: border-box; display: inline-flex; align-items: center; justify-content: flex-start;
+	height: var(--zbt-ctl-h); min-height: var(--zbt-ctl-h); width: 48px; min-width: 48px; padding: 0 3px;
+	margin-inline-start: auto;
+	border: 1px solid color-mix(in srgb, var(--zbt-line) 85%, transparent); border-radius: 999px; background: var(--zbt-ctl);
 	font-size: inherit; line-height: 1.35; cursor: pointer; user-select: none;
-	transition: border-color .12s ease, background-color .12s ease;
+	transition: border-color .16s ease, background-color .16s ease;
 }
 .zbt-prefs .zbt-check:hover { border-color: color-mix(in srgb, var(--zbt-line) 55%, var(--zbt-ink)); }
-.zbt-prefs .zbt-check.is-on {
-	background: var(--zbt-tint);
-	border-color: color-mix(in srgb, var(--zbt-accent) 38%, var(--zbt-line));
+.zbt-prefs .zbt-check.is-on { background: var(--zbt-accent); border-color: var(--zbt-accent); }
+.zbt-prefs .zbt-check:focus-within {
+	outline: 2px solid color-mix(in srgb, var(--zbt-accent) 45%, transparent); outline-offset: 2px;
+	border-color: var(--zbt-accent);
 }
-.zbt-prefs .zbt-check:focus-within { border-color: color-mix(in srgb, var(--zbt-accent) 45%, var(--zbt-line)); }
 .zbt-prefs .zbt-check input { margin: 0; accent-color: var(--zbt-accent); flex: none; }
-
 /* ---------- 控件 ---------- */
 .zbt-prefs .zbt-ctl,
 .zbt-prefs menulist,
@@ -166,6 +166,17 @@
 .zbt-prefs .zbt-card-check input[type="checkbox"]:focus-visible,
 .zbt-prefs .zbt-field input[type="checkbox"]:focus-visible,
 .zbt-prefs .zbt-check input[type="checkbox"]:focus-visible { outline: 2px solid color-mix(in srgb, var(--zbt-accent) 45%, transparent); outline-offset: 2px; }
+/* 开关滑块：白色圆形，开启时右移 */
+.zbt-prefs .zbt-check input[type="checkbox"] {
+	box-sizing: border-box; width: 24px; height: 24px; flex: 0 0 24px;
+	margin: 0; padding: 0; border: 1px solid color-mix(in srgb, var(--zbt-line) 85%, transparent); border-radius: 50%;
+	background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.18); cursor: pointer;
+	transition: transform .16s ease, border-color .16s ease, background-color .16s ease;
+}
+.zbt-prefs .zbt-check input[type="checkbox"]:checked { border-color: transparent; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.18); }
+.zbt-prefs .zbt-check.is-on input[type="checkbox"] { transform: translateX(16px); }
+.zbt-prefs .zbt-check input[type="checkbox"]:focus-visible { outline: none; }
+
 .zbt-prefs .zbt-card-t { display: block; font-size: inherit; font-weight: 400; line-height: 1.35; white-space: nowrap; }
 .zbt-prefs .zbt-card-d { display: block; margin-top: 2px; color: var(--zbt-sub); font-size: inherit; line-height: 1.45; }
 .zbt-prefs .zbt-card-tag {
