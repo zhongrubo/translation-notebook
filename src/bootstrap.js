@@ -11,7 +11,7 @@ try { Zotero.debug('[Translation-Notebook] EVALUATED'); } catch (e) {}
  * ============================================================ */
 
 const PLUGIN_ID = 'zotero-better-translate@zrb.local';
-let ZBT_VERSION = '1.6.55';
+let ZBT_VERSION = '1.6.56';
 const LOG_PREF = 'extensions.zotero.bettertranslate.log';
 const LOG_MAX = 60;
 
@@ -2157,6 +2157,36 @@ collapsible-section.tpz-sec-coll[open] > .tpz-sec-body { flex:1 1 auto !importan
 .tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rval > .tpz-rdel,
 .tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-clabel > .tpz-rdel {
 	border-color:rgba(128,128,128,.22);
+}
+
+/* ===== 1.6.56 右侧阅读页：圆形操作按钮整体更浅、存在感更低 ===== */
+.tpz-sec .tpz-ov.tpz-sideview {
+	--tpz-act-bg: linear-gradient(180deg, #ffffff 0%, #fafafb 100%);
+	--tpz-act-tex: rgba(120,120,130,.018);
+	--tpz-act-shadow: inset 0 1px 0 rgba(255,255,255,.90), 0 1px 1px rgba(0,0,0,.008);
+}
+.tpz-sec .tpz-ov.tpz-sideview.tpz-dark {
+	--tpz-act-bg: linear-gradient(180deg, #3d3d45 0%, #37373f 100%);
+	--tpz-act-tex: rgba(255,255,255,.025);
+	--tpz-act-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 1px 1px rgba(0,0,0,.15);
+}
+.tpz-sec .tpz-ov.tpz-sideview .tpz-radd,
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-clabel > .tpz-radd,
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rlab .tpz-vbtn,
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rlab > .tpz-rdel,
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rval > .tpz-rdel,
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-clabel > .tpz-rdel {
+	border-color:rgba(128,128,128,.14);
+	color:rgba(99,99,106,.68);
+}
+.tpz-sec .tpz-ov.tpz-sideview.tpz-dark .tpz-radd,
+.tpz-sec .tpz-ov.tpz-sideview.tpz-dark .tpz-card .tpz-clabel > .tpz-radd,
+.tpz-sec .tpz-ov.tpz-sideview.tpz-dark .tpz-card .tpz-rlab .tpz-vbtn,
+.tpz-sec .tpz-ov.tpz-sideview.tpz-dark .tpz-card .tpz-rlab > .tpz-rdel,
+.tpz-sec .tpz-ov.tpz-sideview.tpz-dark .tpz-card .tpz-rval > .tpz-rdel,
+.tpz-sec .tpz-ov.tpz-sideview.tpz-dark .tpz-card .tpz-clabel > .tpz-rdel {
+	border-color:rgba(255,255,255,.10);
+	color:rgba(226,226,234,.62);
 }
 
 `;
