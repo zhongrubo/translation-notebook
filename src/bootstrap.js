@@ -11,7 +11,7 @@ try { Zotero.debug('[Translation-Notebook] EVALUATED'); } catch (e) {}
  * ============================================================ */
 
 const PLUGIN_ID = 'zotero-better-translate@zrb.local';
-let ZBT_VERSION = '1.6.58';
+let ZBT_VERSION = '1.6.59';
 const LOG_PREF = 'extensions.zotero.bettertranslate.log';
 const LOG_MAX = 60;
 
@@ -2233,33 +2233,22 @@ collapsible-section.tpz-sec-coll[open] > .tpz-sec-body { flex:1 1 auto !importan
 	border-color:rgba(255,255,255,.12); background:rgba(255,255,255,.06);
 }
 
-/* ===== 1.6.58 右侧阅读页：变量操作收为「⋯」菜单 ===== */
-.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rlab .tpz-vname { padding-right:28px; }
-.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rlab .tpz-vmore { right:6px; }
-.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rlab .tpz-vmore svg { width:10px; height:10px; stroke:none; }
-.tpz-vmenu {
-	position:fixed; z-index:2147483600; box-sizing:border-box; min-width:124px; padding:4px;
-	border:1px solid rgba(128,128,128,.16); border-radius:8px;
-	background:#fff; color:#2f2f36;
-	box-shadow:0 8px 24px rgba(0,0,0,.14), 0 1px 3px rgba(0,0,0,.06);
-	font-family:inherit; font-size:13px; line-height:1.2;
+/* ===== 1.6.59 变量名称框内的按钮仅悬停/聚焦时显示 ===== */
+@media (hover:hover) {
+	.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rrow.is-var .tpz-rlab .tpz-vbtn,
+	.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rrow.is-var .tpz-rlab > .tpz-rdel {
+		opacity:0;
+		pointer-events:none;
+		transition:opacity .14s ease, background-color .14s ease, border-color .14s ease, color .14s ease, box-shadow .14s ease, transform .14s ease;
+	}
+	.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rrow.is-var .tpz-rlab:hover .tpz-vbtn,
+	.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rrow.is-var .tpz-rlab:hover > .tpz-rdel,
+	.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rrow.is-var .tpz-rlab:focus-within .tpz-vbtn,
+	.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rrow.is-var .tpz-rlab:focus-within > .tpz-rdel {
+		opacity:1;
+		pointer-events:auto;
+	}
 }
-.tpz-vmenu.tpz-dark {
-	background:#2b2b33; color:#e7e7ee; border-color:rgba(255,255,255,.14);
-	box-shadow:0 8px 24px rgba(0,0,0,.40);
-}
-.tpz-vmenu-item {
-	display:flex; align-items:center; width:100%; height:30px; padding:0 10px; margin:0;
-	border:none; border-radius:5px; background:transparent; color:inherit;
-	font:inherit; text-align:left; cursor:pointer; box-sizing:border-box;
-	appearance:none; -moz-appearance:none; max-height:none;
-}
-.tpz-vmenu-item + .tpz-vmenu-item { margin-top:2px; }
-.tpz-vmenu-item:hover { background:rgba(128,128,128,.10); }
-.tpz-vmenu-item:focus-visible { outline:2px solid rgba(64,114,229,.35); outline-offset:-2px; }
-.tpz-vmenu-item.is-danger { color:#b23b34; }
-.tpz-vmenu.tpz-dark .tpz-vmenu-item:hover { background:rgba(255,255,255,.08); }
-.tpz-vmenu.tpz-dark .tpz-vmenu-item.is-danger { color:#ff8f86; }
 
 `;
 
@@ -4576,89 +4565,10 @@ async function ensureVars(st) {
 	} finally { if (token === st._varsSeq) st.varsBusy = false; }
 	if (token === st._varsSeq) renderReadPane(st);
 }
-let varMenuCleanup = null;
-function closeVarMenu(doc) {
-	try {
-		if (doc) {
-			const m = doc.querySelector('.tpz-vmenu');
-			if (m) m.remove();
-			const open = doc.querySelector('.tpz-vmore[aria-expanded="true"]');
-			if (open) open.setAttribute('aria-expanded', 'false');
-		}
-		if (varMenuCleanup) { const f = varMenuCleanup; varMenuCleanup = null; f(); }
-	} catch (e) {}
-}
-function openVarMenu(st, anchor, onTag, onDel) {
-	const doc = st && st.doc;
-	if (!doc || !anchor) return;
-	try {
-		closeVarMenu(doc);
-		const menu = elOf(doc, 'div', 'tpz-vmenu');
-		menu.setAttribute('role', 'menu');
-		if (st.dark) menu.classList.add('tpz-dark');
-		const addItem = (label, cls, fn) => {
-			const b = elOf(doc, 'button', 'tpz-vmenu-item' + (cls ? ' ' + cls : ''), label);
-			b.type = 'button';
-			b.setAttribute('role', 'menuitem');
-			b.addEventListener('click', (ev) => {
-				ev.preventDefault(); ev.stopPropagation();
-				closeVarMenu(doc);
-				fn && fn();
-			});
-			menu.appendChild(b);
-		};
-		addItem('加入标签', '', onTag);
-		if (onDel) addItem('删除变量', 'is-danger', onDel);
-		(doc.body || doc.documentElement).appendChild(menu);
-		anchor.setAttribute('aria-expanded', 'true');
-		const r = anchor.getBoundingClientRect();
-		const win = doc.defaultView;
-		const vw = (win && win.innerWidth) || 1024;
-		const vh = (win && win.innerHeight) || 768;
-		const mw = menu.offsetWidth || 124;
-		const mh = menu.offsetHeight || 64;
-		let left = r.right - mw;
-		left = Math.max(8, Math.min(left, Math.max(8, vw - mw - 8)));
-		let top = r.bottom + 4;
-		if (top + mh > vh - 8) top = Math.max(8, r.top - mh - 4);
-		menu.style.left = left + 'px';
-		menu.style.top = top + 'px';
-		const cleanup = () => {
-			doc.removeEventListener('pointerdown', onDown, true);
-			doc.removeEventListener('keydown', onKey, true);
-			if (win) {
-				win.removeEventListener('scroll', onScroll, true);
-				win.removeEventListener('resize', onResize, true);
-			}
-			if (varMenuCleanup === cleanup) varMenuCleanup = null;
-		};
-		const close = () => { closeVarMenu(doc); };
-		const onDown = (ev) => { if (menu.contains(ev.target) || anchor.contains(ev.target)) return; close(); };
-		const onKey = (ev) => {
-			if (ev.key !== 'Escape') return;
-			ev.preventDefault();
-			close();
-			try { anchor.focus({ preventScroll: true }); } catch (e) { try { anchor.focus(); } catch (e2) {} }
-		};
-		const onScroll = () => close();
-		const onResize = () => close();
-		varMenuCleanup = cleanup;
-		doc.addEventListener('pointerdown', onDown, true);
-		doc.addEventListener('keydown', onKey, true);
-		if (win) {
-			win.addEventListener('scroll', onScroll, true);
-			win.addEventListener('resize', onResize, true);
-		}
-		const first = menu.querySelector('.tpz-vmenu-item');
-		if (first) {
-			try { first.focus({ preventScroll: true }); } catch (e) { try { first.focus(); } catch (e2) {} }
-		}
-	} catch (e) { logErr('var-menu', e); }
-}
 function varRow(st, kind, idx, v, sec, onDel) {
 	const doc = st.doc;
-	const tagPrefix = kind === 'iv' ? '自变量：' : (kind === 'dv' ? '因变量：' : '无关变量：');
-	const tag = tagPrefix + (v.name || '');
+	const taggable = kind === 'iv' || kind === 'dv';
+	const tag = (kind === 'iv' ? '自变量：' : '因变量：') + (v.name || '');
 	const ed = (cls, text, fn) => {
 		const el = elOf(doc, 'span', cls, text || '');
 		el.contentEditable = 'true';
@@ -4674,7 +4584,7 @@ function varRow(st, kind, idx, v, sec, onDel) {
 		if (isSub) row.classList.add('is-sub');
 		if (labParts.some(x => x && x.classList && x.classList.contains('tpz-vname'))) row.classList.add('is-var');
 		sec._alt++;
-		if (st.addedTags && st.addedTags.has(tag)) row.classList.add('is-added');
+		if (taggable && st.addedTags && st.addedTags.has(tag)) row.classList.add('is-added');
 		const lab = elOf(doc, 'div', 'tpz-rlab');
 		labParts.forEach(x => x && lab.appendChild(x));
 		if (extraLab) lab.appendChild(extraLab);
@@ -4685,25 +4595,20 @@ function varRow(st, kind, idx, v, sec, onDel) {
 		sec.appendChild(row);
 		return row;
 	};
-	const mkMoreBtn = () => {
-		const b = elOf(doc, 'button', 'tpz-vbtn tpz-vmore');
+	const mkTagBtn = () => {
+		const b = elOf(doc, 'button', 'tpz-vbtn');
 		b.type = 'button';
-		b.title = '变量操作';
-		b.setAttribute('aria-label', '变量操作');
-		b.setAttribute('aria-haspopup', 'menu');
-		b.setAttribute('aria-expanded', 'false');
-		const svg = svgEl(doc, 'svg', { viewBox: '0 0 16 16', fill: 'currentColor', 'aria-hidden': 'true' });
-		[4, 8, 12].forEach(cx => svg.appendChild(svgEl(doc, 'circle', { cx: String(cx), cy: '8', r: '1.2' })));
+		b.title = (kind === 'iv' ? '把该自变量' : '把该因变量') + '加入 Zotero 标签';
+		const svg = svgEl(doc, 'svg', { viewBox: '0 0 16 16', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.3', 'shape-rendering': 'geometricPrecision', 'stroke-linejoin': 'round' });
+		svg.appendChild(svgEl(doc, 'path', { d: 'M2.6 3.1h4.2l6.2 6.2-4.1 4.1-6.3-6.3V3.1Z' }));
+		svg.appendChild(svgEl(doc, 'circle', { cx: '5.3', cy: '5.8', r: '.85' }));
 		b.replaceChildren(svg);
-		b.addEventListener('click', (e) => {
-			e.stopPropagation();
-			openVarMenu(st, b, () => { addVarTags(st, { kind, idx }); }, onDel);
-		});
+		b.addEventListener('click', (e) => { e.stopPropagation(); addVarTags(st, { kind, idx }); });
 		return b;
 	};
 	const nameEl = ed('tpz-vname', v.name, (t) => { v.name = t; sizeReadLabels(sec.closest('.tpz-card')); });
 	const badge = (kind === 'iv' && v.type) ? elOf(doc, 'span', 'tpz-badge ' + (v.type === 'within' ? 'within' : 'between'), v.type === 'within' ? '被试内' : '被试间') : null;
-	const nameRow = addRow([nameEl, mkMoreBtn()], v.definition, (t) => { v.definition = t; }, false, null);
+	const nameRow = addRow([nameEl, taggable ? mkTagBtn() : null], v.definition, (t) => { v.definition = t; }, false, onDel ? readDelBtn(doc, onDel) : null);
 	if (badge) {
 		const badgeLine = elOf(doc, 'div', 'tpz-rbadgeline');
 		badgeLine.appendChild(badge);
@@ -5177,8 +5082,6 @@ async function addVarTags(st, which) {
 		const x = ivs[which.idx]; if (x && x.name) { tags.push('自变量：' + x.name); keys.push('iv:' + x.name); }
 	} else if (which && which.kind === 'dv') {
 		const x = dvs[which.idx]; if (x && x.name) { tags.push('因变量：' + x.name); keys.push('dv:' + x.name); }
-	} else if (which && which.kind === 'cv') {
-		const x = cvs[which.idx]; if (x && x.name) { tags.push('无关变量：' + x.name); keys.push('cv:' + x.name); }
 	}
 	if (!tags.length) { flash(st, '没有可加入的变量'); return; }
 	const id = st.itemId | 0;
