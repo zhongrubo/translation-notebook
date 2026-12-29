@@ -11,7 +11,7 @@ try { Zotero.debug('[Translation-Notebook] EVALUATED'); } catch (e) {}
  * ============================================================ */
 
 const PLUGIN_ID = 'zotero-better-translate@zrb.local';
-let ZBT_VERSION = '1.6.52';
+let ZBT_VERSION = '1.6.53';
 const LOG_PREF = 'extensions.zotero.bettertranslate.log';
 const LOG_MAX = 60;
 
@@ -3071,7 +3071,7 @@ function ensureOverlay(st) {
 		<div class="tpz-pane" data-e="pane-read" hidden>
 			<div class="tpz-card" data-e="rcard"></div>
 			<div class="tpz-readbar">
-				<button type="button" class="tpz-tagbtn" data-e="tagall">加入全部标签</button>
+				<button type="button" class="tpz-tagbtn" data-e="tagall">全部变量加入标签</button>
 				<button type="button" class="tpz-tagbtn" data-e="copynote">复制到笔记</button>
 				${zoom}
 			</div>
@@ -4625,7 +4625,7 @@ function renderReadPane(st) {
 		(head || sec).appendChild(b);
 	};
 	let fieldNo = 0;
-	const nextFieldLabel = (label) => (++fieldNo) + '. ' + label;
+	const nextFieldLabel = (label) => '# ' + (++fieldNo) + ' ' + label;
 
 	if (keys.indexOf('design') >= 0) {
 		const sec = mkSection(nextFieldLabel('实验设计'), '');
@@ -4701,7 +4701,7 @@ function renderReadPane(st) {
 		|| !!String(v.design || '').trim()
 		|| v.items.some(filled);
 	if (!hasAny) box.appendChild(elOf(doc, 'div', 'tpz-empty', '未抽取到内容：可在设置 → 阅读页勾选要分析的字段，再选中文本重试'));
-	if (st.tagAllBtn) st.tagAllBtn.disabled = !(ivs.length || dvs.length);
+	if (st.tagAllBtn) st.tagAllBtn.disabled = !(ivs.length || dvs.length || cvs.length);
 	if (st.copyNoteBtn) st.copyNoteBtn.disabled = !hasAny;
 	sizeReadLabels(box);
 	syncReadScrollbar(st);
@@ -4915,11 +4915,13 @@ async function addVarTags(st, which) {
 	if (!v || v.error) { flash(st, '还没有可加入的变量'); return; }
 	const ivs = Array.isArray(v.ivs) ? v.ivs : [];
 	const dvs = Array.isArray(v.dvs) ? v.dvs : [];
+	const cvs = Array.isArray(v.cvs) ? v.cvs : [];
 	let tags = [];
 	let keys = [];
 	if (which === 'all') {
 		ivs.forEach(x => { if (x && x.name) { tags.push('自变量：' + x.name); keys.push('iv:' + x.name); } });
 		dvs.forEach(x => { if (x && x.name) { tags.push('因变量：' + x.name); keys.push('dv:' + x.name); } });
+		cvs.forEach(x => { if (x && x.name) { tags.push('无关变量：' + x.name); keys.push('cv:' + x.name); } });
 	} else if (which && which.kind === 'iv') {
 		const x = ivs[which.idx]; if (x && x.name) { tags.push('自变量：' + x.name); keys.push('iv:' + x.name); }
 	} else if (which && which.kind === 'dv') {
@@ -6270,7 +6272,7 @@ function renderFavSection(body, item) {
 		const readView = el('div', 'tpz-ov tpz-sideview');
 		const rCard = el('div', 'tpz-card');
 		const rBar = el('div', 'tpz-readbar');
-		const rTag = el('button', 'tpz-tagbtn'); rTag.type = 'button'; rTag.textContent = '加入全部标签';
+		const rTag = el('button', 'tpz-tagbtn'); rTag.type = 'button'; rTag.textContent = '全部变量加入标签';
 		const rNote = el('button', 'tpz-tagbtn'); rNote.type = 'button'; rNote.textContent = '复制到笔记';
 		rBar.appendChild(rTag); rBar.appendChild(rNote);
 		readView.appendChild(rCard); readView.appendChild(rBar);

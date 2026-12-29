@@ -84,7 +84,9 @@ for (const btn of ['data-e="copy"', 'data-e="fav"', 'data-e="favopen"', 'data-e=
 	ok('模板含 ' + btn, tpl.includes(btn));
 }
 ok('收藏页有打开本地收藏按钮', tpl.includes('data-e="openfav"') && tpl.includes('打开本地收藏'));
-ok('阅读页有加入全部标签', tpl.includes('data-e="tagall"') && tpl.includes('加入全部标签'));
+ok('弹窗阅读页按钮改为全部变量加入标签', tpl.includes('data-e="tagall"') && tpl.includes('全部变量加入标签') && !/加入全部标签/.test(code));
+ok('右侧阅读页按钮改为全部变量加入标签', /const rTag = el\('button', 'tpz-tagbtn'\); rTag\.type = 'button'; rTag\.textContent = '全部变量加入标签';/.test(code));
+ok('全部变量加入标签同时包含无关变量', /async function addVarTags[\s\S]{0,500}const cvs = Array\.isArray\(v\.cvs\) \? v\.cvs : \[\];/.test(code) && code.includes("cvs.forEach(x => { if (x && x.name) { tags.push('无关变量：' + x.name); keys.push('cv:' + x.name); } });") && /st\.tagAllBtn\.disabled = !\(ivs\.length \|\| dvs\.length \|\| cvs\.length\)/.test(code));
 ok('翻译/收藏/阅读三页都有字号按钮', (tpl.match(/\$\{zoom\}/g) || []).length === 3);
 ok('收藏页有字号按钮', /data-e="fcount"><\/span>[^]*?\$\{zoom\}/.test(tpl));
 ok('阅读页有字号按钮', /data-e="tagall"[^]*?\$\{zoom\}/.test(tpl));
@@ -341,7 +343,7 @@ ok('阅读页字段标题统一加粗', /\.tpz-sec \.tpz-ov\.tpz-sideview \.tpz-
 ok('实验设计标题行删除按钮为 16px 圆形并右对齐', /\.tpz-sec \.tpz-ov\.tpz-sideview \.tpz-card \.tpz-clabel > \.tpz-rdel \{\s*position:static; top:auto; right:auto;\s*flex:0 0 16px; width:16px; min-width:16px;\s*height:16px !important; min-height:16px !important;\s*margin:0 0 0 auto;/.test(css));
 ok('圆形按钮降低阴影并加入浅灰纹理', /--tpz-act-bg: linear-gradient\(180deg, #f7f7f8 0%, #ededf0 100%\);/.test(css) && /--tpz-act-tex: rgba\(120,120,130,\.06\);/.test(css) && /--tpz-act-shadow: 0 1px 1px rgba\(0,0,0,\.04\);/.test(css) && /background-image: repeating-linear-gradient\(135deg, var\(--tpz-act-tex\) 0 1px, transparent 1px 3px\), var\(--tpz-act-bg\);/.test(css) && /box-shadow: var\(--tpz-act-shadow\);/.test(css));
 ok('圆形按钮悬停阴影同步降低', /box-shadow: 0 1px 2px rgba\(64,114,229,\.10\);/.test(css) && /\.tpz-sec \.tpz-ov\.tpz-sideview \.tpz-card \.tpz-rdel:hover \{[\s\S]{0,260}box-shadow: 0 1px 2px rgba\(178,59,52,\.10\);/.test(css));
-ok('阅读页顶层字段标题按显示顺序编号', /let fieldNo = 0;\s*const nextFieldLabel = \(label\) => \(\+\+fieldNo\) \+ '\. ' \+ label;/.test(code) && /mkSection\(nextFieldLabel\('实验设计'\)/.test(code) && /mkSection\(nextFieldLabel\('自变量'\)/.test(code) && /mkSection\(nextFieldLabel\('因变量'\)/.test(code) && /mkSection\(nextFieldLabel\('无关变量'\)/.test(code) && /nextFieldLabel\(g\.label\)/.test(code));
+ok('阅读页顶层字段标题按 # 1 格式顺序编号', /let fieldNo = 0;\s*const nextFieldLabel = \(label\) => '# ' \+ \(\+\+fieldNo\) \+ ' ' \+ label;/.test(code) && /mkSection\(nextFieldLabel\('实验设计'\)/.test(code) && /mkSection\(nextFieldLabel\('自变量'\)/.test(code) && /mkSection\(nextFieldLabel\('因变量'\)/.test(code) && /mkSection\(nextFieldLabel\('无关变量'\)/.test(code) && /nextFieldLabel\(g\.label\)/.test(code));
 ok('按钮阴影更白且纹理更细', /--tpz-act-bg: linear-gradient\(180deg, #f9f9fa 0%, #f0f0f2 100%\);/.test(css) && /--tpz-act-tex: rgba\(120,120,130,\.045\);/.test(css) && /--tpz-act-shadow: inset 0 1px 0 rgba\(255,255,255,\.92\), 0 1px 1px rgba\(0,0,0,\.025\);/.test(css) && /repeating-linear-gradient\(135deg, var\(--tpz-act-tex\) 0 \.5px, transparent \.5px 2px\)/.test(css) && /box-shadow: inset 0 1px 0 rgba\(255,255,255,\.98\), 0 1px 2px rgba\(64,114,229,\.06\);/.test(css));
 ok('变量名称框为叠放的圆形按钮预留文字空间', /\.tpz-sec \.tpz-ov\.tpz-sideview \.tpz-card \.tpz-rlab:not\(:has\(\.tpz-vbtn\)\) \.tpz-vname \{\s*padding-right:28px;\s*\}/.test(css));
 const px = require('fs').readFileSync(__dirname + '/../src/preferences.xhtml', 'utf8');
