@@ -11,7 +11,7 @@ try { Zotero.debug('[Translation-Notebook] EVALUATED'); } catch (e) {}
  * ============================================================ */
 
 const PLUGIN_ID = 'zotero-better-translate@zrb.local';
-let ZBT_VERSION = '1.6.64';
+let ZBT_VERSION = '1.6.65';
 const LOG_PREF = 'extensions.zotero.bettertranslate.log';
 const LOG_MAX = 60;
 
@@ -2932,6 +2932,12 @@ collapsible-section.tpz-sec-coll[open] > .tpz-sec-body { flex:1 1 auto !importan
 	line-height:1;
 	letter-spacing:normal;
 	color:var(--tpz-action-ink);
+}
+
+/* ===== 1.6.65 右侧侧边栏：翻译/收藏/阅读三页签文字颜色加深 ===== */
+.tpz-sec .tpz-sec-tab { color:#5a5a63; }
+@media (prefers-color-scheme: dark) {
+	.tpz-sec .tpz-sec-tab { color:#c4c4cd; }
 }
 
 `;
