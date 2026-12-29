@@ -266,6 +266,18 @@
 	border-color: color-mix(in srgb, var(--zbt-accent) 38%, var(--zbt-line));
 }
 .zbt-prefs .zbt-field:focus-within { border-color: color-mix(in srgb, var(--zbt-accent) 45%, var(--zbt-line)); }
+/* 分析字段：选中顺序徽标，左上角蓝色实心圆 + 白色数字，尺寸与右上角删除按钮一致（18px） */
+.zbt-prefs .zbt-field[data-order]::before {
+	content: attr(data-order);
+	position: absolute; top: -6px; inset-inline-start: -6px; z-index: 3;
+	box-sizing: border-box; width: 18px; height: 18px;
+	display: flex; align-items: center; justify-content: center;
+	padding: 0; margin: 0; border: 1px solid #fff; border-radius: 50%;
+	background: var(--zbt-accent); color: #fff;
+	font-size: 11px; font-weight: 600; line-height: 1; text-align: center;
+	box-shadow: 0 1px 2px rgba(0,0,0,.18);
+	pointer-events: none;
+}
 
 /* 用户添加的分析字段：文字居中，悬停时右上角出现红底白叉删除按钮 */
 .zbt-prefs .zbt-field-custom { cursor: default; padding: 0 6px; }

@@ -684,13 +684,61 @@
 			tip.style.top = top + 'px';
 		} catch (e) {}
 	}
-	function appendCustomFieldCard(box, name, selected) {
+	function readOrderFromCfg(cfg) {
+		const r = (cfg && cfg.read) || {};
+		const rawFields = (Array.isArray(r.fields) && r.fields.length) ? r.fields : DEFAULT_FIELDS;
+		const fields = [...new Set(rawFields.filter(k => k))];
+		const extras = parseCustomFields(r.extras);
+		const selectedCustom = Array.isArray(r.extrasSelected) ? new Set(r.extrasSelected.map(String)) : null;
+		const customs = selectedCustom ? extras.filter(n => selectedCustom.has(n)) : extras.slice();
+		const valid = new Set(fields.concat(customs.map(n => 'x:' + n)));
+		let order = Array.isArray(r.order) ? r.order.map(String).filter(id => valid.has(id)) : [];
+		order = [...new Set(order)];
+		const legacy = [];
+		for (const k of ['design', 'iv', 'dv', 'cv']) if (fields.indexOf(k) >= 0) legacy.push(k);
+		fields.forEach(k => { if (['design', 'iv', 'dv', 'cv'].indexOf(k) < 0) legacy.push(k); });
+		customs.forEach(n => legacy.push('x:' + n));
+		legacy.forEach(id => { if (order.indexOf(id) < 0) order.push(id); });
+		return order;
+	}
+	function fieldPresetIndex(id) {
+		const list = fieldPresets();
+		for (let i = 0; i < list.length; i++) if (list[i][0] === id) return i;
+		return 9999;
+	}
+	function reorderFieldChoices(box, preferred) {
+		if (!box) return;
+		const cards = Array.from(box.querySelectorAll('.zbt-field'));
+		const on = cards.filter(el => el.classList.contains('is-on'));
+		const off = cards.filter(el => !el.classList.contains('is-on'));
+		if (Array.isArray(preferred) && preferred.length) {
+			const pos = new Map(preferred.map((id, i) => [id, i]));
+			const rank = (el) => {
+				const id = el.getAttribute('data-field-id') || '';
+				return pos.has(id) ? pos.get(id) : 9999;
+			};
+			on.sort((a, b) => rank(a) - rank(b));
+		}
+		off.sort((a, b) => {
+			const ac = a.classList.contains('zbt-field-custom');
+			const bc = b.classList.contains('zbt-field-custom');
+			if (ac !== bc) return ac ? 1 : -1;
+			if (!ac) return fieldPresetIndex(a.getAttribute('data-field-id')) - fieldPresetIndex(b.getAttribute('data-field-id'));
+			return (parseInt(a.getAttribute('data-created'), 10) || 0) - (parseInt(b.getAttribute('data-created'), 10) || 0);
+		});
+		[...on, ...off].forEach(el => box.appendChild(el));
+		on.forEach((el, i) => el.setAttribute('data-order', String(i + 1)));
+		off.forEach(el => el.removeAttribute('data-order'));
+	}
+	function appendCustomFieldCard(box, name, selected, created) {
 		const label = String(name || '').trim();
 		if (!box || !label) return null;
 		const item = document.createElementNS('http://www.w3.org/1999/xhtml', 'div');
 		const on = selected !== false;
 		item.className = 'zbt-field zbt-field-custom' + (on ? ' is-on' : '');
 		item.setAttribute('data-name', label);
+		item.setAttribute('data-field-id', 'x:' + label);
+		item.setAttribute('data-created', String(created == null ? 0 : created));
 		item.setAttribute('role', 'checkbox');
 		item.setAttribute('aria-checked', on ? 'true' : 'false');
 		item.tabIndex = 0;
@@ -708,6 +756,7 @@
 			e.preventDefault(); e.stopPropagation();
 			hideTip();
 			item.remove();
+			reorderFieldChoices(box);
 			persist();
 		});
 		const showTipIfTruncated = () => {
@@ -725,6 +774,7 @@
 			const on2 = !item.classList.contains('is-on');
 			item.classList.toggle('is-on', on2);
 			item.setAttribute('aria-checked', on2 ? 'true' : 'false');
+			reorderFieldChoices(box);
 			persist();
 		};
 		item.addEventListener('click', (e) => {
@@ -748,11 +798,12 @@
 		for (const [key, label] of fieldPresets()) {
 			const wrap = document.createElementNS('http://www.w3.org/1999/xhtml', 'label');
 			wrap.className = 'zbt-field' + (chosen.has(key) ? ' is-on' : '');
+			wrap.setAttribute('data-field-id', key);
 			const cb = document.createElementNS('http://www.w3.org/1999/xhtml', 'input');
 			cb.type = 'checkbox';
 			cb.setAttribute('data-key', key);
 			cb.checked = chosen.has(key);
-			cb.addEventListener('change', () => { wrap.classList.toggle('is-on', cb.checked); persist(); });
+			cb.addEventListener('change', () => { wrap.classList.toggle('is-on', cb.checked); reorderFieldChoices(box); persist(); });
 			const sp = document.createElementNS('http://www.w3.org/1999/xhtml', 'span');
 			sp.textContent = label;
 			wrap.appendChild(cb);
@@ -761,7 +812,8 @@
 		}
 		const customNames = parseCustomFields(cfg.read && cfg.read.extras);
 		const selectedCustom = cfg.read && Array.isArray(cfg.read.extrasSelected) ? new Set(cfg.read.extrasSelected) : null;
-		customNames.forEach((name) => appendCustomFieldCard(box, name, selectedCustom ? selectedCustom.has(name) : true));
+		customNames.forEach((name, i) => appendCustomFieldCard(box, name, selectedCustom ? selectedCustom.has(name) : true, i));
+		reorderFieldChoices(box, readOrderFromCfg(cfg));
 	}
 
 	function collectFromUI() {
@@ -792,21 +844,34 @@
 		const fbox = byId('zbt-read-fields');
 		const customNames = [];
 		const customSelected = [];
+		let fieldOrder = [];
 		if (fbox) {
-			fbox.querySelectorAll('.zbt-field-custom').forEach((el) => {
-				const n = el.getAttribute('data-name') || '';
-				if (n) {
-					customNames.push(n);
-					if (el.classList.contains('is-on')) customSelected.push(n);
+			const customCards = [];
+			fbox.querySelectorAll('.zbt-field').forEach((el) => {
+				const custom = el.classList.contains('zbt-field-custom');
+				let id = '';
+				if (custom) {
+					const n = el.getAttribute('data-name') || '';
+					if (n) {
+						id = 'x:' + n;
+						customCards.push({ name: n, created: parseInt(el.getAttribute('data-created'), 10) || 0 });
+					}
+				} else {
+					const input = el.querySelector('input[type=checkbox]');
+					id = input ? (input.getAttribute('data-key') || '') : '';
 				}
+				if (id && el.classList.contains('is-on')) fieldOrder.push(id);
 			});
+			customCards.sort((a, b) => a.created - b.created);
+			customCards.forEach((x) => customNames.push(x.name));
+			fieldOrder = fieldOrder.filter((id, i) => fieldOrder.indexOf(id) === i);
+			fieldOrder.forEach((id) => { if (id.indexOf('x:') === 0) customSelected.push(id.slice(2)); });
 		}
 		cfg.read.extras = customNames.slice(0, 12).join('\n');
 		cfg.read.extrasSelected = customSelected.slice(0, 12);
 		if (fbox) {
-			const keys = [];
-			fbox.querySelectorAll('input[type=checkbox]').forEach((el) => { if (el.checked) keys.push(el.getAttribute('data-key')); });
-			cfg.read.fields = keys;
+			cfg.read.order = fieldOrder.slice(0, 32);
+			cfg.read.fields = fieldOrder.filter(id => id.indexOf('x:') !== 0);
 		}
 		cfg.ai.wordPrompt = inputVal('zbt-ai-wordprompt');
 		if (!cfg.ai.keys) cfg.ai.keys = {};
@@ -1035,7 +1100,13 @@ function currentFavFilePath() {
 					return;
 				}
 				if (existing.size >= 12) { setStatus('最多添加 12 个自定义字段', true); return; }
-				appendCustomFieldCard(box, name);
+				let maxCreated = -1;
+				box.querySelectorAll('.zbt-field-custom').forEach((el) => {
+					const c = parseInt(el.getAttribute('data-created'), 10) || 0;
+					if (c > maxCreated) maxCreated = c;
+				});
+				appendCustomFieldCard(box, name, true, maxCreated + 1);
+				reorderFieldChoices(box);
 				input.value = '';
 				setStatus('已添加字段：' + name, false);
 				persist();

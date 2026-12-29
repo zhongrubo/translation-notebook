@@ -11,7 +11,7 @@ try { Zotero.debug('[Translation-Notebook] EVALUATED'); } catch (e) {}
  * ============================================================ */
 
 const PLUGIN_ID = 'zotero-better-translate@zrb.local';
-let ZBT_VERSION = '1.6.54';
+let ZBT_VERSION = '1.6.55';
 const LOG_PREF = 'extensions.zotero.bettertranslate.log';
 const LOG_MAX = 60;
 
@@ -2137,6 +2137,26 @@ collapsible-section.tpz-sec-coll[open] > .tpz-sec-body { flex:1 1 auto !importan
 .tpz-sec .tpz-ov.tpz-sideview .tpz-faddhead { min-height:20px; width:100%; }
 .tpz-sec .tpz-ov.tpz-sideview .tpz-faddtitle {
 	font-size:var(--tpz-read-fs); line-height:20px; color:inherit;
+}
+
+/* ===== 1.6.55 右侧阅读页：操作按钮底色更白，保留细纹与轻阴影 ===== */
+.tpz-sec .tpz-ov.tpz-sideview {
+	--tpz-act-bg: linear-gradient(180deg, #ffffff 0%, #f6f6f8 100%);
+	--tpz-act-tex: rgba(120,120,130,.03);
+	--tpz-act-shadow: inset 0 1px 0 rgba(255,255,255,.98), 0 1px 1px rgba(0,0,0,.015);
+}
+.tpz-sec .tpz-ov.tpz-sideview.tpz-dark {
+	--tpz-act-bg: linear-gradient(180deg, #43434b 0%, #3b3b43 100%);
+	--tpz-act-tex: rgba(255,255,255,.035);
+	--tpz-act-shadow: inset 0 1px 0 rgba(255,255,255,.13), 0 1px 1px rgba(0,0,0,.18);
+}
+.tpz-sec .tpz-ov.tpz-sideview .tpz-radd,
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-clabel > .tpz-radd,
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rlab .tpz-vbtn,
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rlab > .tpz-rdel,
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rval > .tpz-rdel,
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-clabel > .tpz-rdel {
+	border-color:rgba(128,128,128,.22);
 }
 
 `;
@@ -4369,7 +4389,19 @@ function readSchema(cfg) {
 	const selectedCustom = Array.isArray(r.extrasSelected) ? new Set(r.extrasSelected.map(String)) : null;
 	// 旧版配置没有 extrasSelected：自定义字段默认全部选中
 	const customs = selectedCustom ? extras.filter(name => selectedCustom.has(name)) : extras.slice();
-	return { keys, customs, allCustoms: extras };
+	const valid = new Set(keys);
+	customs.forEach(name => valid.add('x:' + name));
+	let order = Array.isArray(r.order) ? r.order.map(String).filter(id => valid.has(id)) : [];
+	order = [...new Set(order)];
+	// 旧配置没有 order 时沿用原来的阅读页顺序：实验设计 → 自变量 → 因变量 → 无关变量 → 其它字段
+	const legacy = [];
+	['design', 'iv', 'dv', 'cv'].forEach(k => { if (keys.indexOf(k) >= 0) legacy.push(k); });
+	keys.forEach(k => { if (['design', 'iv', 'dv', 'cv'].indexOf(k) < 0) legacy.push(k); });
+	customs.forEach(name => legacy.push('x:' + name));
+	legacy.forEach(id => { if (order.indexOf(id) < 0) order.push(id); });
+	const orderedKeys = order.filter(id => id.indexOf('x:') !== 0);
+	const orderedCustoms = order.filter(id => id.indexOf('x:') === 0).map(id => id.slice(2));
+	return { keys: orderedKeys, customs: orderedCustoms, allCustoms: extras, order };
 }
 /* 阅读页提取结果归一化：实验设计为空时直接写「无」，并不再保留旧的说明字段 */
 function normalizeReadVars(v, schema) {
@@ -4640,7 +4672,7 @@ function renderReadPane(st) {
 	let fieldNo = 0;
 	const nextFieldLabel = (label) => '# ' + (++fieldNo) + ' ' + label;
 
-	if (keys.indexOf('design') >= 0) {
+	const renderDesign = () => {
 		const sec = mkSection(nextFieldLabel('实验设计'), '');
 		const titleRow = sec.querySelector('.tpz-clabel');
 		if (titleRow) titleRow.appendChild(readDelBtn(doc, () => { v.design = ''; dropField('design'); }));
@@ -4649,34 +4681,47 @@ function renderReadPane(st) {
 			if (!t || t === '未提及') { v.design = '无'; el.textContent = '无'; }
 		});
 		mkRow(sec, [], designEd);
-	}
-	if (keys.indexOf('iv') >= 0) {
-		const sec = mkSection(nextFieldLabel('自变量'), '');
-		ivs.forEach((x, i) => varRow(st, 'iv', i, x, sec, () => { ivs.splice(i, 1); renderReadPane(st); }));
-		mkAdd(sec, '添加自变量', () => { ivs.push({ name: '新自变量', type: '', definition: '', levels: [] }); renderReadPane(st); });
-	}
-	if (keys.indexOf('dv') >= 0) {
-		const sec = mkSection(nextFieldLabel('因变量'), 'dv');
-		dvs.forEach((x, i) => varRow(st, 'dv', i, x, sec, () => { dvs.splice(i, 1); renderReadPane(st); }));
-		mkAdd(sec, '添加因变量', () => { dvs.push({ name: '新因变量', definition: '', measure: '' }); renderReadPane(st); });
-	}
-	if (keys.indexOf('cv') >= 0) {
-		const sec = mkSection(nextFieldLabel('无关变量'), 'cf');
-		cvs.forEach((x, i) => varRow(st, 'cv', i, x, sec, () => { cvs.splice(i, 1); renderReadPane(st); }));
-		mkAdd(sec, '添加无关变量', () => { cvs.push({ name: '新变量', definition: '', control: '' }); renderReadPane(st); });
-	}
-
-	const generic = keys.filter(k => ['design', 'iv', 'dv', 'cv'].indexOf(k) < 0).map(k => ({ key: k, label: READ_LABELS[k], custom: false }))
+	};
+	const renderVars = (kind, label, dot, items, addText, makeNew) => {
+		const sec = mkSection(nextFieldLabel(label), dot);
+		items.forEach((x, i) => varRow(st, kind, i, x, sec, () => { items.splice(i, 1); renderReadPane(st); }));
+		mkAdd(sec, addText, () => { items.push(makeNew()); renderReadPane(st); });
+	};
+	const genericAll = keys.filter(k => ['design', 'iv', 'dv', 'cv'].indexOf(k) < 0).map(k => ({ key: k, label: READ_LABELS[k], custom: false }))
 		.concat(schema.customs.map(n => ({ key: 'x:' + n, label: n, custom: true })));
-	if (generic.length) {
-		const sec = elOf(doc, 'div', 'tpz-csec');
-		box.appendChild(sec);
-		generic.forEach(g => {
-			let it = v.items.find(x => x && x.key === g.key);
-			if (!it) { it = { key: g.key, label: g.label, content: '' }; v.items.push(it); }
-			mkRow(sec, [elOf(doc, 'b', 'tpz-flabel', nextFieldLabel(g.label))], mkEd(it.content, t => { it.content = t; }),
-				() => { v.items = v.items.filter(x => x !== it); if (g.custom) dropCustom(g.label); else dropField(g.key); });
-		});
+	const genericByKey = new Map(genericAll.map(g => [g.key, g]));
+	const renderGeneric = (g, sec) => {
+		let it = v.items.find(x => x && x.key === g.key);
+		if (!it) { it = { key: g.key, label: g.label, content: '' }; v.items.push(it); }
+		mkRow(sec, [elOf(doc, 'b', 'tpz-flabel', nextFieldLabel(g.label))], mkEd(it.content, t => { it.content = t; }),
+			() => { v.items = v.items.filter(x => x !== it); if (g.custom) dropCustom(g.label); else dropField(g.key); });
+	};
+	let order = Array.isArray(schema.order) ? schema.order.slice() : [];
+	if (!order.length) {
+		['design', 'iv', 'dv', 'cv'].forEach(k => { if (keys.indexOf(k) >= 0) order.push(k); });
+		keys.forEach(k => { if (['design', 'iv', 'dv', 'cv'].indexOf(k) < 0 && order.indexOf(k) < 0) order.push(k); });
+		schema.customs.forEach(n => order.push('x:' + n));
+	}
+	let genericSec = null;
+	for (const id of order) {
+		if (id === 'design') {
+			genericSec = null;
+			renderDesign();
+		} else if (id === 'iv') {
+			genericSec = null;
+			renderVars('iv', '自变量', '', ivs, '添加自变量', () => ({ name: '新自变量', type: '', definition: '', levels: [] }));
+		} else if (id === 'dv') {
+			genericSec = null;
+			renderVars('dv', '因变量', 'dv', dvs, '添加因变量', () => ({ name: '新因变量', definition: '', measure: '' }));
+		} else if (id === 'cv') {
+			genericSec = null;
+			renderVars('cv', '无关变量', 'cf', cvs, '添加无关变量', () => ({ name: '新变量', definition: '', control: '' }));
+		} else {
+			const g = genericByKey.get(id);
+			if (!g) continue;
+			if (!genericSec) { genericSec = elOf(doc, 'div', 'tpz-csec'); box.appendChild(genericSec); }
+			renderGeneric(g, genericSec);
+		}
 	}
 
 	const remaining = READ_PRESETS.filter(([k]) => keys.indexOf(k) < 0).map(([k, l]) => ({ k, l }));
