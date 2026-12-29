@@ -129,6 +129,16 @@ ok('顶部新增恢复按钮，可恢复最小化或关闭的页面',
 	/data-e="tab-fav">收藏<\/button>[\s\S]{0,400}data-e="cmprestore"[\s\S]{0,200}data-e="max"/.test(code)
 	&& /pdfRestoreCompareSides/.test(code)
 	&& /cmp\.minL = false; cmp\.minR = false; cmp\.closedL = false; cmp\.closedR = false;/.test(code));
+ok('译文选区经原生阅读器触发 AI 对齐并在原文显示蓝色强调',
+	!/if \(side === 'L'\) \{\n\t\tconst checkSelection/.test(code)
+	&& /const otherReader = side === 'L' \? cmp\.transReader : cmp\.origReader;/.test(code)
+	&& /const otherSide = side === 'L' \? 'R' : 'L';/.test(code)
+	&& /pdfNativeHandleSelection\(st, side, pageNo, text\)/.test(code)
+	&& /pdfNativeDrawHighlights\(st, otherSide, pageNo, otherModel, range\[0\], range\[1\], 'is-target'\);/.test(code));
+ok('双向选区对齐按方向构造提示词并使用独立缓存',
+	/side === 'L' \? 'toTranslation' : 'toOriginal'/.test(code)
+	&& /__selection__:' \+ dir/.test(code)
+	&& /译文片段：/.test(code) && /原文页面全文：/.test(code));
 ok('对照页移除常驻提示性文字',
 	!/点击「生成译文」按原版式翻译整篇 PDF/.test(code) && !/尚未生成译文/.test(code)
 	&& !/译文已生成，可保存或添加为附件/.test(code) && !/正在加载原文 PDF…/.test(code) && !/译文已生成 · 已添加附件/.test(code));

@@ -11,7 +11,7 @@ try { Zotero.debug('[TransRead-Notebook] EVALUATED'); } catch (e) {}
  * ============================================================ */
 
 const PLUGIN_ID = 'zotero-better-translate@zrb.local';
-let ZBT_VERSION = '1.6.81';
+let ZBT_VERSION = '1.6.82';
 const LOG_PREF = 'extensions.zotero.bettertranslate.log';
 const LOG_MAX = 60;
 
@@ -3630,24 +3630,28 @@ function parseAlignMatch(text, translation) {
 	}
 	return match;
 }
-async function aiAlignSelection(srcText, transText, cfg) {
+async function aiAlignSelection(selectedText, pageText, cfg, direction) {
 	const ep = resolveAiEndpoint(cfg.ai.base);
 	if (!cfg.ai.model) throw new Error('未填写 AI 模型名');
-	const cacheKey = alignCacheKey(srcText, transText, '__selection__');
+	const dir = direction === 'toOriginal' ? 'toOriginal' : 'toTranslation';
+	const cacheKey = alignCacheKey(selectedText, pageText, '__selection__:' + dir);
 	const cached = alignCacheGet(cacheKey);
 	if (cached !== undefined) return cached;
 	const key = String(cfg.ai.key || '').replace(/[^\x20-\x7E]/g, '').trim();
 	const headers = { 'Content-Type': 'application/json' };
 	if (key) headers['Authorization'] = 'Bearer ' + key;
-	const prompt = '原文片段：\n' + srcText + '\n\n译文页面全文：\n' + transText
-		+ '\n\n请找出译文页面中与原文片段语义对应的最短连续片段。必须原样复制译文页面中的字符和标点，不要改写；只返回 JSON：{"match":"译文片段"}；没有对应时返回 {"match":""}。';
+	const prompt = dir === 'toOriginal'
+		? '译文片段：\n' + selectedText + '\n\n原文页面全文：\n' + pageText
+			+ '\n\n请找出原文页面中与译文片段语义对应的最短连续片段。必须原样复制原文页面中的字符和标点，不要改写；只返回 JSON：{"match":"原文片段"}；没有对应时返回 {"match":""}。'
+		: '原文片段：\n' + selectedText + '\n\n译文页面全文：\n' + pageText
+			+ '\n\n请找出译文页面中与原文片段语义对应的最短连续片段。必须原样复制译文页面中的字符和标点，不要改写；只返回 JSON：{"match":"译文片段"}；没有对应时返回 {"match":""}。';
 	const body = buildAiBody(ep.mode, cfg.ai.model, prompt, 'auto', AI_ALIGN_SYSTEM_PROMPT);
 	const res = await httpRequest('POST', ep.url, { headers, body: JSON.stringify(body), timeout: 30000 });
 	if (res.status >= 400) throw aiHttpError(res, ep.url);
 	let obj = null;
 	try { obj = JSON.parse(res.text); } catch (e) {}
 	if (!obj) throw new Error('对齐返回无法解析');
-	const match = parseAlignMatch(extractAiText(ep.mode, obj), transText);
+	const match = parseAlignMatch(extractAiText(ep.mode, obj), pageText);
 	alignCacheSet(cacheKey, match);
 	return match;
 }
@@ -4122,29 +4126,33 @@ function pdfNativeOnPageChange(st, side, pageNo) {
 }
 async function pdfNativeHandleSelection(st, side, pageNo, text) {
 	const cmp = st && st._cmp;
-	if (!cmp || !cmp.transReader) return;
+	if (!cmp) return;
+	const otherSide = side === 'L' ? 'R' : 'L';
+	const selectedReader = side === 'L' ? cmp.origReader : cmp.transReader;
+	const otherReader = side === 'L' ? cmp.transReader : cmp.origReader;
+	if (!selectedReader || !otherReader) return;
 	const now = Date.now();
 	const key = side + '\u0001' + pageNo + '\u0001' + text;
 	if (cmp._lastSelText === key && now - (cmp._lastSelAt || 0) < 600) return;
 	cmp._lastSelText = key;
 	cmp._lastSelAt = now;
 	const seq = ++cmp.selSeq;
-	const src = String(text || '').replace(/\s+/g, ' ').trim();
-	if (!src) return;
+	const selected = String(text || '').replace(/\s+/g, ' ').trim();
+	if (!selected) return;
 	try {
-		const modelL = await pdfNativePageTextModel(st, 'L', pageNo);
-		const srcRange = pdfLocateMatch(modelL.text, src);
-		if (srcRange) pdfNativeDrawHighlights(st, 'L', pageNo, modelL, srcRange[0], srcRange[1], 'is-source');
+		const selectedModel = await pdfNativePageTextModel(st, side, pageNo);
+		const selectedRange = pdfLocateMatch(selectedModel.text, selected);
+		if (selectedRange) pdfNativeDrawHighlights(st, side, pageNo, selectedModel, selectedRange[0], selectedRange[1], 'is-source');
 	} catch (e) {}
 	let cfg = null;
 	try { cfg = loadSettings(); } catch (e) {}
 	if (!cfg || !cfg.ai || !cfg.ai.base || !cfg.ai.model) return;
-	try { pdfNativeGoToPage(cmp.transReader, pageNo); } catch (e) {}
-	let modelR = null;
-	try { modelR = await pdfNativePageTextModel(st, 'R', pageNo); } catch (e) { return; }
+	try { pdfNativeGoToPage(otherReader, pageNo); } catch (e) {}
+	let otherModel = null;
+	try { otherModel = await pdfNativePageTextModel(st, otherSide, pageNo); } catch (e) { return; }
 	let match = '';
 	try {
-		match = await aiAlignSelection(src, modelR.text, cfg);
+		match = await aiAlignSelection(selected, otherModel.text, cfg, side === 'L' ? 'toTranslation' : 'toOriginal');
 	} catch (e) {
 		if (st._cmp === cmp && cmp.selSeq === seq) {
 			try { flash(st, '对齐失败：' + ((e && e.message) || e)); } catch (e2) {}
@@ -4152,12 +4160,12 @@ async function pdfNativeHandleSelection(st, side, pageNo, text) {
 		return;
 	}
 	if (st._cmp !== cmp || cmp.selSeq !== seq) return;
-	if (!match) { try { flash(st, '未找到对应的译文片段'); } catch (e) {} return; }
-	const range = pdfLocateMatch(modelR.text, match);
-	if (!range) { try { flash(st, '未找到对应的译文片段'); } catch (e) {} return; }
-	await pdfNativeEnsurePage(st, 'R', pageNo);
+	if (!match) { try { flash(st, '未找到对应片段'); } catch (e) {} return; }
+	const range = pdfLocateMatch(otherModel.text, match);
+	if (!range) { try { flash(st, '未找到对应片段'); } catch (e) {} return; }
+	await pdfNativeEnsurePage(st, otherSide, pageNo);
 	if (st._cmp !== cmp || cmp.selSeq !== seq) return;
-	pdfNativeDrawHighlights(st, 'R', pageNo, modelR, range[0], range[1], 'is-target');
+	pdfNativeDrawHighlights(st, otherSide, pageNo, otherModel, range[0], range[1], 'is-target');
 }
 function pdfNativeAttachHooks(st, side, reader) {
 	const cmp = st && st._cmp;
@@ -4172,43 +4180,43 @@ function pdfNativeAttachHooks(st, side, reader) {
 	}
 	if (!cmp.hookCleanup) cmp.hookCleanup = { L: [], R: [] };
 	if (!cmp.hookCleanup[side]) cmp.hookCleanup[side] = [];
-	if (side === 'L') {
-		const checkSelection = () => {
-			if (st._cmp !== cmp || !st.ovVisible || st.tab !== 'compare') return;
-			if (!cmp.transReader) return;
-			let sel = null;
-			try { sel = win.getSelection(); } catch (e) { return; }
-			if (!sel || sel.isCollapsed || !sel.rangeCount) return;
-			let range = null;
-			try { range = sel.getRangeAt(0); } catch (e) { return; }
-			let node = range.startContainer;
-			if (node && node.nodeType === 3) node = node.parentElement;
-			if (!node || !node.closest || !node.closest('.textLayer')) return;
-			const text = String(sel).replace(/\s+/g, ' ').trim();
-			if (!text) return;
-			try {
-				const tool = reader._internalReader && reader._internalReader._state && reader._internalReader._state.tool;
-				const tt = tool && (tool.type || tool);
-				if (tt && tt !== 'pointer' && tt !== 'hand') return;
-			} catch (e) {}
-			const pageEl = node.closest('.page');
-			const pageNo = Number(pageEl && (pageEl.getAttribute('data-page-number') || (pageEl.dataset && pageEl.dataset.pageNumber))) || 1;
-			pdfNativeHandleSelection(st, side, pageNo, text).catch(e => { try { logErr('pdf-align', e); } catch (e2) {} });
-		};
-		const schedule = (ev) => {
-			if (ev && ev.type === 'mouseup' && ev.button !== 0) return;
-			if (ev && ev.target && ev.target.closest && !ev.target.closest('.textLayer')) return;
-			if (cmp._selTimer) clearTimeout(cmp._selTimer);
-			cmp._selTimer = setTimeout(checkSelection, 80);
-		};
-		doc.addEventListener('mouseup', schedule, true);
-		doc.addEventListener('keyup', schedule, true);
-		cmp.hookCleanup[side].push(() => {
-			try { doc.removeEventListener('mouseup', schedule, true); } catch (e) {}
-			try { doc.removeEventListener('keyup', schedule, true); } catch (e) {}
-			if (cmp._selTimer) { clearTimeout(cmp._selTimer); cmp._selTimer = 0; }
-		});
-	}
+	const timerKey = '_selTimer' + side;
+	const checkSelection = () => {
+		if (st._cmp !== cmp || !st.ovVisible || st.tab !== 'compare') return;
+		const otherReader = side === 'L' ? cmp.transReader : cmp.origReader;
+		if (!otherReader) return;
+		let sel = null;
+		try { sel = win.getSelection(); } catch (e) { return; }
+		if (!sel || sel.isCollapsed || !sel.rangeCount) return;
+		let range = null;
+		try { range = sel.getRangeAt(0); } catch (e) { return; }
+		let node = range.startContainer;
+		if (node && node.nodeType === 3) node = node.parentElement;
+		if (!node || !node.closest || !node.closest('.textLayer')) return;
+		const text = String(sel).replace(/\s+/g, ' ').trim();
+		if (!text) return;
+		try {
+			const tool = reader._internalReader && reader._internalReader._state && reader._internalReader._state.tool;
+			const tt = tool && (tool.type || tool);
+			if (tt && tt !== 'pointer' && tt !== 'hand') return;
+		} catch (e) {}
+		const pageEl = node.closest('.page');
+		const pageNo = Number(pageEl && (pageEl.getAttribute('data-page-number') || (pageEl.dataset && pageEl.dataset.pageNumber))) || 1;
+		pdfNativeHandleSelection(st, side, pageNo, text).catch(e => { try { logErr('pdf-align', e); } catch (e2) {} });
+	};
+	const schedule = (ev) => {
+		if (ev && ev.type === 'mouseup' && ev.button !== 0) return;
+		if (ev && ev.target && ev.target.closest && !ev.target.closest('.textLayer')) return;
+		if (cmp[timerKey]) clearTimeout(cmp[timerKey]);
+		cmp[timerKey] = setTimeout(checkSelection, 80);
+	};
+	doc.addEventListener('mouseup', schedule, true);
+	doc.addEventListener('keyup', schedule, true);
+	cmp.hookCleanup[side].push(() => {
+		try { doc.removeEventListener('mouseup', schedule, true); } catch (e) {}
+		try { doc.removeEventListener('keyup', schedule, true); } catch (e) {}
+		if (cmp[timerKey]) { clearTimeout(cmp[timerKey]); cmp[timerKey] = 0; }
+	});
 	if (app && app.eventBus) {
 		const onView = (ev) => {
 			try {
@@ -4259,7 +4267,7 @@ function pdfDisposeCompare(cmp) {
 	if (!cmp) return;
 	try { pdfDropHistoryMenu(cmp); } catch (e) {}
 	cmp.historyOpen = false;
-	if (cmp._selTimer) { try { clearTimeout(cmp._selTimer); } catch (e) {} cmp._selTimer = 0; }
+	for (const k of ['_selTimerL', '_selTimerR']) { if (cmp[k]) { try { clearTimeout(cmp[k]); } catch (e) {} cmp[k] = 0; } }
 	if (cmp.hookCleanup) {
 		for (const side of ['L', 'R']) {
 			for (const fn of (cmp.hookCleanup[side] || []).splice(0)) { try { fn(); } catch (e) {} }
@@ -4288,7 +4296,7 @@ function pdfNewCompareState(st) {
 		origReader: null, transReader: null, origFrame: null, transFrame: null,
 		mountSeqL: 0, mountSeqR: 0, hookCleanup: { L: [], R: [] },
 		textCacheL: new Map(), textCacheR: new Map(), hlL: null, hlR: null,
-		_pageSync: null, _lastSelText: '', _lastSelAt: 0, _selTimer: 0, selSeq: 0,
+		_pageSync: null, _lastSelText: '', _lastSelAt: 0, _selTimerL: 0, _selTimerR: 0, selSeq: 0,
 		_mountingL: null, _mountingR: null,
 		translations: [], minL: false, minR: false, closedL: false, closedR: false,
 		historyOpen: false, historyMenu: null, historyCleanup: []
@@ -4298,7 +4306,7 @@ function pdfUnmountNativeReader(st, side) {
 	const cmp = st && st._cmp;
 	if (!cmp) return;
 	cmp['mountSeq' + side] = (cmp['mountSeq' + side] || 0) + 1;
-	if (cmp._selTimer) { try { clearTimeout(cmp._selTimer); } catch (e) {} cmp._selTimer = 0; }
+	for (const k of ['_selTimerL', '_selTimerR']) { if (cmp[k]) { try { clearTimeout(cmp[k]); } catch (e) {} cmp[k] = 0; } }
 	if (cmp.hookCleanup && cmp.hookCleanup[side]) {
 		for (const fn of cmp.hookCleanup[side].splice(0)) { try { fn(); } catch (e) {} }
 	}
