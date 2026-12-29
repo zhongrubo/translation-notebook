@@ -193,7 +193,8 @@
 			dict: Object.assign({}, { provider: 'youdao', url: DICT_PRESETS.youdao.url, path: '', lang: 'zh', headers: '', keys: {} }, saved.dict || {}),
 			ui: Object.assign({ mode: 'auto', display: 'translation', wordLink: true, sidePages: SIDE_PAGE_KEYS.slice(), popupPages: POPUP_PAGE_KEYS.slice(), collapsedPanels: ALL_PANEL_KEYS.slice(), panelDefaultVersion: PANEL_DEFAULT_VERSION }, saved.ui || {}),
 			read: Object.assign({ extras: '', extrasSelected: null }, (saved.read || {})),
-			fav: Object.assign({ dir: '' }, (saved.fav || {}))
+			fav: Object.assign({ dir: '' }, (saved.fav || {})),
+			pdf: Object.assign({ enginePython: '' }, (saved.pdf || {}))
 		};
 		cfg.ui.sidePages = normalizePages(cfg.ui.sidePages, SIDE_PAGE_KEYS, true);
 		cfg.ui.popupPages = normalizePages(cfg.ui.popupPages, POPUP_PAGE_KEYS, false);

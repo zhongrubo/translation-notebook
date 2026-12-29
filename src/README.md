@@ -70,6 +70,19 @@
 - 对照模式下鼠标悬停原文中的单词，会以蓝色高亮译文中对应片段（悬停对照）；移开鼠标自动清除，高亮只影响显示，复制/收藏/编辑不变。
 - 再次选中其它文字自动更新翻译，并清空上一段文字已抽取的变量。
 
+## PDF 译文对照
+
+翻译弹窗新增「对照」页签：左侧是原文 PDF，右侧是译文 PDF，按页同步浏览。点击「生成译文」后，会调用 BabelDOC 本地排版引擎整篇翻译，保留原文的标题、段落、表格、图片与版式；生成完成可「保存译文」到 Zotero 数据目录的 `译读笔记译文` 文件夹，或「添加为附件」保存到 Zotero 存储并挂到当前文献下。
+
+> 依赖：需要本机有可用的 BabelDOC 引擎。插件会自动查找 `~/Zotero/transread-pdf-engine/venv/bin/python`；也可以把 Python 可执行文件路径写入配置文件 `zotero-better-translate.json` 的 `pdf.enginePython`。
+>
+> 本机安装（macOS，使用 uv）：
+> ```bash
+> uv venv --python 3.13 ~/Zotero/transread-pdf-engine/venv
+> uv pip install --python ~/Zotero/transread-pdf-engine/venv/bin/python babeldoc==0.8.2
+> ```
+> 首次生成会下载排版模型与字体，后续会复用缓存。PDF 对照翻译使用当前 AI 服务，需配置 Chat Completions 兼容地址。
+
 ## 速度
 
 - **深度思考默认关闭**：新版推理模型默认会先“想一遍”再输出，实测同样内容从 2.0s 降到 1.0s，译文质量基本无差别；需要更严谨的术语推理时可在设置里切到「开启」或「服务商默认」；
@@ -100,6 +113,15 @@
 2. 若看到 `registerPreferencePane 失败：…`，说明面板注册被 Zotero 拒绝，错误文本同时写入了偏好 `extensions.zotero.bettertranslate.pane-error`。
 3. 若日志出现 `Error opening input stream (invalid filename?) … !/preferences.js`，说明 Zotero 读不到已安装 XPI 里的面板脚本——通常是**旧版本残留 / 安装包被覆盖**导致。处理：插件管理器里卸载本插件 → 完全退出 Zotero（⌘Q）→ 重新打开 → 工具 → 插件 → 齿轮 → Install Plugin From File… 重新安装。
 4. 面板脚本自身异常会在面板底部显示「⚠ 面板初始化异常：…」，把该行发回即可定位。
+
+## 1.6.72 变更
+
+**翻译弹窗：新增 PDF 译文左右对照**
+- 弹窗新增「对照」页签：左侧显示原文 PDF，右侧显示保留原版式的译文 PDF，支持上一页/下一页同步翻页。
+- 使用 BabelDOC 本地排版引擎整篇翻译，保留标题、段落、表格、图片等原有布局；沿用当前 AI 服务配置，首次运行会加载版式模型。
+- 支持把译文 PDF 保存为本地文件，并可一键添加为当前文献的附件；原文与既有数据均不修改。
+- 自动识别中英文原文；当前 AI 地址为 Responses 接口时会提示改用 Chat Completions 地址。
+- 测试总数更新为 763 项并新增 PDF 对照纯函数、弹窗结构、引擎脚本与打包回归断言。
 
 ## 1.6.71 变更
 

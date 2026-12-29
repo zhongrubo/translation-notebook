@@ -2,7 +2,7 @@
 
 **划词翻译 · 词句摘录 · 文献解析**
 
-**最新版本：1.6.71** · [下载 XPI](https://github.com/zhongrubo/translation-notebook/releases/download/v1.6.71/translation-notebook-1.6.71.xpi) · [更新日志](CHANGELOG.md) · [源码](src/)
+**最新版本：1.6.72** · [下载 XPI](https://github.com/zhongrubo/translation-notebook/releases/download/v1.6.72/translation-notebook-1.6.72.xpi) · [更新日志](CHANGELOG.md) · [源码](src/)
 
 在 Zotero 阅读器中**选中文字即翻译**，结果直接显示在 **Zotero 自带的“文本选中”弹窗内**，不另生成任何窗口：
 - 选中**单个英文单词**（带引号、括号、逗号句号、连字符、所有格、缩写点均可）→ **单词模式**：先用**词典**，词典关闭或取词失败时改用 **AI 单词讲解**（释义/理解/用法/辨析）；
@@ -71,6 +71,19 @@
 - 翻译页可在设置里切换「普通 / 对照」显示：对照模式按句交替，一行原文、紧跟一行译文（原文只读可选中，译文仍可编辑）；复制按钮只复制译文。
 - 对照模式下鼠标悬停原文中的单词，会以蓝色高亮译文中对应片段（悬停对照）；移开鼠标自动清除，高亮只影响显示，复制/收藏/编辑不变。
 - 再次选中其它文字自动更新翻译，并清空上一段文字已抽取的变量。
+
+## PDF 译文对照
+
+翻译弹窗新增「对照」页签：左侧是原文 PDF，右侧是译文 PDF，按页同步浏览。点击「生成译文」后，会调用 BabelDOC 本地排版引擎整篇翻译，保留原文的标题、段落、表格、图片与版式；生成完成可「保存译文」到 Zotero 数据目录的 `译读笔记译文` 文件夹，或「添加为附件」保存到 Zotero 存储并挂到当前文献下。
+
+> 依赖：需要本机有可用的 BabelDOC 引擎。插件会自动查找 `~/Zotero/transread-pdf-engine/venv/bin/python`；也可以把 Python 可执行文件路径写入配置文件 `zotero-better-translate.json` 的 `pdf.enginePython`。
+>
+> 本机安装（macOS，使用 uv）：
+> ```bash
+> uv venv --python 3.13 ~/Zotero/transread-pdf-engine/venv
+> uv pip install --python ~/Zotero/transread-pdf-engine/venv/bin/python babeldoc==0.8.2
+> ```
+> 首次生成会下载排版模型与字体，后续会复用缓存。PDF 对照翻译使用当前 AI 服务，需配置 Chat Completions 兼容地址。
 
 ## 速度
 

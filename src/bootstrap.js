@@ -11,7 +11,7 @@ try { Zotero.debug('[TransRead-Notebook] EVALUATED'); } catch (e) {}
  * ============================================================ */
 
 const PLUGIN_ID = 'zotero-better-translate@zrb.local';
-let ZBT_VERSION = '1.6.71';
+let ZBT_VERSION = '1.6.72';
 const LOG_PREF = 'extensions.zotero.bettertranslate.log';
 const LOG_MAX = 60;
 
@@ -225,7 +225,8 @@ const DEFAULT_SETTINGS = {
 	dict: { provider: 'youdao', url: DICT_PRESETS.youdao.url, path: '', lang: 'zh', headers: '', keys: {} },
 	ui: { mode: 'auto', display: 'translation', wordLink: true, fontSize: DEFAULT_FONT_SIZE, sidePages: SIDE_PAGE_ORDER.slice(), popupPages: POPUP_PAGE_ORDER.slice() },
 	read: { extras: '' },
-	fav: { dir: '' }
+	fav: { dir: '' },
+	pdf: { enginePython: '' }
 };
 
 const POPUP_CSS = `
@@ -2958,6 +2959,44 @@ collapsible-section.tpz-sec-coll[open] > .tpz-sec-body { flex:1 1 auto !importan
 	line-height:calc(max(22px, calc(var(--tpz-fs, 13.5px) * 1.63)) - 2px) !important;
 }
 
+
+/* ===== 1.6.72 弹窗：PDF 原文 / 译文左右对照 ===== */
+.tpz-ov .tpz-cmppane { gap:8px; }
+.tpz-ov.tpz-max .tpz-cmppane { min-height:0; }
+.tpz-ov .tpz-cmpbar { display:flex; align-items:center; gap:8px; flex-wrap:wrap; flex:none; }
+.tpz-ov .tpz-cmpinfo { flex:1 1 160px; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+	font-size:calc(var(--tpz-fs, 13.5px) * 0.889); color:var(--sub); }
+.tpz-ov .tpz-cmpactions { display:flex; align-items:center; gap:6px; flex-wrap:wrap; flex:none; }
+.tpz-ov .tpz-cmpbtn { display:inline-flex; align-items:center; justify-content:center;
+	height:max(22px, calc(var(--tpz-fs, 13.5px) * 1.63)); min-height:max(22px, calc(var(--tpz-fs, 13.5px) * 1.63));
+	padding:0 10px; border:1px solid var(--ctl-line, rgba(0,0,0,.08)); border-radius:var(--r-ctl, 6px);
+	background:rgba(127,127,127,.055); color:#5a5a63; font-family:inherit;
+	font-size:calc(var(--tpz-fs, 13.5px) * 0.889); line-height:1; cursor:pointer; white-space:nowrap; }
+.tpz-ov .tpz-cmpbtn:hover:not(:disabled) { background:rgba(127,127,127,.12); color:#2c2c33; }
+.tpz-ov .tpz-cmpbtn:disabled { opacity:.45; cursor:default; }
+.tpz-ov.tpz-dark .tpz-cmpbtn { background:rgba(255,255,255,.06); color:#c8c8d0; border-color:var(--z-border-soft, rgba(255,255,255,.12)); }
+.tpz-ov.tpz-dark .tpz-cmpbtn:hover:not(:disabled) { background:rgba(255,255,255,.13); color:#fff; }
+.tpz-ov .tpz-cmpnav { display:flex; align-items:center; gap:6px; flex:none;
+	font-size:calc(var(--tpz-fs, 13.5px) * 0.889); color:var(--sub); }
+.tpz-ov .tpz-cmpstatus { flex:1 1 120px; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+	text-align:right; font-size:calc(var(--tpz-fs, 13.5px) * 0.889); color:var(--sub); }
+.tpz-ov .tpz-cmpview { flex:1 1 auto; min-height:0; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:10px; }
+.tpz-ov .tpz-cmpcol { display:flex; flex-direction:column; min-width:0; min-height:0; overflow:hidden;
+	background:var(--z-bg, #fff); border:1px solid var(--line, rgba(0,0,0,.08)); border-radius:8px; }
+.tpz-ov .tpz-cmpcolh { flex:none; padding:5px 9px; background:rgba(127,127,127,.06); border-bottom:1px solid var(--line, rgba(0,0,0,.08));
+	font-size:calc(var(--tpz-fs, 13.5px) * 0.852); color:var(--sub); white-space:nowrap; }
+.tpz-ov .tpz-cmpcanvas { flex:1 1 auto; min-height:0; overflow:auto; padding:8px; display:flex; justify-content:center; align-items:flex-start;
+	background:#f1f1f3; }
+.tpz-ov .tpz-cmpcanvas canvas { display:block; max-width:100%; height:auto; background:#fff; box-shadow:0 1px 4px rgba(0,0,0,.14); }
+.tpz-ov .tpz-cmpcanvas canvas[hidden] { display:none !important; }
+.tpz-ov .tpz-cmpempty { width:100%; padding:24px 12px; text-align:center; color:var(--sub);
+	font-size:calc(var(--tpz-fs, 13.5px) * 0.889); line-height:1.75; }
+.tpz-ov.tpz-dark .tpz-cmpcanvas { background:#16161a; }
+.tpz-ov.tpz-dark .tpz-cmpcolh { background:rgba(255,255,255,.05); }
+@media (max-width:640px) {
+	.tpz-ov .tpz-cmpview { grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(0,1fr) minmax(0,1fr); }
+}
+
 `;
 
 /* ---------------- 基础 ---------------- */
@@ -3153,7 +3192,8 @@ function loadSettings() {
 		dict: Object.assign({}, DEFAULT_SETTINGS.dict, saved.dict || {}),
 		ui: Object.assign({}, DEFAULT_SETTINGS.ui, saved.ui || {}),
 		read: Object.assign({}, DEFAULT_SETTINGS.read, saved.read || {}),
-		fav: Object.assign({}, DEFAULT_SETTINGS.fav, saved.fav || {})
+		fav: Object.assign({}, DEFAULT_SETTINGS.fav, saved.fav || {}),
+		pdf: Object.assign({}, DEFAULT_SETTINGS.pdf, saved.pdf || {})
 	};
 	cfg.schemaVersion = CONFIG_SCHEMA_VERSION;
 	cfg.ui.sidePages = normalizedSidePages(cfg.ui.sidePages);
@@ -3209,8 +3249,9 @@ function currentPopupPages() {
 /* 按设置显示/隐藏弹窗页签；「翻译」页始终显示。返回当前可见页签。 */
 function applyPopupTabVisibility(st) {
 	const optional = currentPopupPages();
-	const visible = SIDE_PAGE_ORDER.filter(k => k === 'trans' || optional.indexOf(k) >= 0);
-	for (const k of SIDE_PAGE_ORDER) {
+	const visible = SIDE_PAGE_ORDER.filter(k => k === 'trans' || optional.indexOf(k) >= 0).concat('compare');
+	const allTabs = SIDE_PAGE_ORDER.concat('compare');
+	for (const k of allTabs) {
 		const b = st && st.tabBtns && st.tabBtns[k];
 		if (!b) continue;
 		const on = visible.indexOf(k) >= 0;
@@ -3723,6 +3764,417 @@ function resolve(o, path) {
 	return c;
 }
 
+/* ================= PDF 译文对照（BabelDOC 本地排版引擎） ================= */
+const PDF_LANG_MAP = {
+	'中文': 'zh-CN', 'English': 'en', '日本語': 'ja', '한국어': 'ko', 'Français': 'fr', 'Deutsch': 'de',
+	'Español': 'es', 'Português': 'pt', 'Русский': 'ru', 'Italiano': 'it', 'Nederlands': 'nl',
+	'Polski': 'pl', 'Svenska': 'sv', 'Dansk': 'da', 'Norsk': 'no', 'Suomi': 'fi', 'Ελληνικά': 'el',
+	'Türkçe': 'tr', 'العربية': 'ar', 'עברית': 'he', 'हिन्दी': 'hi', 'ไทย': 'th', 'Tiếng Việt': 'vi',
+	'Bahasa Indonesia': 'id', 'Bahasa Melayu': 'ms', 'Українська': 'uk', 'Čeština': 'cs', 'Magyar': 'hu',
+	'Română': 'ro', 'Български': 'bg', 'Српски': 'sr', 'Hrvatski': 'hr', 'Slovenčina': 'sk',
+	'Slovenščina': 'sl', 'Lietuvių': 'lt', 'Latviešu': 'lv', 'Eesti': 'et', 'Íslenska': 'is',
+	'Gaeilge': 'ga', 'Català': 'ca', 'فارسی': 'fa', 'اردو': 'ur', 'বাংলা': 'bn', 'සිංහල': 'si',
+	'မြန်မာ': 'my', 'ខ្មែរ': 'km', 'ລາວ': 'lo', 'Монгол': 'mn', 'Қазақ': 'kk', 'Oʻzbek': 'uz',
+	'Azərbaycan': 'az', 'ქართული': 'ka', 'Հայերեն': 'hy', 'isiZulu': 'zu', 'Kiswahili': 'sw',
+	'Hausa': 'ha', 'Yorùbá': 'yo', 'አማርኛ': 'am', '中文(繁体)': 'zh-TW'
+};
+function pdfLangCode(label) {
+	const k = String(label || '').trim();
+	if (PDF_LANG_MAP[k]) return PDF_LANG_MAP[k];
+	return /^[a-zA-Z]{2,3}(?:-[a-zA-Z]{2,4})?$/.test(k) ? k : 'en';
+}
+function pdfEngineBaseUrl(raw) {
+	let base = String(raw || '').trim().replace(/\/+$/, '');
+	if (!/^https?:\/\//i.test(base)) throw new Error('AI 接口地址无效');
+	if (/\/responses$/i.test(base)) throw new Error('PDF 对照翻译暂不支持 Responses 接口，请改用 Chat Completions 地址');
+	if (/\/chat\/completions$/i.test(base)) base = base.replace(/\/chat\/completions$/i, '');
+	return base;
+}
+function pdfSourceLang(text, configured) {
+	if (configured && configured !== AUTO_LANG) return pdfLangCode(configured);
+	const s = String(text || '').slice(0, 50000);
+	const cjk = (s.match(/[\u4e00-\u9fff]/g) || []).length;
+	const latin = (s.match(/[A-Za-z]/g) || []).length;
+	if (cjk > 50 && cjk * 4 > latin) return 'zh-CN';
+	return 'en';
+}
+function pdfSafeFilename(name) {
+	return String(name || '译文').replace(/[\\/:*?"<>|]/g, '_').replace(/\s+/g, ' ').trim().slice(0, 80) || '译文';
+}
+async function findPdfEnginePython() {
+	const candidates = [];
+	try { const cfg = loadSettings(); if (cfg.pdf && cfg.pdf.enginePython) candidates.push(String(cfg.pdf.enginePython)); } catch (e) {}
+	let home = '';
+	try { home = PathUtils.homeDir || ''; } catch (e) {}
+	if (!home) { try { home = Services.dirsvc.get('Home', Ci.nsIFile).path; } catch (e) {} }
+	if (home) {
+		candidates.push(PathUtils.join(home, 'Zotero', 'transread-pdf-engine', 'venv', 'bin', 'python'));
+		candidates.push(PathUtils.join(home, '.local', 'share', 'uv', 'tools', 'babeldoc', 'bin', 'python'));
+		candidates.push(PathUtils.join(home, 'Zotero', 'transread-pdf-engine', 'venv', 'Scripts', 'python.exe'));
+	}
+	try { candidates.push(PathUtils.join(PathUtils.profileDir, 'transread-pdf-engine', 'venv', 'bin', 'python')); } catch (e) {}
+	for (const p of candidates) {
+		if (!p) continue;
+		try { if (await IOUtils.exists(p)) return p; } catch (e) {}
+	}
+	throw new Error('未找到 PDF 排版翻译引擎（BabelDOC）。请安装到 ~/Zotero/transread-pdf-engine/venv，或在插件配置中设置 pdf.enginePython。');
+}
+function pdfjsContextForState(st) {
+	const roots = [];
+	try { if (st && st.win) roots.push(st.win); } catch (e) {}
+	try { if (st && st.doc && st.doc.defaultView) roots.push(st.doc.defaultView); } catch (e) {}
+	const seen = new Set();
+	const walk = (w, depth) => {
+		if (!w || depth > 4 || seen.has(w)) return null;
+		seen.add(w);
+		try {
+			const lib = w.pdfjsLib;
+			if (lib && typeof lib.getDocument === 'function') return { lib, win: w };
+		} catch (e) {}
+		let n = 0;
+		try { n = w.frames ? w.frames.length : 0; } catch (e) {}
+		for (let i = 0; i < n; i++) {
+			try { const r = walk(w.frames[i], depth + 1); if (r) return r; } catch (e) {}
+		}
+		return null;
+	};
+	for (const root of roots) { const ctx = walk(root, 0); if (ctx) return ctx; }
+	throw new Error('当前阅读器的 PDF 引擎不可用');
+}
+async function pdfLoadDocument(st, path) {
+	const ctx = pdfjsContextForState(st);
+	const raw = await IOUtils.read(path);
+	// PDF.js 在阅读器子框架内运行：数据与参数需使用其所在窗口可识别的对象
+	let data = raw;
+	try { data = Components.utils.cloneInto(raw, ctx.win); }
+	catch (e) { data = raw && raw.buffer ? new Uint8Array(raw) : raw; }
+	const task = ctx.lib.getDocument(data);
+	const rawDoc = await task.promise;
+	// 解除 Xray 包装才能访问原型上的 getPage/numPages
+	const doc = (rawDoc && rawDoc.wrappedJSObject) ? rawDoc.wrappedJSObject : rawDoc;
+	// 让 PDF.js 把嵌入字体注册到弹窗所在的阅读器文档，否则画布上的文字会缺字/错位
+	try { if (doc._transport && doc._transport.fontLoader) doc._transport.fontLoader._document = st.doc; } catch (e) {}
+	return doc;
+}
+function pdfNewCompareState(st) {
+	return {
+		itemId: Number(st.itemId) || 0, title: st.itemTitle || '', pdfPath: '', parentId: 0,
+		origDoc: null, transDoc: null, page: 1, pageCount: 0, loading: null,
+		busy: false, stage: '', resultPath: '', error: '', attached: false, attachedItemID: 0,
+		localPath: '', renderSeq: 0, renderTaskL: null, renderTaskR: null, _renderTimer: 0
+	};
+}
+function pdfDisposeCompare(cmp) {
+	if (!cmp) return;
+	if (cmp._renderTimer) { try { clearTimeout(cmp._renderTimer); } catch (e) {} cmp._renderTimer = 0; }
+	for (const k of ['renderTaskL', 'renderTaskR']) { try { if (cmp[k]) cmp[k].cancel(); } catch (e) {} cmp[k] = null; }
+	for (const k of ['origDoc', 'transDoc']) { try { if (cmp[k]) cmp[k].destroy(); } catch (e) {} cmp[k] = null; }
+}
+function pdfEnsureCompareView(st) {
+	if (!st || !st.ovEl) return;
+	const itemID = Number(st.itemId) || 0;
+	if (!st._cmp || st._cmp.itemId !== itemID) {
+		pdfDisposeCompare(st._cmp);
+		st._cmp = pdfNewCompareState(st);
+	}
+	const cmp = st._cmp;
+	cmp.itemId = itemID;
+	cmp.title = st.itemTitle || cmp.title || '';
+	if (!itemID) {
+		cmp.error = '当前没有打开的文献';
+		pdfUpdateCompareUI(st);
+		return;
+	}
+	if (!cmp.origDoc && !cmp.loading && !cmp.busy) {
+		cmp.loading = (async () => {
+			const id = itemID;
+			let it = null;
+			try { it = await Zotero.Items.getAsync(id); } catch (e) { it = Zotero.Items.get(id); }
+			if (!it || !(typeof it.isPDFAttachment === 'function' && it.isPDFAttachment())) throw new Error('当前文献不是 PDF 附件');
+			const path = await it.getFilePathAsync();
+			if (!path) throw new Error('无法定位原文 PDF 文件');
+			if (cmp.itemId !== id) return;
+			cmp.pdfPath = path;
+			cmp.parentId = it.parentItemID || (it.parentItem && it.parentItem.id) || 0;
+			const doc = await pdfLoadDocument(st, path);
+			if (cmp.itemId !== id) { try { doc.destroy(); } catch (e) {} return; }
+			cmp.origDoc = doc;
+			cmp.pageCount = doc.numPages || 0;
+			cmp.page = Math.min(Math.max(1, cmp.page || 1), cmp.pageCount || 1);
+			cmp.error = '';
+		})().catch(e => {
+			if (cmp.itemId === itemID) cmp.error = String((e && e.message) || e);
+		}).finally(() => {
+			if (cmp.itemId === itemID) {
+				cmp.loading = null;
+				pdfUpdateCompareUI(st);
+				if (st.tab === 'compare') pdfScheduleCompareRender(st);
+			}
+		});
+	}
+	pdfUpdateCompareUI(st);
+	if (st.tab === 'compare') pdfScheduleCompareRender(st);
+}
+function pdfUpdateCompareUI(st) {
+	const cmp = st && st._cmp;
+	if (!cmp || !st.ovEl) return;
+	const hasOrig = !!cmp.origDoc, hasTrans = !!cmp.transDoc, busy = !!cmp.busy, result = !!cmp.resultPath;
+	if (st.cmpInfo) st.cmpInfo.textContent = (cmp.title || '当前文献') + (cmp.pageCount ? ' · ' + cmp.pageCount + ' 页' : '');
+	if (st.cmpPage) st.cmpPage.textContent = cmp.pageCount ? ((cmp.page || 1) + ' / ' + cmp.pageCount) : '—';
+	if (st.cmpPrev) st.cmpPrev.disabled = !hasOrig || busy || (cmp.page || 1) <= 1;
+	if (st.cmpNext) st.cmpNext.disabled = !hasOrig || busy || (cmp.page || 1) >= (cmp.pageCount || 1);
+	if (st.cmpGen) {
+		st.cmpGen.disabled = !cmp.itemId || busy || !!cmp.loading;
+		st.cmpGen.textContent = busy ? '生成中…' : (result ? '重新生成' : '生成译文');
+		st.cmpGen.title = '使用当前 AI 服务翻译整篇 PDF，保留原版式';
+	}
+	if (st.cmpSave) st.cmpSave.disabled = !result || busy;
+	if (st.cmpAttach) {
+		st.cmpAttach.disabled = !result || busy || !!cmp.attached;
+		st.cmpAttach.textContent = cmp.attached ? '已添加附件' : '添加为附件';
+	}
+	if (st.cmpStatus) {
+		let msg;
+		if (cmp.error) msg = '失败：' + cmp.error;
+		else if (busy) msg = cmp.stage || '正在生成译文…';
+		else if (result) msg = '译文已生成' + (cmp.attached ? ' · 已添加附件' : '');
+		else if (cmp.loading) msg = '正在加载原文 PDF…';
+		else msg = '点击「生成译文」按原版式翻译整篇 PDF';
+		st.cmpStatus.textContent = msg;
+		st.cmpStatus.title = msg;
+	}
+	if (st.cmpRightEmpty) {
+		st.cmpRightEmpty.hidden = !!cmp.transDoc;
+		if (!cmp.transDoc) {
+			st.cmpRightEmpty.textContent = busy
+				? '正在生成译文…\n首次运行会加载版式模型，请稍候'
+				: (cmp.error ? '译文生成失败' : '尚未生成译文\n点击上方「生成译文」');
+		}
+	}
+	if (st.cmpLeftEmpty) {
+		st.cmpLeftEmpty.hidden = !!cmp.origDoc;
+		if (!cmp.origDoc) st.cmpLeftEmpty.textContent = cmp.loading ? '正在加载原文 PDF…' : (cmp.error && !cmp.pdfPath ? '无法打开原文 PDF' : '正在加载原文 PDF…');
+	}
+	if (st.cmpLeft) st.cmpLeft.hidden = !hasOrig;
+	if (st.cmpRight) st.cmpRight.hidden = !hasTrans;
+}
+function pdfScheduleCompareRender(st) {
+	const cmp = st && st._cmp;
+	if (!cmp) return;
+	if (cmp._renderTimer) { try { clearTimeout(cmp._renderTimer); } catch (e) {} }
+	cmp._renderTimer = setTimeout(() => {
+		cmp._renderTimer = 0;
+		pdfRenderComparePage(st).catch(e => {
+			cmp.error = String((e && e.message) || e);
+			pdfUpdateCompareUI(st);
+		});
+	}, 40);
+}
+function pdfRenderHelperForState(st) {
+	const ctx = pdfjsContextForState(st);
+	const w = ctx.win.wrappedJSObject || ctx.win;
+	if (!w.__zbtPdfRender) {
+		const code = '(function(page, canvas, key) {' +
+			'window.__zbtPdfTasks = window.__zbtPdfTasks || {};' +
+			'var old = window.__zbtPdfTasks[key];' +
+			'if (old) { try { old.cancel(); } catch (e) {} }' +
+			'var base = page.getViewport({scale: 1});' +
+			'var wrap = canvas.parentElement;' +
+			'var cssW = Math.max(160, Math.floor((wrap && wrap.clientWidth ? wrap.clientWidth : 320) - 16));' +
+			'var dpr = Math.min(2, window.devicePixelRatio || 1);' +
+			'var vp = page.getViewport({scale: (cssW / base.width) * dpr});' +
+			'canvas.width = Math.max(1, Math.floor(vp.width));' +
+			'canvas.height = Math.max(1, Math.floor(vp.height));' +
+			'canvas.style.width = "100%";' +
+			'canvas.hidden = false;' +
+			'var task = page.render({canvas: canvas, viewport: vp});' +
+			'window.__zbtPdfTasks[key] = task;' +
+			'return task.promise.then(function () { if (window.__zbtPdfTasks[key] === task) delete window.__zbtPdfTasks[key]; });' +
+			'})';
+		w.__zbtPdfRender = w.eval(code);
+	}
+	return w.__zbtPdfRender;
+}
+async function pdfRenderComparePage(st) {
+	const cmp = st && st._cmp;
+	if (!cmp || !st.cmpLeft || !st.cmpRight) return;
+	if (st.tab !== 'compare' || !st.ovEl || !st.ovEl.isConnected) return;
+	const seq = ++cmp.renderSeq;
+	const pageNo = Math.max(1, Math.min(cmp.page || 1, cmp.pageCount || 1));
+	cmp.page = pageNo;
+	let helper;
+	try { helper = pdfRenderHelperForState(st); } catch (e) { throw e; }
+	const renderSide = async (doc, canvas, empty, key) => {
+		if (!doc) { canvas.hidden = true; return; }
+		if (pageNo > (doc.numPages || 0)) {
+			canvas.hidden = true;
+			if (empty) { empty.hidden = false; empty.textContent = '译文没有这一页'; }
+			return;
+		}
+		const rawPage = await doc.getPage(pageNo);
+		const page = (rawPage && rawPage.wrappedJSObject) ? rawPage.wrappedJSObject : rawPage;
+		if (seq !== cmp.renderSeq) return;
+		if (empty) empty.hidden = true;
+		try { await helper(page, canvas, key); } catch (e) { if (e && e.name === 'RenderingCancelledException') return; throw e; }
+	};
+	try {
+		await renderSide(cmp.origDoc, st.cmpLeft, st.cmpLeftEmpty, 'L');
+		if (seq !== cmp.renderSeq) return;
+		await renderSide(cmp.transDoc, st.cmpRight, st.cmpRightEmpty, 'R');
+	} catch (e) {
+		if (seq === cmp.renderSeq) throw e;
+	}
+}
+async function pdfStartCompareGeneration(st) {
+	if (!st || !st.ovEl) return;
+	pdfEnsureCompareView(st);
+	const cmp = st._cmp;
+	if (!cmp || cmp.busy) return;
+	if (cmp.loading) { try { await cmp.loading; } catch (e) {} }
+	if (!cmp.pdfPath) {
+		cmp.error = cmp.error || '无法读取当前 PDF 文件';
+		pdfUpdateCompareUI(st);
+		flash(st, cmp.error);
+		return;
+	}
+	cmp.busy = true; cmp.error = ''; cmp.stage = '正在准备 PDF 排版翻译…'; cmp.resultPath = ''; cmp.attached = false; cmp.attachedItemID = 0;
+	if (cmp.transDoc) { try { cmp.transDoc.destroy(); } catch (e) {} cmp.transDoc = null; }
+	pdfUpdateCompareUI(st);
+	pdfScheduleCompareRender(st);
+	let procDone = false;
+	let procErr = '';
+	try {
+		const cfg = loadSettings();
+		const ai = (cfg && cfg.ai) || {};
+		if (!ai.base || !ai.model) throw new Error('请先在设置中配置 AI 服务');
+		const apiKey = String((ai.keys && ai.keys[ai.provider]) || ai.key || '').trim();
+		if (!apiKey && ai.provider !== 'ollama') throw new Error('请先在设置中填写 AI API Key');
+		const baseUrl = pdfEngineBaseUrl(ai.base);
+		const python = await findPdfEnginePython();
+		let fullText = '';
+		try { const source = await readingStructureForItem(cmp.itemId); fullText = readingFullTextFromSource(source); } catch (e) {}
+		const langIn = pdfSourceLang(fullText, ai.source);
+		const langOut = pdfLangCode(ai.target || '中文');
+		let tmpBase = '/tmp';
+		try { tmpBase = Zotero.getTempDirectory().path; } catch (e) {}
+		const workDir = PathUtils.join(tmpBase, 'transread-pdf-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8));
+		const outDir = PathUtils.join(workDir, 'out');
+		const engineWork = PathUtils.join(workDir, 'work');
+		await IOUtils.makeDirectory(workDir, { recursive: true });
+		await IOUtils.makeDirectory(outDir, { recursive: true });
+		await IOUtils.makeDirectory(engineWork, { recursive: true });
+		try { await IOUtils.setPermissions(workDir, 0o700); } catch (e) {}
+		const helperSource = await Zotero.File.getContentsFromURL(ROOT_URI + 'pdf_compare_engine.py');
+		if (!helperSource) throw new Error('缺少 PDF 对照翻译组件');
+		const helperPath = PathUtils.join(workDir, 'pdf_compare_engine.py');
+		await IOUtils.writeUTF8(helperPath, helperSource);
+		const statusPath = PathUtils.join(workDir, 'status.json');
+		const reqPath = PathUtils.join(workDir, 'request.json');
+		const thinking = ai.thinking === 'on' ? 'enabled' : (ai.thinking === 'off' ? 'disabled' : '');
+		const request = {
+			input: cmp.pdfPath, outputDir: outDir, workDir: engineWork, statusPath,
+			langIn, langOut, baseUrl, model: ai.model, apiKey: apiKey || 'sk-no-key', thinking
+		};
+		await IOUtils.writeJSON(reqPath, request);
+		try { await IOUtils.setPermissions(reqPath, 0o600); } catch (e) {}
+		cmp.stage = '正在启动 PDF 排版翻译引擎…';
+		pdfUpdateCompareUI(st);
+		Zotero.Utilities.Internal.exec(python, [helperPath, '--request', reqPath]).then(() => {
+			procDone = true;
+		}).catch(e => {
+			procDone = true;
+			procErr = String((e && e.message) || e);
+		});
+		let status = null;
+		const deadline = Date.now() + 45 * 60 * 1000;
+		while (Date.now() < deadline) {
+			await Zotero.Promise.delay(700);
+			try { if (await IOUtils.exists(statusPath)) status = JSON.parse(await IOUtils.readUTF8(statusPath)); } catch (e) {}
+			if (status) {
+				if (status.state === 'error') throw new Error(status.error || 'PDF 排版翻译失败');
+				if (status.state === 'done') break;
+				if (status.stage && status.stage !== cmp.stage) { cmp.stage = status.stage; pdfUpdateCompareUI(st); }
+			}
+			if (procDone) {
+				await Zotero.Promise.delay(350);
+				try { if (await IOUtils.exists(statusPath)) status = JSON.parse(await IOUtils.readUTF8(statusPath)); } catch (e) {}
+				if (status && status.state === 'done') break;
+				if (status && status.state === 'error') throw new Error(status.error || 'PDF 排版翻译失败');
+				throw new Error(procErr || 'PDF 排版翻译引擎意外退出');
+			}
+		}
+		if (!status || status.state !== 'done') throw new Error('PDF 排版翻译超时');
+		if (!status.result || !(await IOUtils.exists(status.result))) throw new Error('译文 PDF 未生成');
+		cmp.resultPath = status.result;
+		cmp.stage = '正在载入译文…';
+		pdfUpdateCompareUI(st);
+		const doc = await pdfLoadDocument(st, status.result);
+		cmp.transDoc = doc;
+		cmp.attached = false;
+		cmp.page = Math.min(cmp.page || 1, Math.max(1, cmp.pageCount || 1));
+		cmp.error = '';
+		flash(st, '译文已生成，可保存或添加为附件');
+	} catch (e) {
+		cmp.error = String((e && e.message) || e);
+		try { logErr('pdf-compare', e); } catch (e2) {}
+		flash(st, '生成译文失败：' + cmp.error);
+	} finally {
+		cmp.busy = false; cmp.stage = '';
+		pdfUpdateCompareUI(st);
+		pdfScheduleCompareRender(st);
+	}
+}
+async function pdfSaveCompareLocal(st) {
+	const cmp = st && st._cmp;
+	if (!cmp || !cmp.resultPath) return;
+	try {
+		let base = '';
+		try { base = Zotero.DataDirectory.dir; } catch (e) {}
+		if (!base) {
+			try { base = PathUtils.join(PathUtils.homeDir || '', 'Zotero'); } catch (e) {}
+		}
+		if (!base) base = '/tmp';
+		const dir = PathUtils.join(base, '译读笔记译文');
+		await IOUtils.makeDirectory(dir, { recursive: true });
+		const stem = pdfSafeFilename(cmp.title || '文献') + '（译文）';
+		let dest = PathUtils.join(dir, stem + '.pdf');
+		let n = 1;
+		while (await IOUtils.exists(dest) && n < 1000) {
+			n++;
+			dest = PathUtils.join(dir, stem + ' (' + n + ').pdf');
+		}
+		await IOUtils.copy(cmp.resultPath, dest, { noOverwrite: false });
+		cmp.localPath = dest;
+		flash(st, '已保存译文：' + dest);
+	} catch (e) {
+		flash(st, '保存译文失败：' + ((e && e.message) || e));
+		try { logErr('pdf-save', e); } catch (e2) {}
+	}
+}
+async function pdfAttachCompareTranslation(st) {
+	const cmp = st && st._cmp;
+	if (!cmp || !cmp.resultPath || cmp.attached) return;
+	try {
+		let att = null;
+		try { att = await Zotero.Items.getAsync(cmp.itemId); } catch (e) { att = Zotero.Items.get(cmp.itemId); }
+		const parentId = cmp.parentId || (att && (att.parentItemID || (att.parentItem && att.parentItem.id))) || 0;
+		const title = String(cmp.title || '文献') + '（译文）';
+		const opts = { file: cmp.resultPath, title, contentType: 'application/pdf' };
+		if (parentId) opts.parentItemID = parentId;
+		else if (att) opts.libraryID = att.libraryID;
+		const item = await Zotero.Attachments.importFromFile(opts);
+		cmp.attached = true;
+		cmp.attachedItemID = item && item.id ? item.id : 0;
+		pdfUpdateCompareUI(st);
+		flash(st, parentId ? '已添加为文献附件' : '已保存为附件');
+	} catch (e) {
+		cmp.error = String((e && e.message) || e);
+		pdfUpdateCompareUI(st);
+		flash(st, '添加附件失败：' + cmp.error);
+		try { logErr('pdf-attach', e); } catch (e2) {}
+	}
+}
+
 /* ---------------- 浮层 UI ---------------- */
 function getState(doc, win) {
 	let st = docStates.get(doc);
@@ -3742,6 +4194,7 @@ function getState(doc, win) {
 			fbarBuilt: false, fchips: null, fSearch: null, favRows: [], favKind: 'all', favQuery: '',
 			favSort: 'file', favDelMode: false, favDelSel: null, favDeleting: false,
 			rcardEl: null, tagAllBtn: null, copyNoteBtn: null, fullBtn: null, vars: null, varsText: '', varsBusy: false, varsBusyText: '', readText: '', _readMode: '', _fullItemId: 0, _fullSelText: '', _lastSelText: '', addedTags: null,
+			_cmp: null, cmpLeft: null, cmpRight: null, cmpLeftEmpty: null, cmpRightEmpty: null, cmpInfo: null, cmpStatus: null, cmpPage: null, cmpPrev: null, cmpNext: null, cmpGen: null, cmpSave: null, cmpAttach: null,
 			outDirty: false, forceOut: false, ovVisible: false, styleEl: null, ovCleanup: []
 		};
 		if (!doc.getElementById('tpz-style')) {
@@ -3885,6 +4338,7 @@ function ensureOverlay(st) {
 				<button type="button" class="tpz-tab is-on" data-e="tab-trans">翻译</button>
 				<button type="button" class="tpz-tab" data-e="tab-fav">收藏</button>
 				<button type="button" class="tpz-tab" data-e="tab-read">阅读</button>
+				<button type="button" class="tpz-tab" data-e="tab-compare" title="PDF 原文与译文左右对照">对照</button>
 			</div>
 			<div class="tpz-headtools">
 				<button type="button" class="tpz-ibtn" data-e="max" title="最大化">${svgMax}</button>
@@ -3922,6 +4376,40 @@ function ensureOverlay(st) {
 				${zoom}
 			</div>
 		</div>
+		<div class="tpz-pane tpz-cmppane" data-e="pane-compare" hidden>
+			<div class="tpz-cmpbar">
+				<div class="tpz-cmpinfo" data-e="cmpinfo">PDF 原文与译文对照</div>
+				<div class="tpz-cmpactions">
+					<button type="button" class="tpz-cmpbtn" data-e="cmpgen" title="使用当前 AI 服务翻译整篇 PDF，保留原版式">生成译文</button>
+					<button type="button" class="tpz-cmpbtn" data-e="cmpsave" disabled title="将译文 PDF 保存到 Zotero 数据目录的「译读笔记译文」文件夹">保存译文</button>
+					<button type="button" class="tpz-cmpbtn" data-e="cmpattach" disabled title="把译文 PDF 添加为当前文献的附件">添加为附件</button>
+				</div>
+			</div>
+			<div class="tpz-cmpbar">
+				<div class="tpz-cmpnav">
+					<button type="button" class="tpz-cmpbtn" data-e="cmpprev" title="上一页">上一页</button>
+					<span data-e="cmppage">—</span>
+					<button type="button" class="tpz-cmpbtn" data-e="cmpnext" title="下一页">下一页</button>
+				</div>
+				<div class="tpz-cmpstatus" data-e="cmpstatus">点击「生成译文」按原版式翻译整篇 PDF</div>
+			</div>
+			<div class="tpz-cmpview">
+				<div class="tpz-cmpcol">
+					<div class="tpz-cmpcolh">原文 PDF</div>
+					<div class="tpz-cmpcanvas">
+						<canvas data-e="cmpleft" hidden></canvas>
+						<div class="tpz-cmpempty" data-e="cmpleftempty">正在加载原文 PDF…</div>
+					</div>
+				</div>
+				<div class="tpz-cmpcol">
+					<div class="tpz-cmpcolh">译文 PDF</div>
+					<div class="tpz-cmpcanvas">
+						<canvas data-e="cmpright" hidden></canvas>
+						<div class="tpz-cmpempty" data-e="cmprightempty">尚未生成译文</div>
+					</div>
+				</div>
+			</div>
+		</div>
 		<div class="tpz-toast" data-e="toast"></div>`;
 	(doc.body || doc.documentElement).appendChild(ov);
 	st.ovEl = ov;
@@ -3946,11 +4434,14 @@ function ensureOverlay(st) {
 			} catch (err) {}
 		});
 	}
-	st.tabBtns = { trans: q('tab-trans'), fav: q('tab-fav'), read: q('tab-read') };
-	st.panes = { trans: q('pane-trans'), fav: q('pane-fav'), read: q('pane-read') };
+	st.tabBtns = { trans: q('tab-trans'), fav: q('tab-fav'), read: q('tab-read'), compare: q('tab-compare') };
+	st.panes = { trans: q('pane-trans'), fav: q('pane-fav'), read: q('pane-read'), compare: q('pane-compare') };
 	try { applyPopupTabVisibility(st); } catch (e) {}
 	st.fbarEl = q('fbar'); st.flistEl = q('flist'); st.fcountEl = q('fcount');
 	st.openFavBtn = q('openfav'); st.rcardEl = q('rcard'); st.fullBtn = q('fulltext'); st.tagAllBtn = q('tagall'); st.copyNoteBtn = q('copynote');
+	st.cmpLeft = q('cmpleft'); st.cmpRight = q('cmpright'); st.cmpLeftEmpty = q('cmpleftempty'); st.cmpRightEmpty = q('cmprightempty');
+	st.cmpInfo = q('cmpinfo'); st.cmpStatus = q('cmpstatus'); st.cmpPage = q('cmppage'); st.cmpPrev = q('cmpprev'); st.cmpNext = q('cmpnext');
+	st.cmpGen = q('cmpgen'); st.cmpSave = q('cmpsave'); st.cmpAttach = q('cmpattach');
 	st.toastEl = q('toast');
 
 	setActionBtn(st.copyBtn, 'copy', '复制译文');
@@ -3979,6 +4470,21 @@ function ensureOverlay(st) {
 			flash(st, '复制到笔记失败：' + msg);
 		});
 	});
+	if (st.cmpPrev) st.cmpPrev.addEventListener('click', () => {
+		const cmp = st._cmp; if (!cmp || cmp.busy) return;
+		cmp.page = Math.max(1, (cmp.page || 1) - 1);
+		pdfUpdateCompareUI(st); pdfScheduleCompareRender(st);
+	});
+	if (st.cmpNext) st.cmpNext.addEventListener('click', () => {
+		const cmp = st._cmp; if (!cmp || cmp.busy) return;
+		cmp.page = Math.min(Math.max(1, cmp.pageCount || 1), (cmp.page || 1) + 1);
+		pdfUpdateCompareUI(st); pdfScheduleCompareRender(st);
+	});
+	if (st.cmpGen) st.cmpGen.addEventListener('click', () => {
+		pdfStartCompareGeneration(st).catch((e) => flash(st, '生成译文失败：' + ((e && e.message) || e)));
+	});
+	if (st.cmpSave) st.cmpSave.addEventListener('click', () => pdfSaveCompareLocal(st));
+	if (st.cmpAttach) st.cmpAttach.addEventListener('click', () => pdfAttachCompareTranslation(st));
 	if (st.openFavBtn) st.openFavBtn.addEventListener('click', () => { const r = revealFavFile(); flash(st, r ? ('已打开：' + r) : '无法定位收藏文件'); });
 
 	// 字号：全局记忆
@@ -4072,12 +4578,17 @@ function setTab(st, name) {
 		try { if (st.favExitDel) st.favExitDel(); } catch (e) {}
 	}
 	st.tab = name;
-	for (const k of ['trans', 'fav', 'read']) {
+	for (const k of ['trans', 'fav', 'read', 'compare']) {
 		if (st.tabBtns[k]) st.tabBtns[k].classList.toggle('is-on', k === name);
 		if (st.panes[k]) st.panes[k].hidden = (k !== name);
 	}
 	if (name === 'fav') renderFavPane(st);
 	if (name === 'read') renderReadPane(st);
+	if (name === 'compare') {
+		if (!st.maxed) { try { toggleMax(st); } catch (e) {} }
+		pdfEnsureCompareView(st);
+		try { st.doc.defaultView.setTimeout(() => { try { pdfScheduleCompareRender(st); } catch (e) {} }, 80); } catch (e) {}
+	}
 	fitOverlay(st);
 }
 function refreshReadMetrics(st) {
@@ -4101,6 +4612,7 @@ function toggleMax(st) {
 		fitOverlay(st);
 	}
 	try { refreshReadMetrics(st); } catch (e) {}
+	if (st.tab === 'compare') { try { pdfScheduleCompareRender(st); } catch (e) {} }
 }
 function flash(st, msg) {
 	try {

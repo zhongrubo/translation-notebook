@@ -19,20 +19,20 @@ const TERSER = 'terser@5.51.4';
 const CSSO = 'csso-cli@4.0.2';
 const CODE_FILES = [
 	'manifest.json', 'bootstrap.js', 'prefs.js', 'preferences.xhtml',
-	'preferences.js', 'preferences.css', 'adapter.js',
+	'preferences.js', 'preferences.css', 'adapter.js', 'pdf_compare_engine.py',
 	'locale/zh-CN/zotero-better-translate.ftl',
 	'locale/en-US/zotero-better-translate.ftl'
 ];
 const STATIC_FILES = [
 	'manifest.json', 'prefs.js', 'preferences.xhtml',
 	'icon.png', 'icon@2x.png', 'icon-32.png', 'icon-128.png',
-	'README.md', 'REQUIREMENTS.md'
+	'README.md', 'REQUIREMENTS.md', 'pdf_compare_engine.py'
 ];
 const ZIP_FILES = [
 	'manifest.json', 'bootstrap.js', 'prefs.js', 'preferences.xhtml',
 	'preferences.js', 'preferences.css', 'adapter.js',
 	'icon.png', 'icon@2x.png', 'icon-32.png', 'icon-128.png',
-	'locale', '_locales', 'README.md', 'REQUIREMENTS.md'
+	'locale', '_locales', 'README.md', 'REQUIREMENTS.md', 'pdf_compare_engine.py'
 ];
 
 function run(cmd, args, opts) {

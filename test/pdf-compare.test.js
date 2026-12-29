@@ -1,0 +1,85 @@
+#!/usr/bin/env node
+/**
+ * 译读笔记（TransRead Notebook） PDF 译文对照回归测试
+ *
+ *   node test/pdf-compare.test.js
+ */
+'use strict';
+
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+
+const ROOT = path.join(__dirname, '..');
+const SRC = path.join(ROOT, 'src');
+const code = fs.readFileSync(path.join(SRC, 'bootstrap.js'), 'utf8');
+const helper = fs.readFileSync(path.join(SRC, 'pdf_compare_engine.py'), 'utf8');
+const build = fs.readFileSync(path.join(ROOT, 'build-xpi.js'), 'utf8');
+
+function load() {
+	const sandbox = {
+		Services: { prefs: { setCharPref() {}, getCharPref: () => '' } },
+		Zotero: { debug() {}, HTTP: null },
+		console, XMLHttpRequest: function () {}, PathUtils: {}, IOUtils: {}, Components: {}
+	};
+	sandbox.globalThis = sandbox;
+	return vm.runInNewContext(code + '\n;({ pdfLangCode, pdfEngineBaseUrl, pdfSourceLang, pdfSafeFilename })', sandbox, { filename: 'bootstrap.js' });
+}
+let pass = 0, fail = 0;
+function check(name, actual, expected) {
+	const ok = JSON.stringify(actual) === JSON.stringify(expected);
+	if (ok) { pass++; return; }
+	fail++;
+	console.log(`✗ ${name}\n    expected: ${JSON.stringify(expected)}\n    actual:   ${JSON.stringify(actual)}`);
+}
+function ok(name, cond, hint) {
+	if (cond) { pass++; return; }
+	fail++;
+	console.log(`✗ ${name}${hint ? '\n    ' + hint : ''}`);
+}
+
+const M = load();
+
+/* ---------- 纯函数 ---------- */
+check('目标语言中文映射', M.pdfLangCode('中文'), 'zh-CN');
+check('目标语言繁体中文映射', M.pdfLangCode('中文(繁体)'), 'zh-TW');
+check('目标语言英文映射', M.pdfLangCode('English'), 'en');
+check('目标语言代码直通', M.pdfLangCode('de-DE'), 'de-DE');
+check('未知语言回退英文', M.pdfLangCode('未知语言'), 'en');
+check('完整 chat 端点转换为 OpenAI Base URL', M.pdfEngineBaseUrl('https://api.deepseek.com/chat/completions'), 'https://api.deepseek.com');
+check('保留 /v1 前缀', M.pdfEngineBaseUrl('https://api.example.com/v1/'), 'https://api.example.com/v1');
+ok('Responses 端点给出明确错误', /Responses/.test((() => { try { M.pdfEngineBaseUrl('https://api.example.com/responses'); return ''; } catch (e) { return e.message; } })()));
+check('自动识别中文原文', M.pdfSourceLang('这是一篇关于儿童模仿行为的中文论文。'.repeat(10), 'auto'), 'zh-CN');
+check('自动识别英文原文', M.pdfSourceLang('Children imitate irrelevant actions in social contexts. '.repeat(10), 'auto'), 'en');
+check('配置的原语言优先', M.pdfSourceLang('English text only here. '.repeat(10), '日本語'), 'ja');
+check('文件名过滤非法字符', M.pdfSafeFilename('A/B: C?｜译文.pdf'), 'A_B_ C_｜译文.pdf');
+
+/* ---------- 弹窗界面与链路 ---------- */
+ok('弹窗包含「对照」页签与左右对照面板',
+	/class="tpz-tab" data-e="tab-compare"[^>]*>对照<\/button>/.test(code)
+	&& /data-e="pane-compare"/.test(code)
+	&& /data-e="cmpleft"/.test(code) && /data-e="cmpright"/.test(code)
+	&& /原文 PDF/.test(code) && /译文 PDF/.test(code));
+ok('对照面板包含生成、保存、附件与翻页按钮',
+	['cmpgen', 'cmpsave', 'cmpattach', 'cmpprev', 'cmpnext', 'cmppage', 'cmpstatus'].every(k => code.includes('data-e="' + k + '"')));
+ok('左右两栏为等宽并排布局', /\.tpz-ov \.tpz-cmpview \{[^}]*display:grid; grid-template-columns:minmax\(0,1fr\) minmax\(0,1fr\)/.test(code));
+ok('进入对照页自动最大化并加载 PDF', /if \(name === 'compare'\) \{[^}]*toggleMax\(st\)[^}]*pdfEnsureCompareView\(st\)/.test(code) || /if \(name === 'compare'\) \{[\s\S]{0,200}toggleMax\(st\)[\s\S]{0,200}pdfEnsureCompareView\(st\)/.test(code));
+ok('使用 Zotero 阅读器内置 PDF.js 渲染页面', /w\.pdfjsLib/.test(code) && /ctx\.lib\.getDocument\(data\)/.test(code) && /page\.render\(\{canvas: canvas, viewport: vp\}\)/.test(code));
+ok('调用本地 BabelDOC 排版引擎', /pdf_compare_engine\.py/.test(code) && /Zotero\.Utilities\.Internal\.exec\(python, \[helperPath, '--request', reqPath\]\)/.test(code));
+ok('引擎输出保存到本地并导入为文献附件', /IOUtils\.copy\(cmp\.resultPath, dest/.test(code) && /译读笔记译文/.test(code) && /Zotero\.Attachments\.importFromFile\(opts\)/.test(code) && /parentItemID/.test(code));
+ok('API Key 通过受限临时请求与配置文件传递', /IOUtils\.setPermissions\(reqPath, 0o600\)/.test(code) && !/--openai-api-key/.test(code) && /openai-api-key = /.test(helper) && /str\(cfg_path\)/.test(helper));
+ok('对照页状态按当前文献重置', /pdfDisposeCompare\(st\._cmp\)/.test(code) && /st\._cmp = pdfNewCompareState\(st\)/.test(code));
+
+/* ---------- 引擎脚本 ---------- */
+ok('引擎脚本以 OpenAI 兼容接口调用 BabelDOC',
+	/"-m", "babeldoc\.main"/.test(helper) && /--openai/.test(helper) && /openai-base-url = /.test(helper) && /--openai-model/.test(helper));
+ok('引擎只生成单语译文并跳过词表抽取',
+	/--no-dual/.test(helper) && /--no-auto-extract-glossary/.test(helper) && /openai-base-url = /.test(helper) && /--openai-model/.test(helper) && /--lang-out/.test(helper));
+ok('引擎读取后删除含密钥的请求文件', /req_path\.unlink\(\)/.test(helper) && /req\.get\("apiKey"\)/.test(helper) && !/"state": "running", "stage": "[^"]*apiKey/.test(helper));
+ok('引擎脚本写入进度与最终文件路径', /write_status\(status_path/.test(helper) && /"state": "done"/.test(helper) && /"state": "error"/.test(helper));
+
+/* ---------- 打包 ---------- */
+ok('发布包包含 PDF 对照引擎脚本', /'pdf_compare_engine\.py'/.test(build) && /STATIC_FILES/.test(build) && /ZIP_FILES/.test(build));
+
+console.log(`\nPDF 译文对照测试：${pass} 通过，${fail} 失败`);
+process.exit(fail ? 1 : 0);
