@@ -11,7 +11,7 @@ try { Zotero.debug('[Translation-Notebook] EVALUATED'); } catch (e) {}
  * ============================================================ */
 
 const PLUGIN_ID = 'zotero-better-translate@zrb.local';
-let ZBT_VERSION = '1.6.51';
+let ZBT_VERSION = '1.6.52';
 const LOG_PREF = 'extensions.zotero.bettertranslate.log';
 const LOG_MAX = 60;
 
@@ -2085,6 +2085,45 @@ collapsible-section.tpz-sec-coll[open] > .tpz-sec-body { flex:1 1 auto !importan
 }
 .tpz-sec .tpz-ov.tpz-sideview.tpz-dark .tpz-card .tpz-rdel:hover {
 	box-shadow: 0 1px 2px rgba(0,0,0,.20);
+}
+
+/* ===== 1.6.52 右侧阅读页：顶层字段标题编号；按钮更白、纹理更细（Smartisan OS 风格） ===== */
+.tpz-sec .tpz-ov.tpz-sideview {
+	--tpz-act-bg: linear-gradient(180deg, #f9f9fa 0%, #f0f0f2 100%);
+	--tpz-act-tex: rgba(120,120,130,.045);
+	--tpz-act-shadow: inset 0 1px 0 rgba(255,255,255,.92), 0 1px 1px rgba(0,0,0,.025);
+}
+.tpz-sec .tpz-ov.tpz-sideview.tpz-dark {
+	--tpz-act-bg: linear-gradient(180deg, #3d3d45 0%, #35353d 100%);
+	--tpz-act-tex: rgba(255,255,255,.045);
+	--tpz-act-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 1px 1px rgba(0,0,0,.20);
+}
+.tpz-sec .tpz-ov.tpz-sideview .tpz-radd,
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-clabel > .tpz-radd,
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rlab .tpz-vbtn,
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rlab > .tpz-rdel,
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rval > .tpz-rdel,
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-clabel > .tpz-rdel {
+	background-color:transparent;
+	background-image: repeating-linear-gradient(135deg, var(--tpz-act-tex) 0 .5px, transparent .5px 2px), var(--tpz-act-bg);
+	box-shadow: var(--tpz-act-shadow);
+}
+.tpz-sec .tpz-ov.tpz-sideview .tpz-radd:hover,
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-clabel > .tpz-radd:hover,
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rlab .tpz-vbtn:hover,
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rval > .tpz-rdel:hover,
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-clabel > .tpz-rdel:hover {
+	background-color:transparent;
+	background-image: repeating-linear-gradient(135deg, var(--tpz-act-tex) 0 .5px, transparent .5px 2px), var(--tpz-act-bg);
+	box-shadow: inset 0 1px 0 rgba(255,255,255,.98), 0 1px 2px rgba(64,114,229,.06);
+}
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rdel:hover {
+	background-color:transparent;
+	background-image: repeating-linear-gradient(135deg, var(--tpz-act-tex) 0 .5px, transparent .5px 2px), var(--tpz-act-bg);
+	box-shadow: inset 0 1px 0 rgba(255,255,255,.98), 0 1px 2px rgba(178,59,52,.06);
+}
+.tpz-sec .tpz-ov.tpz-sideview.tpz-dark .tpz-card .tpz-rdel:hover {
+	box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 1px 2px rgba(0,0,0,.18);
 }
 
 `;
@@ -4585,9 +4624,11 @@ function renderReadPane(st) {
 		const head = sec.querySelector('.tpz-clabel');
 		(head || sec).appendChild(b);
 	};
+	let fieldNo = 0;
+	const nextFieldLabel = (label) => (++fieldNo) + '. ' + label;
 
 	if (keys.indexOf('design') >= 0) {
-		const sec = mkSection('实验设计', '');
+		const sec = mkSection(nextFieldLabel('实验设计'), '');
 		const titleRow = sec.querySelector('.tpz-clabel');
 		if (titleRow) titleRow.appendChild(readDelBtn(doc, () => { v.design = ''; dropField('design'); }));
 		const designEd = mkEd(v.design, t => { v.design = t; }, (el) => {
@@ -4597,17 +4638,17 @@ function renderReadPane(st) {
 		mkRow(sec, [], designEd);
 	}
 	if (keys.indexOf('iv') >= 0) {
-		const sec = mkSection('自变量', '');
+		const sec = mkSection(nextFieldLabel('自变量'), '');
 		ivs.forEach((x, i) => varRow(st, 'iv', i, x, sec, () => { ivs.splice(i, 1); renderReadPane(st); }));
 		mkAdd(sec, '添加自变量', () => { ivs.push({ name: '新自变量', type: '', definition: '', levels: [] }); renderReadPane(st); });
 	}
 	if (keys.indexOf('dv') >= 0) {
-		const sec = mkSection('因变量', 'dv');
+		const sec = mkSection(nextFieldLabel('因变量'), 'dv');
 		dvs.forEach((x, i) => varRow(st, 'dv', i, x, sec, () => { dvs.splice(i, 1); renderReadPane(st); }));
 		mkAdd(sec, '添加因变量', () => { dvs.push({ name: '新因变量', definition: '', measure: '' }); renderReadPane(st); });
 	}
 	if (keys.indexOf('cv') >= 0) {
-		const sec = mkSection('无关变量', 'cf');
+		const sec = mkSection(nextFieldLabel('无关变量'), 'cf');
 		cvs.forEach((x, i) => varRow(st, 'cv', i, x, sec, () => { cvs.splice(i, 1); renderReadPane(st); }));
 		mkAdd(sec, '添加无关变量', () => { cvs.push({ name: '新变量', definition: '', control: '' }); renderReadPane(st); });
 	}
@@ -4620,7 +4661,7 @@ function renderReadPane(st) {
 		generic.forEach(g => {
 			let it = v.items.find(x => x && x.key === g.key);
 			if (!it) { it = { key: g.key, label: g.label, content: '' }; v.items.push(it); }
-			mkRow(sec, [elOf(doc, 'b', 'tpz-flabel', g.label)], mkEd(it.content, t => { it.content = t; }),
+			mkRow(sec, [elOf(doc, 'b', 'tpz-flabel', nextFieldLabel(g.label))], mkEd(it.content, t => { it.content = t; }),
 				() => { v.items = v.items.filter(x => x !== it); if (g.custom) dropCustom(g.label); else dropField(g.key); });
 		});
 	}
