@@ -11,7 +11,7 @@ try { Zotero.debug('[Translation-Notebook] EVALUATED'); } catch (e) {}
  * ============================================================ */
 
 const PLUGIN_ID = 'zotero-better-translate@zrb.local';
-let ZBT_VERSION = '1.6.44';
+let ZBT_VERSION = '1.6.45';
 const LOG_PREF = 'extensions.zotero.bettertranslate.log';
 const LOG_MAX = 60;
 
@@ -1703,6 +1703,17 @@ collapsible-section.tpz-sec-coll[open] > .tpz-sec-body { flex:1 1 auto !importan
 }
 .tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rlab > .tpz-rdel:hover {
 	background:var(--hover); border-color:var(--line-strong); color:inherit; opacity:1;
+}
+
+/* ===== 1.6.45 右侧阅读页：变量定义框与名称框等宽，多行显示 ===== */
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rrow.is-var > .tpz-rval {
+	align-self:flex-start;
+	width:var(--tpz-var-name-w, 100%);
+	max-width:100%;
+}
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rrow.is-var > .tpz-rval > .tpz-fv {
+	min-height:64px;
+	white-space:pre-wrap; overflow-wrap:anywhere; word-break:break-word;
 }
 
 /* ===== 1.6.32 右侧翻译页：整页译文框延伸到底部，按钮与底部圆角同心 ===== */
@@ -3737,6 +3748,20 @@ function syncReadScrollbar(st) {
 		if (!card || !card.parentElement || !card.parentElement.classList.contains('tpz-sideview')) return;
 		const w = Math.max(0, card.offsetWidth - card.clientWidth);
 		card.parentElement.style.setProperty('--tpz-read-sbw', w + 'px');
+		syncVarFieldWidths(card);
+	} catch (e) {}
+}
+
+function syncVarFieldWidths(card) {
+	try {
+		if (!card) return;
+		card.querySelectorAll('.tpz-rrow.is-var').forEach(row => {
+			const name = row.querySelector('.tpz-rlab .tpz-vname');
+			const val = row.querySelector(':scope > .tpz-rval');
+			if (!name || !val) return;
+			const w = name.getBoundingClientRect().width;
+			row.style.setProperty('--tpz-var-name-w', w > 0 ? w.toFixed(2) + 'px' : '100%');
+		});
 	} catch (e) {}
 }
 
