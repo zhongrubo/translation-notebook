@@ -27,7 +27,7 @@ function load(zotero) {
 		Components: {},
 	};
 	sandbox.globalThis = sandbox;
-	return vm.runInNewContext(code + '\n;({ readingSectionCats, readingMajorTitle, readingBuildSections, readingNeededCategories, readingPickSections, readingExcerptFromStructure, readingExcerptFromPlainText, readingFullTextFromStructure, readingFullTextFromSource, readingOpenReaderForItem, buildVarBody })', sandbox, { filename: 'bootstrap.js' });
+	return vm.runInNewContext(code + '\n;({ readingSectionCats, readingMajorTitle, readingBuildSections, readingNeededCategories, readingPickSections, readingExcerptFromStructure, readingExcerptFromPlainText, readingFullTextFromStructure, readingFullTextFromSource, splitFullTextChunks, mergeReadVarsList, readingOpenReaderForItem, buildVarBody })', sandbox, { filename: 'bootstrap.js' });
 }
 
 const M = load();
@@ -161,7 +161,38 @@ const fullPrompt = fullBody.messages[1].content;
 const normalPrompt = normalBody.messages[1].content;
 ok('全文提取提示词明确要求综合全文各章节', fullPrompt.indexOf('文献全文') >= 0 && fullPrompt.indexOf('综合全文抽取') >= 0 && fullPrompt.indexOf('综合全文各章节的信息') >= 0);
 ok('普通自动提取仍使用相关章节提示词', normalPrompt.indexOf('可能只包含与当前字段相关的摘要、方法、结果等章节') >= 0 && normalPrompt.indexOf('未提供的章节或内容不要推测') >= 0);
-ok('阅读页底部全文提取按钮与整篇读取链路', /class="tpz-tagbtn tpz-fullbtn" data-e="fulltext"[^>]*>全文提取/.test(code) && /const rFull = mkReadBtn\('全文提取', '全文提取：当前没有打开的文献'\); rFull\.classList\.add\('tpz-fullbtn'\); rFull\.disabled = true;/.test(code) && /function readingFullTextFromStructure/.test(code) && /function readingFullTextFromSource/.test(code) && /async function extractFullTextVars/.test(code) && /readingFullTextFromSource\(source\)/.test(code) && /aiVars\(fullText, cfg, st\.schema, true\)/.test(code));
+const partBody = M.buildVarBody('chat', 'm', 'CHUNK', 'off', '中文', { keys: ['design'], customs: [] }, true, { index: 2, total: 5 });
+const partPrompt = partBody.messages[1].content;
+ok('分块提示词标明部分序号并禁止跨部分猜测', partPrompt.indexOf('文献全文第 2/5 部分') >= 0 && partPrompt.indexOf('不要猜测其它部分') >= 0);
+const longFull = Array.from({ length: 900 }, (_, i) => 'Sentence ' + i + ' discusses the participants and results in detail.').join(' ');
+const fullChunks = M.splitFullTextChunks(longFull, 20000);
+ok('超长全文自动分块且每段不超过上限', fullChunks.length > 1 && fullChunks.every(c => c.length <= 20000) && fullChunks.join(' ').replace(/\s+/g, ' ') === longFull.replace(/\s+/g, ' '));
+const mergedRead = M.mergeReadVarsList([
+	{
+		design: '无', ivs: [{ name: '教学方式', type: '', definition: '教学方式定义', levels: [{ name: '传统', definition: '传统定义' }] }],
+		dvs: [{ name: '成绩', definition: '成绩定义', measure: '考试' }], cvs: [],
+		items: [{ key: 'results', label: '结果', content: '结果A' }, { key: 'subjects', label: '被试', content: '未提及' }]
+	},
+	{
+		design: '2（教学方式：传统、翻转）', ivs: [{ name: '教学方式', type: 'between', definition: '更完整的教学方式定义', levels: [{ name: '传统', definition: '传统定义的更完整说明' }, { name: '翻转', definition: '翻转定义' }] }],
+		dvs: [], cvs: [{ name: '年龄', definition: '年龄定义', control: '控制年龄' }],
+		items: [{ key: 'results', label: '结果', content: '结果B' }, { key: 'subjects', label: '被试', content: '60名儿童' }]
+	}
+], { keys: ['design', 'iv', 'dv', 'cv', 'results', 'subjects'], customs: [] });
+ok('分块结果合并变量、实验设计与字段内容',
+	mergedRead.design === '2（教学方式：传统、翻转）'
+	&& mergedRead.ivs.length === 1 && mergedRead.ivs[0].type === 'between'
+	&& mergedRead.ivs[0].definition === '更完整的教学方式定义' && mergedRead.ivs[0].levels.length === 2
+	&& mergedRead.ivs[0].levels[0].definition === '传统定义的更完整说明'
+	&& mergedRead.dvs.length === 1 && mergedRead.dvs[0].measure === '考试'
+	&& mergedRead.cvs.length === 1 && mergedRead.cvs[0].control === '控制年龄'
+	&& mergedRead.items.find(x => x.key === 'results').content === '结果A\n\n结果B'
+	&& mergedRead.items.find(x => x.key === 'subjects').content === '60名儿童');
+ok('全文提取按部分分析并显示进度，瞬时失败自动重试',
+	/async function aiVarsWithRetry/.test(code) && /async function analyzeFullTextVars/.test(code)
+	&& /attempt < 3/.test(code) && /正在分析全文（/.test(code)
+	&& /mergeReadVarsList\(parts, schema\)/.test(code) && /部分提取失败：/.test(code));
+ok('阅读页底部全文提取按钮与整篇读取链路', /class="tpz-tagbtn tpz-fullbtn" data-e="fulltext"[^>]*>全文提取/.test(code) && /const rFull = mkReadBtn\('全文提取', '全文提取：当前没有打开的文献'\); rFull\.classList\.add\('tpz-fullbtn'\); rFull\.disabled = true;/.test(code) && /function readingFullTextFromStructure/.test(code) && /function readingFullTextFromSource/.test(code) && /async function extractFullTextVars/.test(code) && /readingFullTextFromSource\(source\)/.test(code) && /analyzeFullTextVars\(fullText, cfg, st\.schema, st, token\)/.test(code));
 
 /* ---------- 自动触发链路 ---------- */
 ok('打开文献后自动读取并跳过选区依赖', /function readingOpenReaderForItem/.test(code) && /function readingAutoEntry/.test(code) && /if \(!src \|\| !src\.lastText\) \{ syncAutoRead\(reader\); return; \}/.test(code) && /if \(!reader\) return;/.test(code));

@@ -11,7 +11,7 @@ try { Zotero.debug('[TransRead-Notebook] EVALUATED'); } catch (e) {}
  * ============================================================ */
 
 const PLUGIN_ID = 'zotero-better-translate@zrb.local';
-let ZBT_VERSION = '1.6.88';
+let ZBT_VERSION = '1.6.89';
 const LOG_PREF = 'extensions.zotero.bettertranslate.log';
 const LOG_MAX = 60;
 
@@ -6482,6 +6482,7 @@ const READ_DEFAULT_FIELDS = ['design', 'iv', 'dv', 'cv'];
 
 /* ===== 阅读页自动分析：按文献结构定位章节，再按预算截取正文 ===== */
 const READ_AUTO_MAX_CHARS = 16000;
+const READ_FULLTEXT_CHUNK_CHARS = 20000;
 const READ_STRUCTURE_CACHE = new Map();
 const READ_AUTO_CACHE = new Map();
 
@@ -6854,6 +6855,141 @@ function readingFullTextFromSource(source) {
 	if (source.mode === 'sdt') return readingFullTextFromStructure(source.structure);
 	return String(source.text || '').replace(/\r/g, '').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
 }
+function splitFullTextChunks(text, maxChars) {
+	const raw = String(text || '').replace(/\r/g, '').trim();
+	const limit = Math.max(1000, Number(maxChars) || READ_FULLTEXT_CHUNK_CHARS);
+	if (!raw) return [];
+	if (raw.length <= limit) return [raw];
+	const chunks = [];
+	let start = 0;
+	while (start < raw.length) {
+		let end = Math.min(raw.length, start + limit);
+		if (end < raw.length) {
+			const floor = start + Math.floor(limit * 0.6);
+			const slice = raw.slice(floor, end);
+			let cut = -1;
+			for (let i = slice.length - 1; i >= 0; i--) {
+				if (slice[i] === '\n') { cut = floor + i + 1; break; }
+			}
+			if (cut < 0) {
+				for (let i = slice.length - 1; i >= 0; i--) {
+					if (/[.!?。！？]/.test(slice[i]) && (i + 1 >= slice.length || /\s|["'”’)\]]/.test(slice[i + 1]))) { cut = floor + i + 1; break; }
+				}
+			}
+			if (cut < 0) {
+				for (let i = slice.length - 1; i >= 0; i--) {
+					if (/\s/.test(slice[i])) { cut = floor + i + 1; break; }
+				}
+			}
+			if (cut < start + Math.floor(limit * 0.5)) cut = end;
+			end = cut;
+		}
+		const piece = raw.slice(start, end).trim();
+		if (piece) chunks.push(piece);
+		start = end;
+		while (start < raw.length && /\s/.test(raw[start])) start++;
+	}
+	return chunks;
+}
+function mergeReadVarsList(parts, schema) {
+	const list = (Array.isArray(parts) ? parts : []).filter(v => v && typeof v === 'object' && !Array.isArray(v));
+	if (!list.length) return {};
+	if (list.length === 1) return normalizeReadVars(list[0], schema);
+	for (const v of list) normalizeReadVars(v, schema);
+	const out = {};
+	const designs = [];
+	for (const v of list) {
+		const d = String(v.design == null ? '' : v.design).trim();
+		if (d && d !== '无' && designs.indexOf(d) < 0) designs.push(d);
+	}
+	out.design = designs[0] || '无';
+	const normName = (s) => String(s || '').trim().toLowerCase().replace(/[\s\p{P}\p{S}]+/gu, '');
+	for (const key of ['ivs', 'dvs', 'cvs']) {
+		const arr = [];
+		const byName = new Map();
+		for (const v of list) {
+			for (const raw of (Array.isArray(v[key]) ? v[key] : [])) {
+				if (!raw || typeof raw !== 'object') continue;
+				const name = String(raw.name || '').trim();
+				const id = normName(name) || ('__' + arr.length + ':' + JSON.stringify(raw).slice(0, 100));
+				let dst = byName.get(id);
+				if (!dst) {
+					dst = JSON.parse(JSON.stringify(raw));
+					byName.set(id, dst);
+					arr.push(dst);
+					continue;
+				}
+				if (!String(dst.name || '').trim() && name) dst.name = name;
+				for (const f of ['type', 'definition', 'measure', 'control']) {
+					const nv = String(raw[f] == null ? '' : raw[f]).trim();
+					const cur = String(dst[f] == null ? '' : dst[f]).trim();
+					if (nv && (!cur || (nv.length > cur.length && !cur.includes(nv)))) dst[f] = nv;
+				}
+				for (const f of Object.keys(raw)) {
+					if (!(f in dst) && f !== 'levels' && raw[f] != null) dst[f] = raw[f];
+				}
+				if (Array.isArray(raw.levels) && raw.levels.length) {
+					if (!Array.isArray(dst.levels)) dst.levels = [];
+					const byLevel = new Map();
+					for (const lev of dst.levels) {
+						const lk = normName(lev && lev.name);
+						if (lk) byLevel.set(lk, lev);
+					}
+					for (const lev of raw.levels) {
+						if (!lev || typeof lev !== 'object') continue;
+						let lk = normName(lev.name);
+						if (!lk) lk = '__' + dst.levels.length;
+						const ex = byLevel.get(lk);
+						if (!ex) {
+							const copy = JSON.parse(JSON.stringify(lev));
+							dst.levels.push(copy);
+							byLevel.set(lk, copy);
+						} else {
+							const nd = String(lev.definition == null ? '' : lev.definition).trim();
+							const od = String(ex.definition == null ? '' : ex.definition).trim();
+							if (nd && (!od || (nd.length > od.length && !od.includes(nd)))) ex.definition = nd;
+						}
+					}
+				}
+			}
+		}
+		out[key] = arr;
+	}
+	const items = new Map();
+	const order = [];
+	for (const v of list) {
+		for (const it of (Array.isArray(v.items) ? v.items : [])) {
+			if (!it || typeof it !== 'object') continue;
+			const key = String(it.key || '').trim();
+			if (!key) continue;
+			const label = String(it.label || '').trim();
+			const content = String(it.content == null ? '' : it.content).trim();
+			if (!items.has(key)) {
+				items.set(key, { key, label: label || key, content });
+				order.push(key);
+				continue;
+			}
+			const dst = items.get(key);
+			if (!dst.label && label) dst.label = label;
+			if (!content || content === '未提及') continue;
+			if (!dst.content || dst.content === '未提及') dst.content = content;
+			else if (content !== dst.content && !dst.content.includes(content) && !content.includes(dst.content)) dst.content += '\n\n' + content;
+		}
+	}
+	const schemaKeys = Array.isArray(schema && schema.keys) ? schema.keys : [];
+	const customs = Array.isArray(schema && schema.customs) ? schema.customs : [];
+	for (const k of schemaKeys) {
+		if (['design', 'iv', 'dv', 'cv'].indexOf(k) >= 0) continue;
+		if (!items.has(k)) { items.set(k, { key: k, label: READ_LABELS[k] || k, content: '未提及' }); order.push(k); }
+	}
+	for (const c of customs) {
+		const key = 'x:' + c;
+		if (!items.has(key)) { items.set(key, { key, label: c, content: '未提及' }); order.push(key); }
+	}
+	out.items = order.map(k => items.get(k));
+	for (const v of list) for (const k of Object.keys(v)) if (!(k in out)) out[k] = v[k];
+	return normalizeReadVars(out, schema);
+}
 async function readingStructureForItem(itemID) {
 	const key = String(itemID);
 	if (READ_STRUCTURE_CACHE.has(key)) return READ_STRUCTURE_CACHE.get(key);
@@ -7011,7 +7147,7 @@ function normalizeReadVars(v, schema) {
 	try { if ('note' in v) delete v.note; } catch (e) {}
 	return v;
 }
-function buildVarBody(mode, model, text, thinking, target, schema, fullText) {
+function buildVarBody(mode, model, text, thinking, target, schema, fullText, part) {
 	const lang = (target && String(target).trim()) || '中文';
 	const keys = (schema && schema.keys) || READ_DEFAULT_FIELDS.slice();
 	const customs = (schema && schema.customs) || [];
@@ -7027,11 +7163,16 @@ function buildVarBody(mode, model, text, thinking, target, schema, fullText) {
 			+ 'label 必须原样使用这些字段名：' + generic.map(x => '「' + x + '」').join('、')
 			+ '；段落没有提到的项，content 写 "未提及"。\n';
 	}
+	const partInfo = part && part.total > 1 ? part : null;
 	const intro = fullText
-		? '请阅读下面提供的文献全文（包含摘要、引言、方法、结果、讨论、结论等全部正文），综合全文抽取研究设计信息。只输出一个 JSON 对象，不要任何解释、不要代码块围栏。\n\n'
+		? (partInfo
+			? '请阅读下面提供的文献全文第 ' + partInfo.index + '/' + partInfo.total + ' 部分，并根据本部分内容抽取研究设计信息。只输出一个 JSON 对象，不要任何解释、不要代码块围栏。\n\n'
+			: '请阅读下面提供的文献全文（包含摘要、引言、方法、结果、讨论、结论等全部正文），综合全文抽取研究设计信息。只输出一个 JSON 对象，不要任何解释、不要代码块围栏。\n\n')
 		: '请阅读下面提供的研究文本（可能只包含与当前字段相关的摘要、方法、结果等章节），抽取研究设计信息。只输出一个 JSON 对象，不要任何解释、不要代码块围栏。\n\n';
 	const guard = fullText
-		? '\n要求：请综合全文各章节的信息，不要只看摘要或方法；只依据下方明确提供的信息，未明确提及的内容不要推测。\n\n'
+		? (partInfo
+			? '\n要求：只依据本部分明确提供的信息；未提及的字段写 "未提及" 或返回空数组，不要猜测其它部分。\n\n'
+			: '\n要求：请综合全文各章节的信息，不要只看摘要或方法；只依据下方明确提供的信息，未明确提及的内容不要推测。\n\n')
 		: '\n要求：只依据下方明确提供的信息；未提供的章节或内容不要推测。\n\n';
 	const prompt = intro
 		+ spec
@@ -7043,12 +7184,12 @@ function buildVarBody(mode, model, text, thinking, target, schema, fullText) {
 	if (thinking && thinking !== 'auto') body.thinking = { type: thinking === 'on' ? 'enabled' : 'disabled' };
 	return body;
 }
-async function aiVars(text, cfg, schema, fullText) {
+async function aiVars(text, cfg, schema, fullText, part) {
 	const ep = resolveAiEndpoint(cfg.ai.base);
 	const headers = { 'Content-Type': 'application/json' };
 	if (cfg.ai.key) headers.Authorization = 'Bearer ' + cfg.ai.key;
-	const body = buildVarBody(ep.mode, cfg.ai.model, text, cfg.ai.thinking || 'off', cfg.ai.target, schema, fullText);
-	const res = await httpRequest('POST', ep.url, { headers, body: JSON.stringify(body), timeout: 60000 });
+	const body = buildVarBody(ep.mode, cfg.ai.model, text, cfg.ai.thinking || 'off', cfg.ai.target, schema, fullText, part);
+	const res = await httpRequest('POST', ep.url, { headers, body: JSON.stringify(body), timeout: fullText ? 90000 : 60000 });
 	if (!res || res.status < 200 || res.status >= 300) throw new Error(aiHttpError(res, ep.url));
 	let obj = null;
 	try { obj = JSON.parse(res.text); } catch (e) { throw new Error('返回内容不是 JSON'); }
@@ -7076,6 +7217,52 @@ async function ensureVars(st) {
 		st.vars = { error: String((e && e.message) || e) };
 	} finally { if (token === st._varsSeq) { st.varsBusy = false; st.varsBusyText = ''; } }
 	if (token === st._varsSeq) renderReadPane(st);
+}
+async function aiVarsWithRetry(text, cfg, schema, fullText, part, st, token) {
+	let last = null;
+	for (let attempt = 0; attempt < 3; attempt++) {
+		if (st && st._varsSeq !== token) { const e = new Error('已取消'); e.cancelled = true; throw e; }
+		try {
+			return await aiVars(text, cfg, schema, fullText, part);
+		} catch (e) {
+			last = e;
+			if (st && st._varsSeq !== token) throw e;
+			const msg = String((e && e.message) || e);
+			const retryable = /请求超时|网络错误|HTTP\s+(?:429|5\d\d)|返回内容不是 JSON|不是 JSON|未能解析|Unexpected|timed out|timeout/i.test(msg);
+			if (!retryable || attempt >= 2) throw e;
+			await new Promise(resolve => setTimeout(resolve, 800 * (attempt + 1)));
+		}
+	}
+	throw last;
+}
+async function analyzeFullTextVars(fullText, cfg, schema, st, token) {
+	const chunks = splitFullTextChunks(fullText, READ_FULLTEXT_CHUNK_CHARS);
+	if (!chunks.length) throw new Error('未能读取文献全文');
+	if (chunks.length === 1) {
+		if (st) {
+			st.varsBusyText = '正在分析全文…';
+			try { renderReadPane(st); } catch (e) {}
+		}
+		const got = await aiVarsWithRetry(chunks[0], cfg, schema, true, null, st, token);
+		return st && st._varsSeq !== token ? null : got;
+	}
+	const parts = [];
+	for (let i = 0; i < chunks.length; i++) {
+		if (st && st._varsSeq !== token) return null;
+		if (st) {
+			st.varsBusyText = '正在分析全文（' + (i + 1) + '/' + chunks.length + '）…';
+			try { renderReadPane(st); } catch (e) {}
+		}
+		try {
+			const got = await aiVarsWithRetry(chunks[i], cfg, schema, true, { index: i + 1, total: chunks.length }, st, token);
+			if (st && st._varsSeq !== token) return null;
+			parts.push(got);
+		} catch (e) {
+			if (e && e.cancelled) throw e;
+			throw new Error('第 ' + (i + 1) + '/' + chunks.length + ' 部分提取失败：' + String((e && e.message) || e));
+		}
+	}
+	return mergeReadVarsList(parts, schema);
 }
 async function extractFullTextVars(st) {
 	if (!st) return;
@@ -7105,13 +7292,11 @@ async function extractFullTextVars(st) {
 		if (!fullText) throw new Error('未能读取文献全文');
 		st.readText = fullText;
 		st.varsText = fullText;
-		st.varsBusyText = '正在分析全文…';
-		renderReadPane(st);
 		try {
 			Services.prefs.setCharPref('extensions.zotero.bettertranslate.readscope', JSON.stringify({ itemID, mode: 'fulltext', fallback: false, sections: [], totalSections: 0, chars: fullText.length }));
 			Services.prefs.setCharPref('extensions.zotero.bettertranslate.readsource', 'fulltext');
 		} catch (e) {}
-		const got = await aiVars(fullText, cfg, st.schema, true);
+		const got = await analyzeFullTextVars(fullText, cfg, st.schema, st, token);
 		if (token !== st._varsSeq) return;
 		st.vars = normalizeReadVars(got, st.schema);
 		st.varsText = fullText;
