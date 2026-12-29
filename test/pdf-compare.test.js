@@ -60,8 +60,18 @@ ok('弹窗包含「对照」页签与左右对照面板',
 	&& /data-e="pane-compare"/.test(code)
 	&& /data-e="cmpleft"/.test(code) && /data-e="cmpright"/.test(code)
 	&& /原文 PDF/.test(code) && /译文 PDF/.test(code));
-ok('对照面板包含生成、保存、附件与翻页按钮',
-	['cmpgen', 'cmpsave', 'cmpattach', 'cmpprev', 'cmpnext', 'cmppage', 'cmpstatus'].every(k => code.includes('data-e="' + k + '"')));
+ok('对照面板只保留生成、保存、附件按钮，已移除翻页按钮',
+	['cmpgen', 'cmpsave', 'cmpattach', 'cmpwrapL', 'cmpwrapR', 'cmpleft', 'cmpright'].every(k => code.includes('data-e="' + k + '"'))
+	&& !/data-e="(?:cmpprev|cmpnext|cmppage|cmpstatus|cmpleftempty|cmprightempty)"/.test(code));
+ok('对照页支持连续滚动与左右同步滚动',
+	/pdfBuildCompareStack/.test(code) && /pdfUpdateVisiblePages/.test(code) && /pdfOnCompareScroll/.test(code)
+	&& /addEventListener\('scroll', \(\) => pdfOnCompareScroll\(st, 'L'\)\)/.test(code)
+	&& /addEventListener\('scroll', \(\) => pdfOnCompareScroll\(st, 'R'\)\)/.test(code)
+	&& /\.tpz-ov \.tpz-cmpstack \{ display:flex; flex-direction:column;/.test(code)
+	&& /\.tpz-ov \.tpz-cmppage \{ display:block; width:100%; height:auto;/.test(code));
+ok('对照页移除常驻提示性文字',
+	!/点击「生成译文」按原版式翻译整篇 PDF/.test(code) && !/尚未生成译文/.test(code)
+	&& !/译文已生成，可保存或添加为附件/.test(code) && !/正在加载原文 PDF…/.test(code) && !/译文已生成 · 已添加附件/.test(code));
 ok('左右两栏为等宽并排布局', /\.tpz-ov \.tpz-cmpview \{[^}]*display:grid; grid-template-columns:minmax\(0,1fr\) minmax\(0,1fr\)/.test(code));
 ok('进入对照页自动最大化并加载 PDF', /if \(name === 'compare'\) \{[^}]*toggleMax\(st\)[^}]*pdfEnsureCompareView\(st\)/.test(code) || /if \(name === 'compare'\) \{[\s\S]{0,200}toggleMax\(st\)[\s\S]{0,200}pdfEnsureCompareView\(st\)/.test(code));
 ok('使用 Zotero 阅读器内置 PDF.js 渲染页面', /w\.pdfjsLib/.test(code) && /ctx\.lib\.getDocument\(data\)/.test(code) && /page\.render\(\{canvas: canvas, viewport: vp\}\)/.test(code));
