@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Translation-Notebook 译文/释义 Markdown 渲染回归测试
+ * 译读笔记（TransRead Notebook） 译文/释义 Markdown 渲染回归测试
  *
  *   node test/markdown.test.js
  *

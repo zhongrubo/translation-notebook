@@ -1,8 +1,8 @@
 {
   "manifest_version": 2,
-  "name": "Translation-Notebook",
-  "version": "1.6.69",
-  "description": "选中单词即查词典，选中短语/句子即 AI 翻译；译文可编辑；金句原文收藏为可检索的分类列表（词典/AI/收藏）。",
+  "name": "译读笔记（TransRead Notebook）",
+  "version": "1.6.70",
+  "description": "面向 Zotero 的译读插件：划词翻译、词句摘录收藏，并按选区或文献全文解析研究设计、变量与结论。",
   "author": "zrb",
   "homepage_url": "https://github.com/",
   "applications": {

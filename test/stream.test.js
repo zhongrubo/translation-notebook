@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Translation-Notebook 「流式 / 思考开关 / 缓存」回归测试
+ * 译读笔记（TransRead Notebook） 「流式 / 思考开关 / 缓存」回归测试
  *
  *   node test/stream.test.js
  *

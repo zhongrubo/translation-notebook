@@ -8,7 +8,7 @@
  * 1. bootstrap.js / preferences.js 两处 AI_PRESETS 必须完全一致（服务商、Base URL、默认模型）；
  * 2. 默认 Base URL 与 2026-12 官方文档核对结果一致，且补全后的端点正确；
  * 3. 旧版内置默认值迁移：只迁移“仍等于旧默认值”的字段，用户自定义值不动；
- * 4. 设置页不再自带与 Zotero 自动标题重复的 h1。
+ * 4. 插件更名后的名称/描述/语言包/界面文案，以及设置页不再自带与 Zotero 自动标题重复的 h1。
  */
 'use strict';
 
@@ -152,9 +152,25 @@ check('混元旧地址 + 旧模型 → 地址不动', migrated('hunyuan', 'https
 check('旧值全不匹配时不动', migrated('zhipu', 'https://proxy.example.com/v1', 'glm-4-plus'),
 	{ changed: false, base: 'https://proxy.example.com/v1', model: 'glm-4-plus' });
 
-/* ---------- 4. 设置页标题不重复 ---------- */
+/* ---------- 4. 插件名称、设置页标题不重复 ---------- */
+const manifest = JSON.parse(fs.readFileSync(path.join(SRC, 'manifest.json'), 'utf8'));
+check('插件显示名称改为「译读笔记（TransRead Notebook）」', manifest.name, '译读笔记（TransRead Notebook）');
+checkTrue('插件描述覆盖划词翻译、词句摘录与文献解析',
+	/划词翻译/.test(manifest.description) && /摘录/.test(manifest.description) && /解析/.test(manifest.description));
+const zhFtL = fs.readFileSync(path.join(SRC, 'locale', 'zh-CN', 'zotero-better-translate.ftl'), 'utf8');
+const enFtL = fs.readFileSync(path.join(SRC, 'locale', 'en-US', 'zotero-better-translate.ftl'), 'utf8');
+checkTrue('语言包分区标题使用新名称',
+	/\.label = 译读笔记/.test(zhFtL) && /\.tooltiptext = 译读笔记/.test(zhFtL)
+	&& /\.label = TransRead Notebook/.test(enFtL) && /\.tooltiptext = TransRead Notebook/.test(enFtL));
 const xhtml = fs.readFileSync(path.join(SRC, 'preferences.xhtml'), 'utf8');
-checkTrue('设置页不再自带 Translation-Notebook 的 h1', !/<h1[^>]*>\s*Translation-Notebook\s*<\/h1>/.test(xhtml));
+const bootstrapText = fs.readFileSync(path.join(SRC, 'bootstrap.js'), 'utf8');
+const prefsText = fs.readFileSync(path.join(SRC, 'preferences.js'), 'utf8');
+checkTrue('设置面板与侧栏当前文案使用新名称，同时保留旧入口文本兼容',
+	/译读笔记位置<\/html:label>/.test(xhtml) && !/翻译单词本位置/.test(xhtml)
+	&& /译读笔记/.test(prefsText) && !/翻译单词本/.test(prefsText)
+	&& /译读笔记/.test(bootstrapText) && /已折叠「译读笔记」/.test(bootstrapText)
+	&& /t.indexOf\('译读笔记'\)/.test(bootstrapText) && /t.indexOf\('翻译单词本'\)/.test(bootstrapText));
+checkTrue('设置页不再自带插件名的 h1', !/<h1[^>]*>\s*(?:Translation-Notebook|译读笔记[^<]*)\s*<\/h1>/.test(xhtml));
 checkTrue('设置页根节点带 main-section（Zotero 会把标题 h1 注入这里）',
 	/class="zbt-page main-section"/.test(xhtml));
 const css = fs.readFileSync(path.join(SRC, 'preferences.css'), 'utf8');

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Translation-Notebook 「翻译 / 收藏 / 阅读」三页 UI 与收藏分类回归测试
+ * 译读笔记（TransRead Notebook） 「翻译 / 收藏 / 阅读」三页 UI 与收藏分类回归测试
  *
  *   node test/ui.test.js
  *

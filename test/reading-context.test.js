@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Translation-Notebook 阅读页结构化定位回归测试
+ * 译读笔记（TransRead Notebook） 阅读页结构化定位回归测试
  *
  *   node test/reading-context.test.js
  *

@@ -1,5 +1,5 @@
 /* exported ZBTAdapter */
-/* Translation-Notebook — Zotero 适配层
+/* 译读笔记（TransRead Notebook）— Zotero 适配层
  *
  * 目的：把插件里所有「私有 / 非公开」的 Zotero 内部结构访问集中到这一个文件。
  * - Zotero.Reader._readers / reader._iframeWindow 是内部字段，官方没有稳定契约；

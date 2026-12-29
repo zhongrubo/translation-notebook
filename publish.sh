@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Translation-Notebook 一键发布
-# 用法：bash publish.sh [版本号，默认 v1.6.69]   （先 cd 到该文件所在目录再执行）
+# 译读笔记（TransRead Notebook）一键发布
+# 用法：bash publish.sh [版本号，默认 v1.6.70]   （先 cd 到该文件所在目录再执行）
 set -euo pipefail
 REPO="${REPO:-zhongrubo/translation-notebook}"
-VERSION="${1:-v1.6.69}"
+VERSION="${1:-v1.6.70}"
 XPI="${XPI:-translation-notebook-${VERSION#v}.xpi}"
 
 # 0) 从可读源码构建压缩发布包
@@ -30,6 +30,6 @@ NODE
 cp "$XPI" translation-notebook.xpi
 git add updates.json translation-notebook.xpi && git commit -m "chore: bump to $VERSION" && git push || true
 git tag -f "$VERSION" && git push -f origin "$VERSION" || true
-gh release create "$VERSION" "$XPI" snap.png --title "Translation-Notebook ${VERSION#v}" --notes "见仓库 README" --repo "$REPO" \
+gh release create "$VERSION" "$XPI" snap.png --title "译读笔记（TransRead Notebook）${VERSION#v}" --notes "见仓库 README" --repo "$REPO" \
   || gh release upload "$VERSION" "$XPI" snap.png --repo "$REPO" --clobber || true
 echo "OK -> https://github.com/$REPO/releases/tag/$VERSION"

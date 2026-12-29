@@ -2,16 +2,16 @@
 
 /* 自检：脚本被加载即标记（prefs + debug，不依赖 IOUtils） */
 try { Services.prefs.setCharPref('extensions.zotero.bettertranslate.evaluated', String(Date.now())); } catch (e) {}
-try { Zotero.debug('[Translation-Notebook] EVALUATED'); } catch (e) {}
+try { Zotero.debug('[TransRead-Notebook] EVALUATED'); } catch (e) {}
 
 /* ============================================================
- *  Translation-Notebook（原 zotero-better-translate）  (Zotero 7 ~ 11)
+ *  译读笔记（TransRead Notebook，原 Translation-Notebook / zotero-better-translate）  (Zotero 7 ~ 11)
  *  单词→词典，短语/句→AI；结果浮层显示；
- *  收藏原文存本地 CSV，并注册到右侧信息栏「翻译单词本」区块。
+ *  收藏原文存本地 CSV，并注册到右侧信息栏「译读笔记」区块。
  * ============================================================ */
 
 const PLUGIN_ID = 'zotero-better-translate@zrb.local';
-let ZBT_VERSION = '1.6.69';
+let ZBT_VERSION = '1.6.70';
 const LOG_PREF = 'extensions.zotero.bettertranslate.log';
 const LOG_MAX = 60;
 
@@ -37,7 +37,7 @@ function logErr(tag, e) {
 		const st = e && e.stack ? String(e.stack).split('\n').slice(1, 3).join(' | ') : '';
 		if (st) detail += ' @ ' + st;
 	} catch (err) { detail = 'unknown'; }
-	try { Zotero.debug('[Translation-Notebook] ' + tag + ': ' + detail); } catch (err) {}
+	try { Zotero.debug('[TransRead-Notebook] ' + tag + ': ' + detail); } catch (err) {}
 	logEvent(tag, detail);
 	return detail;
 }
@@ -50,7 +50,7 @@ function readRawDiagPref(key) {
 function buildDiagnostics() {
 	const lines = [];
 	const fmt = (ts) => { try { return new Date(ts).toLocaleString(); } catch (e) { return String(ts); } };
-	lines.push('Translation-Notebook 诊断信息');
+	lines.push('译读笔记（TransRead Notebook）诊断信息');
 	lines.push('插件版本: ' + ZBT_VERSION);
 	try { lines.push('Zotero: ' + Zotero.version + ' (' + (Services.appinfo && Services.appinfo.OS) + ')'); } catch (e) {}
 	try { lines.push('运行环境: Zotero ' + Zotero.appName); } catch (e) {}
@@ -202,7 +202,7 @@ function displayMode(v) { return v === 'bilingual' ? 'bilingual' : 'translation'
 const DEFAULT_FONT_SIZE = 13.5;
 
 /* 页面显示设置：
-   sidePages  = 右侧「翻译单词本」可显示的页签（至少保留一个）
+   sidePages  = 右侧「译读笔记」可显示的页签（至少保留一个）
    popupPages = 翻译弹窗里除「翻译」之外额外显示的页签 */
 const SIDE_PAGE_ORDER = ['trans', 'fav', 'read'];
 const POPUP_PAGE_ORDER = ['fav', 'read'];
@@ -2961,7 +2961,7 @@ collapsible-section.tpz-sec-coll[open] > .tpz-sec-body { flex:1 1 auto !importan
 `;
 
 /* ---------------- 基础 ---------------- */
-const _log = (m) => { try { Zotero.debug('[Translation-Notebook] ' + m); } catch (e) {} };
+const _log = (m) => { try { Zotero.debug('[TransRead-Notebook] ' + m); } catch (e) {} };
 /* 诊断标记：写入 prefs，终端执行 grep bettertranslate prefs.js 即可查看（无需调试输出） */
 function dbgFav(key, val) {
 	try { Services.prefs.setCharPref('extensions.zotero.bettertranslate.fav.' + key, String(val == null ? '' : val).slice(0, 500)); } catch (e) {}
@@ -3943,7 +3943,7 @@ function ensureOverlay(st) {
 	setActionBtn(st.copyBtn, 'copy', '复制译文');
 	setActionBtn(st.favBtn, 'bookmark', '收藏原文');
 	setActionBtn(st.favOpenBtn, 'dir', '打开收藏');
-	if (st.favBtn) st.favBtn.title = '把当前选中的原文存入翻译单词本';
+	if (st.favBtn) st.favBtn.title = '把当前选中的原文存入译读笔记';
 	if (st.favOpenBtn) st.favOpenBtn.title = '打开收藏页';
 
 	st.copyBtn.addEventListener('click', () => {
@@ -6805,7 +6805,7 @@ function findFavEntry(topDoc) {
 			if (isPluginUI(el)) continue;
 			if (!el.closest('item-pane-sidenav, collapsible-section, #zotero-context-pane-inner, #zotero-item-pane, #zotero-context-pane')) continue;
 			const t = (((el.textContent || '') + ' ' + (el.title || '') + ' ' + ((el.getAttribute && el.getAttribute('aria-label')) || '')).trim());
-			if (t.indexOf('翻译单词本') >= 0 || t.indexOf('收藏列表') >= 0 || t.indexOf('收藏原文') >= 0 || t.indexOf('金句收藏') >= 0) {
+			if (t.indexOf('译读笔记') >= 0 || t.indexOf('TransRead Notebook') >= 0 || t.indexOf('翻译单词本') >= 0 || t.indexOf('收藏列表') >= 0 || t.indexOf('收藏原文') >= 0 || t.indexOf('金句收藏') >= 0) {
 				dbgFav('entry', describeEntry(el));
 				return el;
 			}
@@ -6989,7 +6989,7 @@ async function toggleFavPane(st, forceOpen) {
 		if (!forceOpen && visible && cs && cs.hasAttribute('open')) {
 			setSectionOpen(cs, false);
 			dbgFav('result', 'fold');
-			doc.defaultView.setTimeout(() => { try { setNote(st, '已折叠「翻译单词本」'); } catch (e) {} }, 60);
+			doc.defaultView.setTimeout(() => { try { setNote(st, '已折叠「译读笔记」'); } catch (e) {} }, 60);
 			return;
 		}
 		// 展开：先幂等打开窗格，再“模拟点击右侧收藏列表”，找不到则持续重试
@@ -7007,14 +7007,14 @@ async function toggleFavPane(st, forceOpen) {
 						if (findFavEntryAnywhere(doc)) {
 							clickFavRailAndExpand(doc);
 							dbgFav('result', 'opened');
-							try { setNote(st, '已打开右侧「翻译单词本」'); } catch (e) {}
+							try { setNote(st, '已打开右侧「译读笔记」'); } catch (e) {}
 							return;
 						}
 						tried++;
 						if (tried < 12) doc.defaultView.setTimeout(poll, 1000);
 						else {
 							dbgFav('result', 'not-found');
-							try { setNote(st, '仍未找到右侧「翻译单词本」，请把 prefs.js 中 bettertranslate.fav. 行发我'); } catch (e) {}
+							try { setNote(st, '仍未找到右侧「译读笔记」，请把 prefs.js 中 bettertranslate.fav. 行发我'); } catch (e) {}
 						}
 					} catch (e) {}
 				};
@@ -7066,7 +7066,7 @@ function startFavRailCleaner(topDoc) {
 					if (btn.getAttribute('data-pane') !== favDomId()) continue;
 					if (btn.getAttribute('custom') !== 'true') continue;
 					if (btn.textContent && btn.textContent.trim()) btn.textContent = '';
-					if (!btn.title) btn.title = '翻译单词本';
+					if (!btn.title) btn.title = '译读笔记';
 				}
 			} catch (e) {}
 		};
@@ -7695,7 +7695,7 @@ function renderFavSection(body, item) {
 			const d = body.ownerDocument;
 			const X = 'http://www.w3.org/1999/xhtml';
 			const msg = d.createElementNS(X, 'div');
-			msg.textContent = '翻译单词本加载失败：' + ((e && e.message) || e);
+			msg.textContent = '译读笔记加载失败：' + ((e && e.message) || e);
 			body.replaceChildren(msg);
 		} catch (e2) {}
 	}

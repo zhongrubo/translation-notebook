@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Translation-Notebook 地址解析 / 协议适配回归测试
+ * 译读笔记（TransRead Notebook） 地址解析 / 协议适配回归测试
  *
  *   node test/endpoint.test.js          单元测试（离线）
  *   node test/endpoint.test.js --live   额外跑真实请求（读取本机 Zotero 里已保存的 Key）

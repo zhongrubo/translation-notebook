@@ -1,4 +1,4 @@
-/* Translation-Notebook 设置面板 —— 分组卡片式（参考 Attanger 版面：浅灰底、分组面板、左标签右取值） */
+/* 译读笔记（TransRead Notebook）设置面板 —— 分组卡片式（参考 Attanger 版面：浅灰底、分组面板、左标签右取值） */
 .zbt-prefs {
 	width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box;
 	--zbt-bg: #f2f2f2;

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Translation-Notebook 「单词 / 短语」判定回归测试
+ * 译读笔记（TransRead Notebook） 「单词 / 短语」判定回归测试
  *
  *   node test/word.test.js
  *
