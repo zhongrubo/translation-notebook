@@ -11,7 +11,7 @@ try { Zotero.debug('[TransRead-Notebook] EVALUATED'); } catch (e) {}
  * ============================================================ */
 
 const PLUGIN_ID = 'zotero-better-translate@zrb.local';
-let ZBT_VERSION = '1.6.70';
+let ZBT_VERSION = '1.6.71';
 const LOG_PREF = 'extensions.zotero.bettertranslate.log';
 const LOG_MAX = 60;
 
@@ -50,7 +50,7 @@ function readRawDiagPref(key) {
 function buildDiagnostics() {
 	const lines = [];
 	const fmt = (ts) => { try { return new Date(ts).toLocaleString(); } catch (e) { return String(ts); } };
-	lines.push('译读笔记（TransRead Notebook）诊断信息');
+	lines.push(pluginDisplayName() + ' 诊断信息');
 	lines.push('插件版本: ' + ZBT_VERSION);
 	try { lines.push('Zotero: ' + Zotero.version + ' (' + (Services.appinfo && Services.appinfo.OS) + ')'); } catch (e) {}
 	try { lines.push('运行环境: Zotero ' + Zotero.appName); } catch (e) {}
@@ -3002,6 +3002,18 @@ function getPrefPanes() {
 }
 let paneRegistering = false;
 let paneRegisterError = '';
+// 设置面板与 Zotero 插件列表按界面语言显示名称；其他语言回退英文。
+function pluginDisplayName() {
+	let locale = '';
+	try { locale = String((typeof Zotero !== 'undefined' && Zotero.locale) || ''); } catch (e) {}
+	if (!locale) {
+		try { locale = String(Services.locale.appLocaleAsBCP47 || ''); } catch (e) {}
+	}
+	if (!locale) {
+		try { locale = String((Services.locale.requestedLocales || [])[0] || ''); } catch (e) {}
+	}
+	return /^zh(?:[-_]|$)/i.test(locale) ? '译读笔记' : 'TransRead Notebook';
+}
 async function registerPreferencePane() {
 	if (paneRegistered || paneRegistering) return;
 	const PP = getPrefPanes();
@@ -3010,6 +3022,7 @@ async function registerPreferencePane() {
 	try {
 		await PP.register({
 			pluginID: PLUGIN_ID,
+			label: pluginDisplayName(),
 			src: 'preferences.xhtml',
 			scripts: ['preferences.js'],
 			stylesheets: ['preferences.css'],

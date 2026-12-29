@@ -30,5 +30,9 @@ check('压缩后保持适配层全局名与语法校验',
 	/startsWith\('var ZBTAdapter='\)/.test(src)
 	&& /'--check'/.test(src));
 
+check('发布包包含 _locales 本地化清单',
+	/fs\.cpSync\(path\.join\(SRC, '_locales'\)/.test(src)
+	&& /'locale', '_locales'/.test(src));
+
 console.log(`\n发布构建测试：${pass} 通过，${fail} 失败`);
 process.exit(fail ? 1 : 0);

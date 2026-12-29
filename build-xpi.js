@@ -32,7 +32,7 @@ const ZIP_FILES = [
 	'manifest.json', 'bootstrap.js', 'prefs.js', 'preferences.xhtml',
 	'preferences.js', 'preferences.css', 'adapter.js',
 	'icon.png', 'icon@2x.png', 'icon-32.png', 'icon-128.png',
-	'locale', 'README.md', 'REQUIREMENTS.md'
+	'locale', '_locales', 'README.md', 'REQUIREMENTS.md'
 ];
 
 function run(cmd, args, opts) {
@@ -84,6 +84,7 @@ function main() {
 			fs.copyFileSync(path.join(SRC, f), path.join(stageSrc, f));
 		}
 		fs.cpSync(path.join(SRC, 'locale'), path.join(stageSrc, 'locale'), { recursive: true });
+		fs.cpSync(path.join(SRC, '_locales'), path.join(stageSrc, '_locales'), { recursive: true });
 
 		const bootstrap = fs.readFileSync(path.join(SRC, 'bootstrap.js'), 'utf8');
 		const start = bootstrap.indexOf('const POPUP_CSS = `');

@@ -154,22 +154,36 @@ check('旧值全不匹配时不动', migrated('zhipu', 'https://proxy.example.co
 
 /* ---------- 4. 插件名称、设置页标题不重复 ---------- */
 const manifest = JSON.parse(fs.readFileSync(path.join(SRC, 'manifest.json'), 'utf8'));
-check('插件显示名称改为「译读笔记（TransRead Notebook）」', manifest.name, '译读笔记（TransRead Notebook）');
-checkTrue('插件描述覆盖划词翻译、词句摘录与文献解析',
-	/划词翻译/.test(manifest.description) && /摘录/.test(manifest.description) && /解析/.test(manifest.description));
+check('插件显示名称使用本地化占位符', manifest.name, '__MSG_pluginName__');
+check('插件默认语言为英文', manifest.default_locale, 'en');
+checkTrue('插件描述使用本地化占位符', manifest.description === '__MSG_pluginDescription__');
+const enMessages = JSON.parse(fs.readFileSync(path.join(SRC, '_locales', 'en', 'messages.json'), 'utf8'));
+const zhMessages = JSON.parse(fs.readFileSync(path.join(SRC, '_locales', 'zh_CN', 'messages.json'), 'utf8'));
+const zhTwMessages = JSON.parse(fs.readFileSync(path.join(SRC, '_locales', 'zh_TW', 'messages.json'), 'utf8'));
+check('英文语言包插件名为 TransRead Notebook', enMessages.pluginName.message, 'TransRead Notebook');
+check('中文语言包插件名为 译读笔记', zhMessages.pluginName.message, '译读笔记');
+check('繁体中文语言包插件名为 译读笔记', zhTwMessages.pluginName.message, '译读笔记');
+checkTrue('插件描述按语言覆盖划词翻译、词句摘录与文献解析',
+	/translation/i.test(enMessages.pluginDescription.message) && /excerpt/i.test(enMessages.pluginDescription.message) && /analysis/i.test(enMessages.pluginDescription.message)
+	&& /划词翻译/.test(zhMessages.pluginDescription.message) && /摘录/.test(zhMessages.pluginDescription.message) && /解析/.test(zhMessages.pluginDescription.message));
 const zhFtL = fs.readFileSync(path.join(SRC, 'locale', 'zh-CN', 'zotero-better-translate.ftl'), 'utf8');
 const enFtL = fs.readFileSync(path.join(SRC, 'locale', 'en-US', 'zotero-better-translate.ftl'), 'utf8');
-checkTrue('语言包分区标题使用新名称',
+checkTrue('语言包分区标题使用对应语言名称',
 	/\.label = 译读笔记/.test(zhFtL) && /\.tooltiptext = 译读笔记/.test(zhFtL)
 	&& /\.label = TransRead Notebook/.test(enFtL) && /\.tooltiptext = TransRead Notebook/.test(enFtL));
 const xhtml = fs.readFileSync(path.join(SRC, 'preferences.xhtml'), 'utf8');
 const bootstrapText = fs.readFileSync(path.join(SRC, 'bootstrap.js'), 'utf8');
 const prefsText = fs.readFileSync(path.join(SRC, 'preferences.js'), 'utf8');
+checkTrue('设置面板标题按系统语言选择中文或英文',
+	/function pluginDisplayName\(\)/.test(bootstrapText)
+	&& /return \/\^zh\(\?:\[-_\]\|\$\)\/i\.test\(locale\) \? '译读笔记' : 'TransRead Notebook';/.test(bootstrapText)
+	&& /label: pluginDisplayName\(\)/.test(bootstrapText)
+	&& /lines\.push\(pluginDisplayName\(\) \+ ' 诊断信息'\)/.test(bootstrapText));
 checkTrue('设置面板与侧栏当前文案使用新名称，同时保留旧入口文本兼容',
 	/译读笔记位置<\/html:label>/.test(xhtml) && !/翻译单词本位置/.test(xhtml)
 	&& /译读笔记/.test(prefsText) && !/翻译单词本/.test(prefsText)
 	&& /译读笔记/.test(bootstrapText) && /已折叠「译读笔记」/.test(bootstrapText)
-	&& /t.indexOf\('译读笔记'\)/.test(bootstrapText) && /t.indexOf\('翻译单词本'\)/.test(bootstrapText));
+	&& /t\.indexOf\('译读笔记'\)/.test(bootstrapText) && /t\.indexOf\('翻译单词本'\)/.test(bootstrapText));
 checkTrue('设置页不再自带插件名的 h1', !/<h1[^>]*>\s*(?:Translation-Notebook|译读笔记[^<]*)\s*<\/h1>/.test(xhtml));
 checkTrue('设置页根节点带 main-section（Zotero 会把标题 h1 注入这里）',
 	/class="zbt-page main-section"/.test(xhtml));

@@ -2,7 +2,7 @@
 
 **划词翻译 · 词句摘录 · 文献解析**
 
-**最新版本：1.6.70** · [下载 XPI](https://github.com/zhongrubo/translation-notebook/releases/download/v1.6.70/translation-notebook-1.6.70.xpi) · [更新日志](CHANGELOG.md) · [源码](src/)
+**最新版本：1.6.71** · [下载 XPI](https://github.com/zhongrubo/translation-notebook/releases/download/v1.6.71/translation-notebook-1.6.71.xpi) · [更新日志](CHANGELOG.md) · [源码](src/)
 
 在 Zotero 阅读器中**选中文字即翻译**，结果直接显示在 **Zotero 自带的“文本选中”弹窗内**，不另生成任何窗口：
 - 选中**单个英文单词**（带引号、括号、逗号句号、连字符、所有格、缩写点均可）→ **单词模式**：先用**词典**，词典关闭或取词失败时改用 **AI 单词讲解**（释义/理解/用法/辨析）；
@@ -35,7 +35,7 @@
 
 ## 设置（Zotero 原生设置面板）
 
-打开 Zotero → **编辑 → 设置**（macOS：**Zotero → 设置**）→ 左侧选择 **“译读笔记（TransRead Notebook）”**：
+打开 Zotero → **编辑 → 设置**（macOS：**Zotero → 设置**）→ 左侧选择 **“译读笔记”**（英文界面显示为 **TransRead Notebook**）：
 
 | 项目 | 说明 |
 | --- | --- |

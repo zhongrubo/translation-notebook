@@ -29,7 +29,7 @@
 
 ## 设置（Zotero 原生设置面板）
 
-打开 Zotero → **编辑 → 设置**（macOS：**Zotero → 设置**）→ 左侧选择 **“译读笔记（TransRead Notebook）”**：
+打开 Zotero → **编辑 → 设置**（macOS：**Zotero → 设置**）→ 左侧选择 **“译读笔记”**（英文界面显示为 **TransRead Notebook**）：
 
 > 每个设置卡片默认折叠，点击标题即可展开；折叠状态会自动记住。卡片宽度随设置面板自适应。
 > 每个功能选项最右侧都有圆形 ? 按钮，点击后在箭头弹窗中查看该选项的使用说明；弹窗样式与翻译弹窗一致，文字使用 Markdown 排版。
@@ -100,6 +100,14 @@
 2. 若看到 `registerPreferencePane 失败：…`，说明面板注册被 Zotero 拒绝，错误文本同时写入了偏好 `extensions.zotero.bettertranslate.pane-error`。
 3. 若日志出现 `Error opening input stream (invalid filename?) … !/preferences.js`，说明 Zotero 读不到已安装 XPI 里的面板脚本——通常是**旧版本残留 / 安装包被覆盖**导致。处理：插件管理器里卸载本插件 → 完全退出 Zotero（⌘Q）→ 重新打开 → 工具 → 插件 → 齿轮 → Install Plugin From File… 重新安装。
 4. 面板脚本自身异常会在面板底部显示「⚠ 面板初始化异常：…」，把该行发回即可定位。
+
+## 1.6.71 变更
+
+**设置中的插件名称按系统语言显示**
+- Zotero 设置面板左侧条目与页面标题改为读取系统界面语言：中文界面显示「译读笔记」，英文及其他语言界面显示「TransRead Notebook」，不再同时显示中英文。
+- 插件清单加入 `_locales` 本地化与 `default_locale=en`：中文系统显示中文名称，英文及其他语言回退英文名称；发布包同步包含 `_locales`。
+- 扩展 ID、更新地址、配置与数据路径保持不变。
+- 测试总数更新为 737 项并补充本地化清单、设置面板标题语言选择与打包断言。
 
 ## 1.6.70 变更
 

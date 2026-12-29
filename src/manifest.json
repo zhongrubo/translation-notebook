@@ -1,8 +1,8 @@
 {
   "manifest_version": 2,
-  "name": "译读笔记（TransRead Notebook）",
-  "version": "1.6.70",
-  "description": "面向 Zotero 的译读插件：划词翻译、词句摘录收藏，并按选区或文献全文解析研究设计、变量与结论。",
+  "name": "__MSG_pluginName__",
+  "version": "1.6.71",
+  "description": "__MSG_pluginDescription__",
   "author": "zrb",
   "homepage_url": "https://github.com/",
   "applications": {
@@ -18,5 +18,6 @@
     "48": "icon.png",
     "96": "icon@2x.png",
     "128": "icon-128.png"
-  }
+  },
+  "default_locale": "en"
 }
