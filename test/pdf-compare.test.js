@@ -23,7 +23,7 @@ function load() {
 		console, XMLHttpRequest: function () {}, PathUtils: {}, IOUtils: {}, Components: {}
 	};
 	sandbox.globalThis = sandbox;
-	return vm.runInNewContext(code + '\n;({ pdfLangCode, pdfEngineBaseUrl, pdfSourceLang, pdfSafeFilename, pdfTextModelFromData, pdfLocateMatch })', sandbox, { filename: 'bootstrap.js' });
+	return vm.runInNewContext(code + '\n;({ pdfLangCode, pdfEngineBaseUrl, pdfSourceLang, pdfSafeFilename, pdfTextModelFromData, pdfLocateMatch, pdfLocalAlignSelection })', sandbox, { filename: 'bootstrap.js' });
 }
 let pass = 0, fail = 0;
 function check(name, actual, expected) {
@@ -61,8 +61,52 @@ const textModel = M.pdfTextModelFromData({ items: [
 ] });
 check('文本模型保留换行与字符坐标', [textModel.text, textModel.chars.filter(c => c.box).length], ['Hello\n世界', 7]);
 check('对齐片段定位忽略换行与空格差异', JSON.stringify(M.pdfLocateMatch('Hello\n世界 peace', 'Hello世界')), JSON.stringify([0, 7]));
-ok('原文选区经原生阅读器触发 AI 对齐并在译文显示蓝色强调',
-	/pdfNativeHandleSelection/.test(code) && /aiAlignSelection/.test(code)
+function makeLineModel(lines) {
+	let text = '', chars = [];
+	for (const l of lines) {
+		const h = l.h || 0.013, cw = l.cw || 0.01, x = l.x == null ? 0.05 : l.x;
+		for (let i = 0; i < l.t.length; i++) {
+			chars.push({ ch: l.t[i], box: { x: x + i * cw, y: l.y, w: cw, h } });
+			text += l.t[i];
+		}
+		chars.push({ ch: '\n', box: null });
+		text += '\n';
+	}
+	return { text, chars };
+}
+const alignSrc = makeLineModel([
+	{ t: 'Review', y: 0.10, h: 0.018 },
+	{ t: 'A dual-process perspective', y: 0.135, h: 0.022 },
+	{ t: 'First sentence here. Second sentence follows.', y: 0.20 },
+	{ t: 'Another paragraph has one sentence.', y: 0.26 }
+]);
+const alignDst = makeLineModel([
+	{ t: '综述', y: 0.10, h: 0.018 },
+	{ t: '双过程视角', y: 0.135, h: 0.022 },
+	{ t: '第一句话。第二句话在这里。', y: 0.20 },
+	{ t: '另一段只有一句话。', y: 0.26 }
+]);
+const alignSrcTitle = M.pdfLocateMatch(alignSrc.text, 'A dual-process perspective');
+const alignDstTitle = M.pdfLocateMatch(alignDst.text, '双过程视角');
+const alignSrcSecond = M.pdfLocateMatch(alignSrc.text, 'Second sentence follows.');
+const alignSrcPara = M.pdfLocateMatch(alignSrc.text, 'First sentence here. Second sentence follows.');
+const alignDstRange = (s, e) => alignDst.text.slice(s, e + 1).replace(/\s+/g, '');
+check('本地对齐：选择原文标题映射到译文标题',
+	alignDstRange(...M.pdfLocalAlignSelection(alignSrc, alignSrcTitle[0], alignSrcTitle[1], alignDst)), '双过程视角');
+check('本地对齐：选择译文标题映射回原文标题',
+	(() => { const r = M.pdfLocalAlignSelection(alignDst, alignDstTitle[0], alignDstTitle[1], alignSrc); return alignSrc.text.slice(r[0], r[1] + 1).replace(/\s+/g, ''); })(), 'Adual-processperspective');
+check('本地对齐：同段落按句序映射到对应译文句',
+	alignDstRange(...M.pdfLocalAlignSelection(alignSrc, alignSrcSecond[0], alignSrcSecond[1], alignDst)), '第二句话在这里。');
+check('本地对齐：整段选择映射整段译文',
+	alignDstRange(...M.pdfLocalAlignSelection(alignSrc, alignSrcPara[0], alignSrcPara[1], alignDst)), '第一句话。第二句话在这里。');
+const perfStart = process.hrtime.bigint();
+for (let i = 0; i < 500; i++) M.pdfLocalAlignSelection(alignSrc, alignSrcTitle[0], alignSrcTitle[1], alignDst);
+const perfMs = Number(process.hrtime.bigint() - perfStart) / 1e6 / 500;
+ok('本地选区对齐平均耗时低于 8.7ms（旧版 AI 路径实测 870ms）', perfMs < 8.7, 'avg=' + perfMs.toFixed(3) + 'ms');
+ok('原文选区使用本地即时对齐并在译文显示蓝色强调',
+	/pdfNativeHandleSelection/.test(code) && /pdfLocalAlignSelection/.test(code)
+	&& /pdfNativeReadyPageTextModel/.test(code) && /pdfPrefetchNativePage/.test(code)
+	&& !/aiAlignSelection/.test(code)
 	&& /doc\.addEventListener\('mouseup', schedule, true\)/.test(code)
 	&& /pdfNativeDrawHighlights/.test(code) && /page\.getTextContent\(\)/.test(code)
 	&& /\.tpz-native-hlrect \{[^}]*background:rgba\(64,114,229,\.26\)/.test(code)
@@ -134,16 +178,18 @@ ok('顶部新增恢复按钮，可恢复最小化或关闭的页面',
 	/data-e="tab-fav">收藏<\/button>[\s\S]{0,400}data-e="cmprestore"[\s\S]{0,200}data-e="max"/.test(code)
 	&& /pdfRestoreCompareSides/.test(code)
 	&& /cmp\.minL = false; cmp\.minR = false; cmp\.closedL = false; cmp\.closedR = false;/.test(code));
-ok('译文选区经原生阅读器触发 AI 对齐并在原文显示蓝色强调',
+ok('译文选区经原生阅读器触发本地即时对齐并在原文显示蓝色强调',
 	!/if \(side === 'L'\) \{\n\t\tconst checkSelection/.test(code)
 	&& /const otherReader = side === 'L' \? cmp\.transReader : cmp\.origReader;/.test(code)
 	&& /const otherSide = side === 'L' \? 'R' : 'L';/.test(code)
 	&& /pdfNativeHandleSelection\(st, side, pageNo, text\)/.test(code)
 	&& /pdfNativeDrawHighlights\(st, otherSide, pageNo, otherModel, range\[0\], range\[1\], 'is-target'\);/.test(code));
-ok('双向选区对齐按方向构造提示词并使用独立缓存',
-	/side === 'L' \? 'toTranslation' : 'toOriginal'/.test(code)
-	&& /__selection__:' \+ dir/.test(code)
-	&& /译文片段：/.test(code) && /原文页面全文：/.test(code));
+ok('双向选区对齐使用本地算法、预加载页面并移除 80ms 延迟',
+	/function pdfLocalAlignSelection/.test(code)
+	&& /if \(selectedReady && otherReady\)/.test(code)
+	&& /checkSelection\(\);/.test(code)
+	&& !/setTimeout\(checkSelection, 80\)/.test(code)
+	&& !/aiAlignSelection/.test(code) && !/__selection__:/.test(code));
 ok('对照页移除常驻提示性文字',
 	!/点击「生成译文」按原版式翻译整篇 PDF/.test(code) && !/尚未生成译文/.test(code)
 	&& !/译文已生成，可保存或添加为附件/.test(code) && !/正在加载原文 PDF…/.test(code) && !/译文已生成 · 已添加附件/.test(code));

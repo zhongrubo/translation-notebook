@@ -11,7 +11,7 @@ try { Zotero.debug('[TransRead-Notebook] EVALUATED'); } catch (e) {}
  * ============================================================ */
 
 const PLUGIN_ID = 'zotero-better-translate@zrb.local';
-let ZBT_VERSION = '1.6.84';
+let ZBT_VERSION = '1.6.85';
 const LOG_PREF = 'extensions.zotero.bettertranslate.log';
 const LOG_MAX = 60;
 
@@ -3038,6 +3038,7 @@ function isPluginUI(el) {
 }
 const windowHandlers = new Map();
 let globalHooked = false;
+let readerToolbarTimer = null;
 let paneRegistered = false;
 let FAV = { refresh: null };
 let favSectionRegistered = false;
@@ -3630,31 +3631,6 @@ function parseAlignMatch(text, translation) {
 	}
 	return match;
 }
-async function aiAlignSelection(selectedText, pageText, cfg, direction) {
-	const ep = resolveAiEndpoint(cfg.ai.base);
-	if (!cfg.ai.model) throw new Error('未填写 AI 模型名');
-	const dir = direction === 'toOriginal' ? 'toOriginal' : 'toTranslation';
-	const cacheKey = alignCacheKey(selectedText, pageText, '__selection__:' + dir);
-	const cached = alignCacheGet(cacheKey);
-	if (cached !== undefined) return cached;
-	const key = String(cfg.ai.key || '').replace(/[^\x20-\x7E]/g, '').trim();
-	const headers = { 'Content-Type': 'application/json' };
-	if (key) headers['Authorization'] = 'Bearer ' + key;
-	const prompt = dir === 'toOriginal'
-		? '译文片段：\n' + selectedText + '\n\n原文页面全文：\n' + pageText
-			+ '\n\n请找出原文页面中与译文片段语义对应的最短连续片段。必须原样复制原文页面中的字符和标点，不要改写；只返回 JSON：{"match":"原文片段"}；没有对应时返回 {"match":""}。'
-		: '原文片段：\n' + selectedText + '\n\n译文页面全文：\n' + pageText
-			+ '\n\n请找出译文页面中与原文片段语义对应的最短连续片段。必须原样复制译文页面中的字符和标点，不要改写；只返回 JSON：{"match":"译文片段"}；没有对应时返回 {"match":""}。';
-	const body = buildAiBody(ep.mode, cfg.ai.model, prompt, 'auto', AI_ALIGN_SYSTEM_PROMPT);
-	const res = await httpRequest('POST', ep.url, { headers, body: JSON.stringify(body), timeout: 30000 });
-	if (res.status >= 400) throw aiHttpError(res, ep.url);
-	let obj = null;
-	try { obj = JSON.parse(res.text); } catch (e) {}
-	if (!obj) throw new Error('对齐返回无法解析');
-	const match = parseAlignMatch(extractAiText(ep.mode, obj), pageText);
-	alignCacheSet(cacheKey, match);
-	return match;
-}
 async function aiAlignWord(srcText, transText, word, cfg) {
 	const ep = resolveAiEndpoint(cfg.ai.base);
 	if (!cfg.ai.model) throw new Error('未填写 AI 模型名');
@@ -3910,6 +3886,268 @@ function pdfLocateMatch(text, match) {
 	if (idx < 0 || !b.out.length) return null;
 	return [a.map[idx], a.map[idx + b.out.length - 1]];
 }
+const PDF_PAGE_LAYOUT_CACHE = new WeakMap();
+function pdfPageLayout(model) {
+	if (!model || !Array.isArray(model.chars)) return { lines: [], paras: [], charPara: [] };
+	const cached = PDF_PAGE_LAYOUT_CACHE.get(model);
+	if (cached) return cached;
+	const points = [];
+	const hs = [], ws = [];
+	for (let i = 0; i < model.chars.length; i++) {
+		const c = model.chars[i];
+		const b = c && c.box;
+		if (!b || !isFinite(b.x) || !isFinite(b.y) || !isFinite(b.w) || !isFinite(b.h) || !(b.w > 0) || !(b.h > 0)) continue;
+		points.push({ i, x: b.x, x1: b.x + b.w, y: b.y, y1: b.y + b.h, yc: b.y + b.h / 2, h: b.h, ch: c.ch });
+		if (c.ch && !/\s/.test(c.ch)) { hs.push(b.h); ws.push(b.w); }
+	}
+	if (!points.length) {
+		const empty = { lines: [], paras: [], charPara: [] };
+		PDF_PAGE_LAYOUT_CACHE.set(model, empty);
+		return empty;
+	}
+	const median = (a) => { a.sort((x, y) => x - y); return a[Math.floor(a.length / 2)] || 0; };
+	const medianH = median(hs) || median(points.map(p => p.h)) || 0.015;
+	const medianW = median(ws) || median(points.map(p => p.x1 - p.x)) || 0.005;
+	const rowTol = Math.max(0.0028, medianH * 0.42);
+	points.sort((a, b) => (a.yc - b.yc) || (a.x - b.x));
+	const rows = [];
+	for (const p of points) {
+		let row = rows[rows.length - 1];
+		if (!row || p.yc - row.yc > rowTol) {
+			row = { yc: p.yc, points: [] };
+			rows.push(row);
+		}
+		row.points.push(p);
+	}
+	const xGap = Math.max(0.018, medianW * 3.2);
+	const lines = [];
+	for (const row of rows) {
+		row.points.sort((a, b) => a.x - b.x);
+		let cur = null, lastX = -1;
+		for (const p of row.points) {
+			if (cur && p.x - lastX > xGap) { lines.push(cur); cur = null; }
+			if (!cur) {
+				cur = { x0: p.x, x1: p.x1, y0: p.y, y1: p.y1, h: p.h, chars: [p.i] };
+			} else {
+				cur.x0 = Math.min(cur.x0, p.x);
+				cur.x1 = Math.max(cur.x1, p.x1);
+				cur.y0 = Math.min(cur.y0, p.y);
+				cur.y1 = Math.max(cur.y1, p.y1);
+				cur.h = Math.max(cur.h || 0, p.h);
+				cur.chars.push(p.i);
+			}
+			lastX = Math.max(lastX, p.x1);
+		}
+		if (cur) lines.push(cur);
+	}
+	lines.sort((a, b) => (a.y0 - b.y0) || (a.x0 - b.x0));
+	const paras = [];
+	const maxGap = Math.max(0.005, medianH * 0.35);
+	for (const line of lines) {
+		const lw = Math.max(1e-6, line.x1 - line.x0);
+		let best = null;
+		for (const p of paras) {
+			const pw = Math.max(1e-6, p.x1 - p.x0);
+			const xov = Math.max(0, Math.min(line.x1, p.x1) - Math.max(line.x0, p.x0));
+			if (xov <= 0 || xov / Math.min(lw, pw) < 0.3) continue;
+			const gap = line.y0 - p.y1;
+			if (gap < -medianH * 0.6 || gap > maxGap) continue;
+			if (line.x0 - (p.baseX0 != null ? p.baseX0 : p.x0) > 0.012) continue;
+			const lineH = Math.max(1e-6, line.h || (line.y1 - line.y0));
+			const prevH = Math.max(1e-6, p.lastH || lineH);
+			if (lineH / prevH > 1.32 || prevH / lineH > 1.32) continue;
+			const score = Math.abs(gap) - xov / Math.max(lw, pw) * 0.001;
+			if (!best || score < best.score) best = { score, p };
+		}
+		if (best) {
+			const p = best.p;
+			p.lines.push(line);
+			p.x0 = Math.min(p.x0, line.x0);
+			p.x1 = Math.max(p.x1, line.x1);
+			p.y0 = Math.min(p.y0, line.y0);
+			p.y1 = Math.max(p.y1, line.y1);
+			p.baseX0 = Math.min(p.baseX0 != null ? p.baseX0 : p.x0, line.x0);
+			p.lastH = line.h || (line.y1 - line.y0);
+			for (const i of line.chars) p.chars.push(i);
+		} else {
+			paras.push({ x0: line.x0, x1: line.x1, y0: line.y0, y1: line.y1, baseX0: line.x0, lastH: line.h || (line.y1 - line.y0), lines: [line], chars: line.chars.slice() });
+		}
+	}
+	const charPara = new Array(model.chars.length).fill(-1);
+	for (let pi = 0; pi < paras.length; pi++) {
+		const p = paras[pi];
+		p.chars.sort((a, b) => a - b);
+		p.text = p.chars.map(i => model.chars[i].ch || '').join('');
+		p.solidCount = 0;
+		for (let k = 0; k < p.text.length; k++) if (!/\s/.test(p.text[k])) p.solidCount++;
+		for (const i of p.chars) charPara[i] = pi;
+	}
+	const out = { lines, paras, charPara };
+	PDF_PAGE_LAYOUT_CACHE.set(model, out);
+	return out;
+}
+function pdfSentenceRanges(text) {
+	const raw = String(text || '');
+	const parts = splitSentences(raw);
+	const fallback = [{ start: 0, end: Math.max(0, raw.length - 1), text: raw }];
+	if (parts.length <= 1) return fallback;
+	let compact = '';
+	const map = [];
+	for (let i = 0; i < raw.length; i++) {
+		if (!/\s/.test(raw[i])) { compact += raw[i]; map.push(i); }
+	}
+	const out = [];
+	let cursor = 0;
+	for (const part of parts) {
+		const target = String(part || '').replace(/\s+/g, '');
+		if (!target) continue;
+		let at = compact.indexOf(target, cursor);
+		if (at < 0) at = compact.indexOf(target.slice(0, Math.min(16, target.length)), cursor);
+		if (at < 0) continue;
+		const end = Math.min(compact.length - 1, at + target.length - 1);
+		out.push({ start: map[at], end: map[end], text: part });
+		cursor = at + target.length;
+	}
+	return out.length ? out : fallback;
+}
+function pdfSentenceGeometry(model, para) {
+	const ranges = pdfSentenceRanges(para.text);
+	const out = [];
+	for (const r of ranges) {
+		const a = Math.max(0, Math.min(para.chars.length - 1, r.start));
+		const b = Math.max(a, Math.min(para.chars.length - 1, r.end));
+		let y0 = Infinity, y1 = -Infinity, hit = false;
+		for (let k = a; k <= b; k++) {
+			const c = model.chars[para.chars[k]];
+			const box = c && c.box;
+			if (!box) continue;
+			hit = true;
+			y0 = Math.min(y0, box.y);
+			y1 = Math.max(y1, box.y + box.h);
+		}
+		if (!hit) continue;
+		out.push({ start: para.chars[a], end: para.chars[b], y0, y1, h: Math.max(1e-6, y1 - y0) });
+	}
+	return out;
+}
+function pdfMatchingTargetParas(layout, para) {
+	const sw = Math.max(1e-6, para.x1 - para.x0);
+	const sh = Math.max(1e-6, para.y1 - para.y0);
+	const out = [];
+	for (const p of layout.paras) {
+		const pw = Math.max(1e-6, p.x1 - p.x0);
+		const ph = Math.max(1e-6, p.y1 - p.y0);
+		const xov = Math.min(p.x1, para.x1) - Math.max(p.x0, para.x0);
+		if (xov <= 0 || xov / Math.min(pw, sw) < 0.2) continue;
+		const yov = Math.min(p.y1, para.y1) - Math.max(p.y0, para.y0);
+		if (yov < Math.max(0.001, Math.min(ph, sh) * 0.2)) continue;
+		out.push(p);
+	}
+	if (out.length) return out.sort((a, b) => a.y0 - b.y0);
+	let best = null;
+	const mid = (para.y0 + para.y1) / 2;
+	for (const p of layout.paras) {
+		const pw = Math.max(1e-6, p.x1 - p.x0);
+		const xov = Math.min(p.x1, para.x1) - Math.max(p.x0, para.x0);
+		if (xov <= 0 || xov / Math.min(pw, sw) < 0.2) continue;
+		const dist = Math.abs((p.y0 + p.y1) / 2 - mid);
+		if (!best || dist < best.dist) best = { dist, p };
+	}
+	return best ? [best.p] : [];
+}
+function pdfTargetSentences(model, paras) {
+	const out = [];
+	for (const p of paras) for (const s of pdfSentenceGeometry(model, p)) out.push(s);
+	return out.sort((a, b) => (a.y0 - b.y0) || (a.start - b.start));
+}
+function pdfLocalAlignSelection(srcModel, start, end, dstModel) {
+	if (!srcModel || !dstModel || !(start >= 0) || !(end >= 0)) return null;
+	if (start > end) { const t = start; start = end; end = t; }
+	const sl = pdfPageLayout(srcModel);
+	const dl = pdfPageLayout(dstModel);
+	const max = Math.min(srcModel.chars.length - 1, end);
+	const ids = [];
+	const seen = new Set();
+	for (let i = Math.max(0, start); i <= max; i++) {
+		const pi = sl.charPara[i];
+		if (pi >= 0 && !seen.has(pi)) { seen.add(pi); ids.push(pi); }
+	}
+	let lo = Infinity, hi = -1;
+	for (const pi of ids) {
+		const para = sl.paras[pi];
+		const positions = [];
+		let selectedSolid = 0;
+		for (let k = 0; k < para.chars.length; k++) {
+			const idx = para.chars[k];
+			if (idx < start || idx > end) continue;
+			positions.push(k);
+			if (!/\s/.test(para.text[k] || '')) selectedSolid++;
+		}
+		if (!positions.length) continue;
+		const dstParas = pdfMatchingTargetParas(dl, para);
+		if (!dstParas.length) continue;
+		const dstChars = [];
+		for (const p of dstParas) for (const idx of p.chars) dstChars.push(idx);
+		dstChars.sort((a, b) => a - b);
+		if (!dstChars.length) continue;
+		if (selectedSolid / Math.max(1, para.solidCount) >= 0.82) {
+			lo = Math.min(lo, dstChars[0]);
+			hi = Math.max(hi, dstChars[dstChars.length - 1]);
+			continue;
+		}
+		const srcSents = pdfSentenceRanges(para.text);
+		const dstSents = pdfTargetSentences(dstModel, dstParas);
+		if (!srcSents.length || !dstSents.length) {
+			lo = Math.min(lo, dstChars[0]);
+			hi = Math.max(hi, dstChars[dstChars.length - 1]);
+			continue;
+		}
+		const s0 = positions[0], s1 = positions[positions.length - 1];
+		let si = [];
+		for (let k = 0; k < srcSents.length; k++) if (srcSents[k].end >= s0 && srcSents[k].start <= s1) si.push(k);
+		if (!si.length) {
+			const mid = (s0 + s1) / 2;
+			let bi = 0, bd = Infinity;
+			for (let k = 0; k < srcSents.length; k++) {
+				const d = mid < srcSents[k].start ? srcSents[k].start - mid : (mid > srcSents[k].end ? mid - srcSents[k].end : 0);
+				if (d < bd) { bd = d; bi = k; }
+			}
+			si = [bi];
+		}
+		let t0 = 0, t1 = dstSents.length - 1;
+		if (srcSents.length === dstSents.length) {
+			t0 = Math.max(0, Math.min(dstSents.length - 1, si[0]));
+			t1 = Math.max(t0, Math.min(dstSents.length - 1, si[si.length - 1]));
+		} else {
+			const dstText = dstChars.map(idx => (dstModel.chars[idx] && dstModel.chars[idx].ch) || '').join('');
+			const srcLen = Math.max(1, para.text.length), dstLen = Math.max(1, dstText.length);
+			const p0 = s0 / srcLen * dstLen;
+			const p1 = Math.max(p0, (s1 + 1) / srcLen * dstLen - 1);
+			const offsets = new Map();
+			for (let off = 0; off < dstChars.length; off++) offsets.set(dstChars[off], off);
+			const ds = dstSents.map(s => ({ start: offsets.get(s.start), end: offsets.get(s.end) }));
+			let ti = [];
+			for (let k = 0; k < ds.length; k++) if (ds[k].end != null && ds[k].start != null && ds[k].end >= p0 && ds[k].start <= p1) ti.push(k);
+			if (!ti.length) {
+				const mid = (p0 + p1) / 2;
+				let bi = 0, bd = Infinity;
+				for (let k = 0; k < ds.length; k++) {
+					if (ds[k].start == null || ds[k].end == null) continue;
+					const d = mid < ds[k].start ? ds[k].start - mid : (mid > ds[k].end ? mid - ds[k].end : 0);
+					if (d < bd) { bd = d; bi = k; }
+				}
+				ti = [bi];
+			}
+			t0 = ti[0];
+			t1 = ti[ti.length - 1];
+		}
+		const a = dstSents[Math.max(0, Math.min(dstSents.length - 1, t0))].start;
+		const b = dstSents[Math.max(0, Math.min(dstSents.length - 1, t1))].end;
+		lo = Math.min(lo, a, b);
+		hi = Math.max(hi, a, b);
+	}
+	return hi >= lo ? [lo, hi] : null;
+}
 function pdfNativeMainWindow(st) {
 	try {
 		const readerWindow = st && st.doc && st.doc.defaultView;
@@ -4003,10 +4241,28 @@ async function pdfNativePageTextModel(st, side, pageNo) {
 		const helper = pdfNativeTextHelperForReader(reader);
 		const json = await helper(page);
 		if (st._cmp !== cmp) throw new Error('PDF 已更新');
-		return pdfTextModelFromData(JSON.parse(json));
+		const model = pdfTextModelFromData(JSON.parse(json));
+		pdfPageLayout(model);
+		return model;
 	})();
 	cmp[cacheKey].set(pageNo, p);
+	p.then((model) => { p._model = model; }).catch(() => {});
 	try { return await p; } catch (e) { cmp[cacheKey].delete(pageNo); throw e; }
+}
+function pdfNativeReadyPageTextModel(cmp, side, pageNo) {
+	const cache = cmp && cmp['textCache' + side];
+	const p = cache && cache.get(pageNo);
+	return p && p._model ? p._model : null;
+}
+async function pdfPrefetchNativePage(st, pageNo) {
+	const cmp = st && st._cmp;
+	if (!cmp || !cmp.origReader || !cmp.transReader) return false;
+	const n = Number(pageNo) || 1;
+	await Promise.allSettled([
+		pdfNativePageTextModel(st, 'L', n),
+		pdfNativePageTextModel(st, 'R', n)
+	]);
+	return true;
 }
 function pdfNativeInjectHighlightStyle(reader) {
 	const view = pdfNativeReaderView(reader);
@@ -4123,6 +4379,7 @@ function pdfNativeOnPageChange(st, side, pageNo) {
 	if (cmp._pageSync && cmp._pageSync.side !== side && now - cmp._pageSync.t < 450) return;
 	cmp._pageSync = { side, page: pageNo, t: now };
 	if (pdfNativePage(other) !== pageNo) pdfNativeGoToPage(other, pageNo);
+	try { pdfPrefetchNativePage(st, pageNo).catch(() => {}); } catch (e) {}
 }
 async function pdfNativeHandleSelection(st, side, pageNo, text) {
 	const cmp = st && st._cmp;
@@ -4139,33 +4396,50 @@ async function pdfNativeHandleSelection(st, side, pageNo, text) {
 	const seq = ++cmp.selSeq;
 	const selected = String(text || '').replace(/\s+/g, ' ').trim();
 	if (!selected) return;
+	const selectedReady = pdfNativeReadyPageTextModel(cmp, side, pageNo);
+	const otherReady = pdfNativeReadyPageTextModel(cmp, otherSide, pageNo);
+	if (selectedReady && otherReady) {
+		pdfNativeRenderLocalSelection(st, side, pageNo, selected, selectedReady, otherSide, otherReady);
+		return;
+	}
+	let selectedModel = null, otherModel = null;
 	try {
-		const selectedModel = await pdfNativePageTextModel(st, side, pageNo);
-		const selectedRange = pdfLocateMatch(selectedModel.text, selected);
-		if (selectedRange) pdfNativeDrawHighlights(st, side, pageNo, selectedModel, selectedRange[0], selectedRange[1], 'is-source');
-	} catch (e) {}
-	let cfg = null;
-	try { cfg = loadSettings(); } catch (e) {}
-	if (!cfg || !cfg.ai || !cfg.ai.base || !cfg.ai.model) return;
-	try { pdfNativeGoToPage(otherReader, pageNo); } catch (e) {}
-	let otherModel = null;
-	try { otherModel = await pdfNativePageTextModel(st, otherSide, pageNo); } catch (e) { return; }
-	let match = '';
-	try {
-		match = await aiAlignSelection(selected, otherModel.text, cfg, side === 'L' ? 'toTranslation' : 'toOriginal');
+		const got = await Promise.all([
+			pdfNativePageTextModel(st, side, pageNo),
+			pdfNativePageTextModel(st, otherSide, pageNo)
+		]);
+		selectedModel = got[0];
+		otherModel = got[1];
 	} catch (e) {
-		if (st._cmp === cmp && cmp.selSeq === seq) {
-			try { flash(st, '对齐失败：' + ((e && e.message) || e)); } catch (e2) {}
-		}
+		_log('pdf-align: ' + ((e && e.message) || e));
 		return;
 	}
 	if (st._cmp !== cmp || cmp.selSeq !== seq) return;
-	if (!match) { try { flash(st, '未找到对应片段'); } catch (e) {} return; }
-	const range = pdfLocateMatch(otherModel.text, match);
-	if (!range) { try { flash(st, '未找到对应片段'); } catch (e) {} return; }
-	await pdfNativeEnsurePage(st, otherSide, pageNo);
+	if (!pdfNativePageElement(otherReader, pageNo)) {
+		try { pdfNativeGoToPage(otherReader, pageNo); } catch (e) {}
+		await pdfNativeEnsurePage(st, otherSide, pageNo);
+	}
 	if (st._cmp !== cmp || cmp.selSeq !== seq) return;
-	pdfNativeDrawHighlights(st, otherSide, pageNo, otherModel, range[0], range[1], 'is-target');
+	pdfNativeRenderLocalSelection(st, side, pageNo, selected, selectedModel, otherSide, otherModel);
+}
+function pdfNativeRenderLocalSelection(st, side, pageNo, selected, selectedModel, otherSide, otherModel) {
+	const cmp = st && st._cmp;
+	if (!cmp || !selectedModel || !otherModel) return false;
+	const selectedRange = pdfLocateMatch(selectedModel.text, selected);
+	if (!selectedRange) {
+		try { flash(st, '未找到对应片段'); } catch (e) {}
+		return false;
+	}
+	pdfNativeDrawHighlights(st, side, pageNo, selectedModel, selectedRange[0], selectedRange[1], 'is-source');
+	const otherReader = side === 'L' ? cmp.transReader : cmp.origReader;
+	if (!otherReader) return false;
+	const range = pdfLocalAlignSelection(selectedModel, selectedRange[0], selectedRange[1], otherModel);
+	if (!range) {
+		try { flash(st, '未找到对应片段'); } catch (e) {}
+		return false;
+	}
+	try { if (pdfNativePage(otherReader) !== pageNo) pdfNativeGoToPage(otherReader, pageNo); } catch (e) {}
+	return pdfNativeDrawHighlights(st, otherSide, pageNo, otherModel, range[0], range[1], 'is-target');
 }
 function pdfNativeAttachHooks(st, side, reader) {
 	const cmp = st && st._cmp;
@@ -4207,8 +4481,8 @@ function pdfNativeAttachHooks(st, side, reader) {
 	const schedule = (ev) => {
 		if (ev && ev.type === 'mouseup' && ev.button !== 0) return;
 		if (ev && ev.target && ev.target.closest && !ev.target.closest('.textLayer')) return;
-		if (cmp[timerKey]) clearTimeout(cmp[timerKey]);
-		cmp[timerKey] = setTimeout(checkSelection, 80);
+		if (cmp[timerKey]) { clearTimeout(cmp[timerKey]); cmp[timerKey] = 0; }
+		checkSelection();
 	};
 	doc.addEventListener('mouseup', schedule, true);
 	doc.addEventListener('keyup', schedule, true);
@@ -4439,6 +4713,9 @@ async function pdfMountNativeReader(st, side, itemID) {
 			pdfNativeOnPageChange(st, 'R', pdfNativePage(cmp.transReader) || 1);
 		}
 		pdfPositionNativeReaders(st);
+		if (side === 'R' && cmp.origReader) {
+			try { await pdfPrefetchNativePage(st, pdfNativePage(reader) || 1); } catch (e) {}
+		}
 		setTimeout(() => {
 			try {
 				if (st._cmp !== cmp || cmp[camel + 'Reader'] !== reader) return;
@@ -7922,27 +8199,51 @@ function openReaderPopupMaximized(reader, doc) {
 	try { refreshReadMetrics(st); } catch (e) {}
 	return true;
 }
+function createReaderToolbarButton(reader, doc) {
+	if (!reader || !doc || reader._tpzCompareEmbedded) return null;
+	try { if (typeof reader._isTransient === 'function' && reader._isTransient()) return null; } catch (e) {}
+	if (typeof doc.getElementById === 'function' && doc.getElementById('zbt-reader-toolbar-open')) return null;
+	const btn = doc.createElement('button');
+	btn.id = 'zbt-reader-toolbar-open';
+	btn.type = 'button';
+	btn.className = 'toolbar-button zbt-reader-open';
+	btn.title = '打开译读笔记';
+	btn.setAttribute('aria-label', '打开译读笔记');
+	btn.tabIndex = -1;
+	btn.innerHTML = READER_TOOLBAR_ICON;
+	btn.addEventListener('click', (e) => {
+		try { e.preventDefault(); e.stopPropagation(); } catch (e2) {}
+		try { openReaderPopupMaximized(reader, doc); } catch (err) { _log('onReaderToolbar: ' + err); }
+	});
+	return btn;
+}
 function onReaderToolbar(event) {
 	try {
 		const { reader, doc, append } = event || {};
 		if (!reader || !doc || typeof append !== 'function') return;
-		if (reader._tpzCompareEmbedded) return;
-		try { if (typeof reader._isTransient === 'function' && reader._isTransient()) return; } catch (e) {}
-		if (typeof doc.getElementById === 'function' && doc.getElementById('zbt-reader-toolbar-open')) return;
-		const btn = doc.createElement('button');
-		btn.id = 'zbt-reader-toolbar-open';
-		btn.type = 'button';
-		btn.className = 'toolbar-button zbt-reader-open';
-		btn.title = '打开译读笔记';
-		btn.setAttribute('aria-label', '打开译读笔记');
-		btn.tabIndex = -1;
-		btn.innerHTML = READER_TOOLBAR_ICON;
-		btn.addEventListener('click', (e) => {
-			try { e.preventDefault(); e.stopPropagation(); } catch (e2) {}
-			try { openReaderPopupMaximized(reader, doc); } catch (err) { _log('onReaderToolbar: ' + err); }
-		});
-		append(btn);
+		const btn = createReaderToolbarButton(reader, doc);
+		if (btn) append(btn);
 	} catch (e) { _log('onReaderToolbar: ' + e); }
+}
+function ensureReaderToolbarButtons() {
+	try {
+		const readers = (Zotero && Zotero.Reader && Array.isArray(Zotero.Reader._readers)) ? Zotero.Reader._readers : [];
+		for (const reader of readers) {
+			if (!reader || reader._tpzCompareEmbedded) continue;
+			let doc = null;
+			try { if (reader._iframeWindow && reader._iframeWindow.document) doc = reader._iframeWindow.document; } catch (e) {}
+			if (!doc || (doc.getElementById && doc.getElementById('zbt-reader-toolbar-open'))) continue;
+			const end = doc.querySelector('.toolbar .end');
+			if (!end) continue;
+			const btn = createReaderToolbarButton(reader, doc);
+			if (!btn) continue;
+			const slot = end.querySelector('.custom-sections');
+			const appearance = end.querySelector('#appearance');
+			if (slot) slot.appendChild(btn);
+			else if (appearance && appearance.parentNode) appearance.parentNode.insertBefore(btn, appearance);
+			else end.appendChild(btn);
+		}
+	} catch (e) {}
 }
 
 /* ---------------- 收藏（CSV 3 列 + meta） ---------------- */
@@ -9274,11 +9575,17 @@ function ensureGlobalReaderHook() {
 		Zotero.Reader.registerEventListener('renderTextSelectionPopup', onTextSelectionPopup, PLUGIN_ID);
 		Zotero.Reader.registerEventListener('renderToolbar', onReaderToolbar, PLUGIN_ID);
 		globalHooked = true;
+		try { ensureReaderToolbarButtons(); } catch (e) {}
+		if (!readerToolbarTimer) {
+			readerToolbarTimer = setInterval(() => { try { ensureReaderToolbarButtons(); } catch (e) {} }, 2500);
+		}
 		try { Services.prefs.setCharPref('extensions.zotero.bettertranslate.hooked', String(Date.now())); } catch (e) {}
 		_log('Reader 监听已注册（全局兜底）');
 	} catch (e) { _log('ensureGlobalReaderHook: ' + e); logErr('ensureGlobalReaderHook', e); }
 }
 function releaseGlobalReaderHook() {
+	try { if (readerToolbarTimer) clearInterval(readerToolbarTimer); } catch (e) {}
+	readerToolbarTimer = null;
 	try {
 		if (globalHooked && Zotero && Zotero.Reader && typeof Zotero.Reader.unregisterEventListener === 'function') {
 			Zotero.Reader.unregisterEventListener('renderTextSelectionPopup', onTextSelectionPopup);
