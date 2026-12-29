@@ -11,7 +11,7 @@ try { Zotero.debug('[Translation-Notebook] EVALUATED'); } catch (e) {}
  * ============================================================ */
 
 const PLUGIN_ID = 'zotero-better-translate@zrb.local';
-let ZBT_VERSION = '1.6.49';
+let ZBT_VERSION = '1.6.50';
 const LOG_PREF = 'extensions.zotero.bettertranslate.log';
 const LOG_MAX = 60;
 
@@ -2025,6 +2025,27 @@ collapsible-section.tpz-sec-coll[open] > .tpz-sec-body { flex:1 1 auto !importan
 /* 所有删除按钮里的「✕」统一字号与字体，避免标题行和变量名称框中的叉叉大小不一致 */
 .tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rdel {
 	font-family:inherit; font-size:9px !important; font-weight:400; line-height:1 !important;
+}
+
+/* ===== 1.6.50 右侧阅读页：变量名称行的标签/删除按钮与第一行内容垂直居中 ===== */
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rrow.is-var .tpz-rlab .tpz-vbtn,
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rrow.is-var .tpz-rlab > .tpz-rdel {
+	top:7px;
+}
+/* 字段标题统一加粗；实验设计标题行的删除按钮与标题同一行、位于右侧 */
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-clabel,
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-flabel { font-weight:600; }
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-clabel > .tpz-rdel {
+	position:static; top:auto; right:auto;
+	flex:0 0 16px; width:16px; min-width:16px;
+	height:16px !important; min-height:16px !important;
+	margin:0 0 0 auto; padding:0; box-sizing:border-box;
+	display:inline-flex; align-items:center; justify-content:center;
+	border:1px solid rgba(128,128,128,.28); border-radius:50%;
+	background:var(--tpz-page-bg, #fff); color:var(--sub);
+	box-shadow:0 1px 2px rgba(0,0,0,.08);
+	opacity:1; line-height:1;
+	transition:background-color .14s ease, border-color .14s ease, color .14s ease, box-shadow .14s ease, transform .14s ease;
 }
 
 `;
@@ -4504,10 +4525,13 @@ function renderReadPane(st) {
 		const row = elOf(doc, 'div', 'tpz-rrow');
 		if (sec._alt % 2) row.classList.add('is-alt');
 		sec._alt++;
-		const lab = elOf(doc, 'div', 'tpz-rlab');
-		(labNodes || []).forEach(x => x && lab.appendChild(x));
-		if (onDel) lab.appendChild(readDelBtn(doc, onDel));
-		row.appendChild(lab);
+		const labs = (labNodes || []).filter(Boolean);
+		if (labs.length || onDel) {
+			const lab = elOf(doc, 'div', 'tpz-rlab');
+			labs.forEach(x => lab.appendChild(x));
+			if (onDel) lab.appendChild(readDelBtn(doc, onDel));
+			row.appendChild(lab);
+		}
 		const val = elOf(doc, 'div', 'tpz-rval');
 		val.appendChild(valEl);
 		row.appendChild(val);
@@ -4525,11 +4549,13 @@ function renderReadPane(st) {
 
 	if (keys.indexOf('design') >= 0) {
 		const sec = mkSection('实验设计', '');
+		const titleRow = sec.querySelector('.tpz-clabel');
+		if (titleRow) titleRow.appendChild(readDelBtn(doc, () => { v.design = ''; dropField('design'); }));
 		const designEd = mkEd(v.design, t => { v.design = t; }, (el) => {
 			const t = String(el.textContent || '').trim();
 			if (!t || t === '未提及') { v.design = '无'; el.textContent = '无'; }
 		});
-		mkRow(sec, [elOf(doc, 'b', 'tpz-flabel', '设计')], designEd, () => { v.design = ''; dropField('design'); });
+		mkRow(sec, [], designEd);
 	}
 	if (keys.indexOf('iv') >= 0) {
 		const sec = mkSection('自变量', '');
