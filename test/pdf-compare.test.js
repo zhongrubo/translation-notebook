@@ -75,13 +75,14 @@ ok('弹窗包含「对照」页签与左右对照面板',
 	&& /data-e="cmpleft"/.test(code) && /data-e="cmpright"/.test(code)
 	&& /原文 PDF/.test(code) && /译文 PDF/.test(code));
 ok('对照操作按钮位于「译文 PDF」标题行右侧，对照页不显示篇章名称',
-	/<div class="tpz-cmpcolh">\s*<span>译文 PDF<\/span>[\s\S]{0,500}data-e="cmpheadacts"[\s\S]{0,500}data-e="cmpgen"[\s\S]{0,400}data-e="cmpattach"/.test(code)
+	/<span>译文 PDF<\/span>[\s\S]{0,500}data-e="cmpheadacts"[\s\S]{0,500}data-e="cmpgen"[\s\S]{0,400}data-e="cmpattach"[\s\S]{0,400}data-e="cmphistory"/.test(code)
 	&& /\.tpz-ov \.tpz-cmpcolh \{[^}]*display:flex; align-items:center; justify-content:space-between;/.test(code)
 	&& !/cmpHeadActs/.test(code)
 	&& !/data-e="cmpinfo"/.test(code) && !/class="tpz-cmpbar"/.test(code));
-ok('对照面板只保留生成与保存为附件按钮，已移除翻页和独立保存按钮',
-	['cmpgen', 'cmpattach', 'cmpwrapL', 'cmpwrapR', 'cmpleft', 'cmpright'].every(k => code.includes('data-e="' + k + '"'))
+ok('对照面板保留生成、保存附件与历史译文按钮，已移除翻页和独立保存按钮',
+	['cmpgen', 'cmpattach', 'cmphistory', 'cmpwrapL', 'cmpwrapR', 'cmpleft', 'cmpright'].every(k => code.includes('data-e="' + k + '"'))
 	&& /data-e="cmpattach"[^>]*>保存为附件<\/button>/.test(code)
+	&& /data-e="cmphistory"[^>]*>历史译文<\/button>/.test(code)
 	&& !/data-e="(?:cmpsave|cmpprev|cmpnext|cmppage|cmpstatus|cmpleftempty|cmprightempty)"/.test(code)
 	&& !/pdfSaveCompareLocal/.test(code) && !/保存译文</.test(code));
 ok('对照页直接内嵌完整的 Zotero 原生阅读器',
@@ -96,27 +97,42 @@ ok('左右原生阅读器同步翻页',
 	/pdfNativeOnPageChange/.test(code) && /updateviewarea/.test(code) && /pdfNativeGoToPage/.test(code)
 	&& /pdfNativeEnsurePage/.test(code));
 ok('对照页不再限制 PDF 绘制像素比', !/Math\.min\(1\.5, window\.devicePixelRatio/.test(code) && /page\.getTextContent\(\)/.test(code));
-ok('原生阅读器把批注工具收拢为一个图标按钮并通过列表调用',
-	/function pdfNativeSetupToolGroup/.test(code)
-	&& /\.center\.tools \.toolbar-button\.highlight,/.test(code)
-	&& /display:none !important/.test(code)
-	&& /trigger\.setAttribute\('title', '批注工具'\)/.test(code)
-	&& /trigger\.setAttribute\('aria-haspopup', 'menu'\)/.test(code)
-	&& /menu\.setAttribute\('role', 'menu'\)/.test(code)
-	&& /TOOLS = \[[\s\S]{0,400}\['highlight', '高亮'\][\s\S]{0,500}\['ink', '手写绘图'\]/.test(code)
-	&& /const native = nativeBtn\(key\);\n\s*if \(native\) native\.click\(\);/.test(code)
-	&& /trigger\.innerHTML = defaultIcon;/.test(code)
+ok('原生阅读器恢复独立批注按钮，仅保留 70% 工具栏尺寸',
+	/function pdfNativeCompactToolbar/.test(code)
+	&& !/pdfNativeSetupToolGroup/.test(code)
+	&& !/tpz-anno-group/.test(code)
 	&& /\.toolbar \{ height:28\.7px !important; min-height:28\.7px !important; padding-inline:5\.6px 2\.8px; \}/.test(code)
 	&& /\.toolbar \.start, \.toolbar \.center, \.toolbar \.end \{ zoom:0\.7; \}/.test(code)
 	&& /#split-view, \.split-view \{ top:28\.7px !important; \}/.test(code)
-	&& /viewerDoc\.addEventListener\('pointerdown', onViewerInteract, true\)/.test(code)
-	&& /pdfNativeSetupToolGroup\(st, side, reader\)/.test(code));
+	&& /pdfNativeCompactToolbar\(reader\)/.test(code));
+ok('原文和译文 PDF 默认按页面宽度显示',
+	/reader\._open\(\{ state: \{ pageIndex: 0, scale: 'page-width'/.test(code)
+	&& /viewer\.currentScaleValue = 'page-width'/.test(code)
+	&& !/currentScaleValue = 'page-height'/.test(code));
+ok('「历史译文」按钮位于「已保存为附件」右侧，可列出并打开已有译文',
+	/data-e="cmpattach"[\s\S]{0,600}data-e="cmphistory"/.test(code)
+	&& /pdfFindTranslationAttachments/.test(code)
+	&& /pdfOpenHistoryMenu/.test(code) && /pdfSwitchTranslation/.test(code)
+	&& /tpz-histmenu/.test(code) && /最新/.test(code));
+ok('历史译文按修改时间倒序排列，默认读取最新有效译文',
+	/dateModified/.test(code) && /list\.sort\(/.test(code)
+	&& /for \(const candidate of cmp\.translations\)/.test(code));
+ok('原文和译文页面左上角提供圆角关闭与最小化按钮',
+	/data-e="cmpcloseL"[\s\S]{0,200}data-e="cmpminL"/.test(code)
+	&& /data-e="cmpcloseR"[\s\S]{0,200}data-e="cmpminR"/.test(code)
+	&& /\.tpz-ov \.tpz-cmpwinbtn \{[^}]*border-radius:4px/.test(code)
+	&& /\.tpz-ov \.tpz-cmpcol\[hidden\] \{ display:none !important; \}/.test(code)
+	&& /pdfCloseCompareSide/.test(code) && /pdfMinimizeCompareSide/.test(code));
+ok('顶部新增恢复按钮，可恢复最小化或关闭的页面',
+	/data-e="tab-fav">收藏<\/button>[\s\S]{0,400}data-e="cmprestore"[\s\S]{0,200}data-e="max"/.test(code)
+	&& /pdfRestoreCompareSides/.test(code)
+	&& /cmp\.minL = false; cmp\.minR = false; cmp\.closedL = false; cmp\.closedR = false;/.test(code));
 ok('对照页移除常驻提示性文字',
 	!/点击「生成译文」按原版式翻译整篇 PDF/.test(code) && !/尚未生成译文/.test(code)
 	&& !/译文已生成，可保存或添加为附件/.test(code) && !/正在加载原文 PDF…/.test(code) && !/译文已生成 · 已添加附件/.test(code));
 ok('左右两栏为等宽并排布局', /\.tpz-ov \.tpz-cmpview \{[^}]*display:grid; grid-template-columns:minmax\(0,1fr\) minmax\(0,1fr\)/.test(code));
 ok('进入对照页自动最大化并加载 PDF', /if \(name === 'compare'\) \{[\s\S]{0,300}pdfEnsureCompareView\(st\)/.test(code));
-ok('已生成译文自动挂载为 Zotero 附件并打开原生阅读器', /pdfFindTranslationAttachment\(it, cmp\.title\)/.test(code) && /cmp\.transAttachmentID = trans\.id/.test(code));
+ok('已生成译文自动挂载为 Zotero 附件并打开原生阅读器', /pdfFindTranslationAttachments\(it, cmp\.title\)/.test(code) && /cmp\.transAttachmentID = candidate\.id/.test(code));
 ok('调用本地 BabelDOC 排版引擎', /pdf_compare_engine\.py/.test(code) && /Zotero\.Utilities\.Internal\.exec\(python, \[helperPath, '--request', reqPath\]\)/.test(code));
 ok('「生成/重新生成」将译文导入 Zotero 存储并挂到当前文献', /Zotero\.Attachments\.importFromFile\(opts\)/.test(code) && /parentItemID/.test(code) && /pdfImportTranslationAttachment\(st, status\.result\)/.test(code) && /译文已自动保存为 Zotero 附件/.test(code) && !/pdfSaveCompareLocal/.test(code));
 ok('重新生成只替换无批注的旧译文，保留有批注的版本', /oldHadAnnotations/.test(code) && /oldItem\.eraseTx\(\)/.test(code) && /oldHadAnnotations \? '译文已生成；旧译文有批注，已保留'/.test(code));
