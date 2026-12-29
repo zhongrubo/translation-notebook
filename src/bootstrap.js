@@ -11,7 +11,7 @@ try { Zotero.debug('[Translation-Notebook] EVALUATED'); } catch (e) {}
  * ============================================================ */
 
 const PLUGIN_ID = 'zotero-better-translate@zrb.local';
-let ZBT_VERSION = '1.6.48';
+let ZBT_VERSION = '1.6.49';
 const LOG_PREF = 'extensions.zotero.bettertranslate.log';
 const LOG_MAX = 60;
 
@@ -2014,6 +2014,17 @@ collapsible-section.tpz-sec-coll[open] > .tpz-sec-body { flex:1 1 auto !importan
 }
 .tpz-sec .tpz-ov.tpz-sideview.tpz-dark .tpz-card .tpz-rdel:hover {
 	color:#ff8f86; border-color:rgba(255,143,134,.55); box-shadow:0 2px 5px rgba(0,0,0,.35);
+}
+
+/* ===== 1.6.49 右侧阅读页：设计/结论等字段的删除按钮回到标题行右侧 ===== */
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rrow:not(.is-var) .tpz-rlab > .tpz-rdel {
+	position:static; top:auto; right:auto;
+	margin:0 0 0 auto;
+	flex:0 0 16px;
+}
+/* 所有删除按钮里的「✕」统一字号与字体，避免标题行和变量名称框中的叉叉大小不一致 */
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rdel {
+	font-family:inherit; font-size:9px !important; font-weight:400; line-height:1 !important;
 }
 
 `;
@@ -4430,7 +4441,6 @@ function renderReadPane(st) {
 	const box = st.rcardEl;
 	if (!box) return;
 	const doc = st.doc;
-	const sideview = !!(box.closest && box.closest('.tpz-sideview'));
 	box.replaceChildren();
 	const v = st.vars;
 	if (!st.lastText) return;
@@ -4496,12 +4506,10 @@ function renderReadPane(st) {
 		sec._alt++;
 		const lab = elOf(doc, 'div', 'tpz-rlab');
 		(labNodes || []).forEach(x => x && lab.appendChild(x));
-		const del = onDel ? readDelBtn(doc, onDel) : null;
-		if (del && !sideview) lab.appendChild(del);
+		if (onDel) lab.appendChild(readDelBtn(doc, onDel));
 		row.appendChild(lab);
 		const val = elOf(doc, 'div', 'tpz-rval');
 		val.appendChild(valEl);
-		if (del && sideview) val.appendChild(del);
 		row.appendChild(val);
 		sec.appendChild(row);
 		return row;
