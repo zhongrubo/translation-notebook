@@ -11,7 +11,7 @@ try { Zotero.debug('[TransRead-Notebook] EVALUATED'); } catch (e) {}
  * ============================================================ */
 
 const PLUGIN_ID = 'zotero-better-translate@zrb.local';
-let ZBT_VERSION = '1.6.89';
+let ZBT_VERSION = '1.6.90';
 const LOG_PREF = 'extensions.zotero.bettertranslate.log';
 const LOG_MAX = 60;
 
@@ -5443,6 +5443,201 @@ function makeSideState(doc, kind) {
 		outDirty: false, forceOut: false, ovVisible: true, styleEl: null, ovCleanup: []
 	};
 }
+function installTabsCloseGuard(win) {
+	if (!win) return;
+	try {
+		const tabs = win.Zotero_Tabs;
+		if (!tabs || typeof tabs.close !== 'function') return;
+		const old = win.__zbtTabsCloseGuard;
+		if (old && old.tabs === tabs && tabs.close === old.fn) return;
+		const orig = tabs.close;
+		const guarded = function (ids, options) {
+			try { preserveMaximizedOverlaysForTabClose(win, ids); } catch (e) { try { logErr('reader-close-preserve', e); } catch (e2) {} }
+			return orig.apply(this, arguments);
+		};
+		tabs.close = guarded;
+		win.__zbtTabsCloseGuard = { tabs, orig, fn: guarded };
+	} catch (e) { try { logErr('reader-close-guard', e); } catch (e2) {} }
+}
+function uninstallTabsCloseGuard(win) {
+	try {
+		const g = win && win.__zbtTabsCloseGuard;
+		if (g && g.tabs && g.tabs.close === g.fn) g.tabs.close = g.orig;
+		if (win) { try { delete win.__zbtTabsCloseGuard; } catch (e) { win.__zbtTabsCloseGuard = null; } }
+	} catch (e) {}
+}
+function sameChromeWindow(a, b) {
+	if (!a || !b) return false;
+	if (a === b) return true;
+	try {
+		const aw = a.wrappedJSObject || a;
+		const bw = b.wrappedJSObject || b;
+		return aw === bw;
+	} catch (e) { return false; }
+}
+function sameDocument(a, b) {
+	if (!a || !b) return false;
+	if (a === b) return true;
+	try {
+		const aw = a.wrappedJSObject || a;
+		const bw = b.wrappedJSObject || b;
+		if (aw === bw) return true;
+	} catch (e) {}
+	try { return sameChromeWindow(a.defaultView, b.defaultView); } catch (e) { return false; }
+}
+function readerForDocument(doc) {
+	try {
+		const readers = Zotero && Zotero.Reader && Array.isArray(Zotero.Reader._readers) ? Zotero.Reader._readers : [];
+		for (const r of readers) {
+			try {
+				if (!r || !r._iframeWindow) continue;
+				if (sameDocument(r._iframeWindow.document, doc) || sameChromeWindow(r._iframeWindow, doc.defaultView)) return r;
+			} catch (e) {}
+		}
+	} catch (e) {}
+	return null;
+}
+function readerDocState(reader) {
+	if (!reader) return null;
+	let topWin = null, topDoc = null;
+	try { topWin = reader._iframeWindow; topDoc = topWin && topWin.document; } catch (e) {}
+	try {
+		const direct = topDoc && docStates.get(topDoc);
+		if (direct && direct.ovVisible && direct.maxed) return direct;
+	} catch (e) {}
+	let fallback = null;
+	for (const d of docList) {
+		const st = docStates.get(d);
+		if (!st || !st.ovVisible || !st.maxed) continue;
+		if (sameDocument(st.doc, topDoc)) return st;
+		let win = null;
+		try { win = st.win || (st.doc && st.doc.defaultView); } catch (e) {}
+		if (sameChromeWindow(win, topWin)) return st;
+		if (!fallback && st.itemId && reader.itemID && st.itemId === reader.itemID) fallback = st;
+	}
+	return fallback;
+}
+function preserveMaximizedOverlaysForTabClose(win, ids) {
+	if (!win || !win.Zotero_Tabs) return;
+	const tabs = win.Zotero_Tabs;
+	let list;
+	if (ids == null) list = [tabs.selectedID];
+	else if (Array.isArray(ids)) list = ids;
+	else list = [ids];
+	const activeID = tabs.selectedID;
+	// 后台标签里的旧弹窗原本不可见，关闭它时不应把弹窗突然带到当前页面上方
+	if (list.indexOf(activeID) < 0) return;
+	let reader = null;
+	try {
+		if (Zotero && Zotero.Reader && typeof Zotero.Reader.getByTabID === 'function') reader = Zotero.Reader.getByTabID(activeID);
+	} catch (e) {}
+	if (!reader) return;
+	try { detachMaximizedOverlayFromReader(reader); } catch (e) { try { logErr('reader-close-preserve', e); } catch (e2) {} }
+}
+function detachMaximizedOverlayFromReader(reader) {
+	if (!reader) return false;
+	const st = readerDocState(reader);
+	if (!st || !st.ovVisible || !st.maxed || !st.ovEl || !st.ovEl.isConnected || st._detachHost) return false;
+	const doc = st.doc;
+	if (!doc) return false;
+	let win = null;
+	try { win = reader._window; } catch (e) {}
+	if (!win || win.closed) return false;
+	const mainDoc = win.document;
+	if (!mainDoc || typeof mainDoc.createXULElement !== 'function') return false;
+	const oldBrowser = reader._iframe;
+	if (!oldBrowser || !oldBrowser.isConnected || typeof oldBrowser.swapFrameLoaders !== 'function') return false;
+	try {
+		if (typeof mainDoc.getElementById === 'function' && mainDoc.getElementById('zbt-detached-reader-host')) return false;
+	} catch (e) {}
+	const deck = (typeof mainDoc.getElementById === 'function' && mainDoc.getElementById('tabs-deck')) || null;
+	let rect = null;
+	try {
+		const r = reader._tabContainer && reader._tabContainer.getBoundingClientRect ? reader._tabContainer.getBoundingClientRect() : null;
+		if (r && r.width > 0 && r.height > 0) rect = r;
+	} catch (e) {}
+	if (!rect) {
+		try {
+			const r = deck && deck.getBoundingClientRect ? deck.getBoundingClientRect() : null;
+			if (r && r.width > 0 && r.height > 0) rect = r;
+		} catch (e) {}
+	}
+	if (!rect) return false;
+	let host = null, browser = null, swapped = false, resizeHandler = null, ro = null;
+	try {
+		host = mainDoc.createXULElement('box');
+		host.id = 'zbt-detached-reader-host';
+		host.setAttribute('flex', '1');
+		host.style.position = 'fixed';
+		host.style.zIndex = '2147483000';
+		host.style.display = 'flex';
+		host.style.overflow = 'hidden';
+		host.style.background = '#fff';
+		host.style.margin = '0';
+		host.style.padding = '0';
+		host.style.border = '0';
+		const fitHost = () => {
+			try {
+				let r = null;
+				if (deck && deck.isConnected) r = deck.getBoundingClientRect();
+				if (!r || !r.width || !r.height) r = rect;
+				host.style.left = Math.round(r.left) + 'px';
+				host.style.top = Math.round(r.top) + 'px';
+				host.style.width = Math.round(r.width) + 'px';
+				host.style.height = Math.round(r.height) + 'px';
+			} catch (e) {}
+		};
+		fitHost();
+		browser = mainDoc.createXULElement('browser');
+		browser.setAttribute('class', 'reader');
+		browser.setAttribute('flex', '1');
+		browser.setAttribute('type', 'content');
+		browser.setAttribute('transparent', 'true');
+		browser.setAttribute('tooltip', 'html-tooltip');
+		browser.style.width = '100%';
+		browser.style.height = '100%';
+		browser.style.flex = '1 1 auto';
+		host.appendChild(browser);
+		(mainDoc.documentElement || mainDoc.body).appendChild(host);
+		browser.swapFrameLoaders(oldBrowser);
+		swapped = true;
+		if (!browser.contentWindow || !sameDocument(browser.contentWindow.document, doc)) throw new Error('阅读器页面迁移后文档不一致');
+		try { browser.docShellIsActive = true; } catch (e) {}
+		resizeHandler = () => fitHost();
+		win.addEventListener('resize', resizeHandler);
+		try {
+			if (deck && typeof win.ResizeObserver === 'function') {
+				ro = new win.ResizeObserver(() => fitHost());
+				ro.observe(deck);
+			}
+		} catch (e) { ro = null; }
+		const cleanup = () => {
+			try { if (resizeHandler) win.removeEventListener('resize', resizeHandler); } catch (e) {}
+			try { if (ro) ro.disconnect(); } catch (e) {}
+			try { if (host && host.parentNode) host.remove(); } catch (e) {}
+		};
+		st._detachHost = host;
+		st._detachBrowser = browser;
+		st._detachReader = reader;
+		st._detachCleanup = cleanup;
+		return true;
+	} catch (e) {
+		if (swapped) { try { oldBrowser.swapFrameLoaders(browser); } catch (e2) {} }
+		try { if (resizeHandler) win.removeEventListener('resize', resizeHandler); } catch (e2) {}
+		try { if (ro) ro.disconnect(); } catch (e2) {}
+		try { if (host && host.parentNode) host.remove(); } catch (e2) {}
+		try { logErr('reader-close-preserve', e); } catch (e2) {}
+		return false;
+	}
+}
+function releaseDetachedReader(st) {
+	if (!st) return;
+	try { if (st._detachCleanup) st._detachCleanup(); } catch (e) {}
+	st._detachCleanup = null;
+	st._detachHost = null;
+	st._detachBrowser = null;
+	st._detachReader = null;
+}
 function closeOverlay(st) {
 	try {
 		if (!st || !st.ovEl) return;
@@ -5471,6 +5666,7 @@ function closeOverlay(st) {
 		try { if (st.favExitDel) st.favExitDel(); } catch (e) {}
 	} catch (e) {}
 	for (const off of (st.ovCleanup || []).splice(0)) { try { off(); } catch (e) {} }
+	releaseDetachedReader(st);
 }
 function noteMaxDbg(o) {
 	try {
@@ -5850,6 +6046,10 @@ function toggleMax(st) {
 	st._maxT = Date.now();
 	st.ovEl.classList.toggle('tpz-max', !!st.maxed);
 	if (st.maxBtn) st.maxBtn.title = st.maxed ? '还原' : '最大化';
+	if (st.maxed) {
+		const reader = readerForDocument(st.doc);
+		if (reader) installTabsCloseGuard(reader._window);
+	}
 	noteMaxDbg({ ev: 'toggleMax', maxed: !!st.maxed });
 	if (!st.maxed) {
 		st.ovEl.style.width = '';
@@ -8418,6 +8618,7 @@ function onTextSelectionPopup(event) {
 function openReaderPopupMaximized(reader, doc) {
 	if (!reader || !doc) return false;
 	if (reader._tpzCompareEmbedded) return false;
+	try { installTabsCloseGuard(reader._window); } catch (e) {}
 	let win = doc.defaultView;
 	try {
 		if (reader._iframeWindow && reader._iframeWindow.document === doc) win = reader._iframeWindow;
@@ -8481,6 +8682,7 @@ function ensureReaderToolbarButtons() {
 		const readers = (Zotero && Zotero.Reader && Array.isArray(Zotero.Reader._readers)) ? Zotero.Reader._readers : [];
 		for (const reader of readers) {
 			if (!reader || reader._tpzCompareEmbedded) continue;
+			try { installTabsCloseGuard(reader._window); } catch (e) {}
 			let doc = null;
 			try { if (reader._iframeWindow && reader._iframeWindow.document) doc = reader._iframeWindow.document; } catch (e) {}
 			if (!doc || (doc.getElementById && doc.getElementById('zbt-reader-toolbar-open'))) continue;
@@ -9854,6 +10056,7 @@ function registerForWindow(win) {
 	try {
 		const Z = win.Zotero;
 		if (!Z) return;
+		try { installTabsCloseGuard(win); } catch (e) {}
 		windowHandlers.set(win, onTextSelectionPopup);
 		setupConfigBridge(Z);
 		try { installButtonTooltips(win.document); } catch (e) {}
@@ -9867,6 +10070,7 @@ function unregisterForWindow(win) {
 	try {
 		windowHandlers.delete(win);
 	} catch (e) {}
+	try { uninstallTabsCloseGuard(win); } catch (e) {}
 }
 function unregisterAll() {
 	for (const win of [...windowHandlers.keys()]) unregisterForWindow(win);

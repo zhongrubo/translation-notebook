@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "__MSG_pluginName__",
-  "version": "1.6.89",
+  "version": "1.6.90",
   "description": "__MSG_pluginDescription__",
   "author": "zrb",
   "homepage_url": "https://github.com/",
