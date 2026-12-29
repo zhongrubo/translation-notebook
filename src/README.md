@@ -84,7 +84,7 @@
 
 - 源码文件：`manifest.json`、`bootstrap.js`、`prefs.js`、`preferences.*`、`adapter.js`、图标与 `locale/`
 - 原理：Zotero 官方 Reader API `Zotero.Reader.registerEventListener('renderTextSelectionPopup', …)` + 官方 `Zotero.PreferencePanes.register(...)`（详见 [Zotero 7 for Developers](https://www.zotero.org/support/dev/zotero_7_for_developers#custom_reader_event_handlers)）
-- 重新打包：`zip -r -X translation-notebook.xpi manifest.json bootstrap.js prefs.js preferences.xhtml preferences.js preferences.css adapter.js icon.png icon@2x.png icon-32.png icon-128.png locale README.md REQUIREMENTS.md`
+- 重新打包：在仓库根目录运行 `node build-xpi.js`。`src/` 保持可读源码，发布包内 JS/CSS/弹窗内嵌 CSS 会在打包时自动压缩，并校验包内代码总量不超过源码的 70%（当前约 68%）。
 
 ## 常见问题
 
@@ -98,6 +98,14 @@
 2. 若看到 `registerPreferencePane 失败：…`，说明面板注册被 Zotero 拒绝，错误文本同时写入了偏好 `extensions.zotero.bettertranslate.pane-error`。
 3. 若日志出现 `Error opening input stream (invalid filename?) … !/preferences.js`，说明 Zotero 读不到已安装 XPI 里的面板脚本——通常是**旧版本残留 / 安装包被覆盖**导致。处理：插件管理器里卸载本插件 → 完全退出 Zotero（⌘Q）→ 重新打开 → 工具 → 插件 → 齿轮 → Install Plugin From File… 重新安装。
 4. 面板脚本自身异常会在面板底部显示「⚠ 面板初始化异常：…」，把该行发回即可定位。
+
+## 1.6.66 变更
+
+**发布构建：发布包代码压缩到源码的 70% 以内**
+- 新增 `build-xpi.js`：`src/` 保留可读源码，打包时对 `bootstrap.js`、`preferences.js`、`preferences.css`、`adapter.js` 以及弹窗内嵌 CSS 进行压缩（terser / csso）。
+- 构建脚本自动校验发布包内代码总量不超过 `src/` 的 70%（当前约 68%），并校验压缩后脚本语法与适配层全局名。
+- 所有功能与 UI 保持不变；测试继续针对可读源码运行。
+- 测试总数更新为 713 项（新增 4 项发布构建测试）。
 
 ## 1.6.65 变更
 

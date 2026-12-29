@@ -1,6 +1,6 @@
 # Translation-Notebook（Zotero 7 ~ 11 插件）
 
-**最新版本：1.6.65** · [下载 XPI](https://github.com/zhongrubo/translation-notebook/releases/download/v1.6.65/translation-notebook-1.6.65.xpi) · [更新日志](CHANGELOG.md) · [源码](src/)
+**最新版本：1.6.66** · [下载 XPI](https://github.com/zhongrubo/translation-notebook/releases/download/v1.6.66/translation-notebook-1.6.66.xpi) · [更新日志](CHANGELOG.md) · [源码](src/)
 
 在 Zotero 阅读器中**选中文字即翻译**，结果直接显示在 **Zotero 自带的“文本选中”弹窗内**，不另生成任何窗口：
 - 选中**单个英文单词**（带引号、括号、逗号句号、连字符、所有格、缩写点均可）→ **单词模式**：先用**词典**，词典关闭或取词失败时改用 **AI 单词讲解**（释义/理解/用法/辨析）；
@@ -86,13 +86,11 @@
 
 - 源码：`src/`（`manifest.json`、`bootstrap.js`、`prefs.js`、`preferences.*`、`adapter.js`、图标与 locale）
 - 测试：`test/`（Node 原生测试，无额外依赖）
-- 打包：
+- 打包（发布包代码压缩，`src/` 保持可读；包内代码总量不超过源码的 70%）：
   ```bash
-  cd src
-  zip -r -X ../translation-notebook-1.6.65.xpi \
-    manifest.json bootstrap.js prefs.js preferences.xhtml preferences.js preferences.css adapter.js \
-    icon.png icon@2x.png icon-32.png icon-128.png locale README.md REQUIREMENTS.md
+  node build-xpi.js
   ```
+  构建脚本会压缩发布包内的 `bootstrap.js`、`preferences.js`、`preferences.css`、`adapter.js` 以及弹窗内嵌 CSS，并自动校验比例；当前包内代码约为 `src/` 的 68%。首次运行会通过 npx 获取 terser 与 csso-cli。
 - 测试：
   ```bash
   for t in test/*.test.js; do node "$t"; done
