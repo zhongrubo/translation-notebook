@@ -11,7 +11,7 @@ try { Zotero.debug('[Translation-Notebook] EVALUATED'); } catch (e) {}
  * ============================================================ */
 
 const PLUGIN_ID = 'zotero-better-translate@zrb.local';
-let ZBT_VERSION = '1.6.68';
+let ZBT_VERSION = '1.6.69';
 const LOG_PREF = 'extensions.zotero.bettertranslate.log';
 const LOG_MAX = 60;
 
@@ -5233,7 +5233,7 @@ function normalizeReadVars(v, schema) {
 	try { if ('note' in v) delete v.note; } catch (e) {}
 	return v;
 }
-function buildVarBody(mode, model, text, thinking, target, schema) {
+function buildVarBody(mode, model, text, thinking, target, schema, fullText) {
 	const lang = (target && String(target).trim()) || '中文';
 	const keys = (schema && schema.keys) || READ_DEFAULT_FIELDS.slice();
 	const customs = (schema && schema.customs) || [];
@@ -5249,9 +5249,15 @@ function buildVarBody(mode, model, text, thinking, target, schema) {
 			+ 'label 必须原样使用这些字段名：' + generic.map(x => '「' + x + '」').join('、')
 			+ '；段落没有提到的项，content 写 "未提及"。\n';
 	}
-	const prompt = '请阅读下面提供的研究文本（可能只包含与当前字段相关的摘要、方法、结果等章节），抽取研究设计信息。只输出一个 JSON 对象，不要任何解释、不要代码块围栏。\n\n'
+	const intro = fullText
+		? '请阅读下面提供的文献全文（包含摘要、引言、方法、结果、讨论、结论等全部正文），综合全文抽取研究设计信息。只输出一个 JSON 对象，不要任何解释、不要代码块围栏。\n\n'
+		: '请阅读下面提供的研究文本（可能只包含与当前字段相关的摘要、方法、结果等章节），抽取研究设计信息。只输出一个 JSON 对象，不要任何解释、不要代码块围栏。\n\n';
+	const guard = fullText
+		? '\n要求：请综合全文各章节的信息，不要只看摘要或方法；只依据下方明确提供的信息，未明确提及的内容不要推测。\n\n'
+		: '\n要求：只依据下方明确提供的信息；未提供的章节或内容不要推测。\n\n';
+	const prompt = intro
 		+ spec
-		+ '\n要求：只依据下方明确提供的信息；未提供的章节或内容不要推测。\n\n'
+		+ guard
 		+ '输出语言：' + lang + '。design、ivs 的 name/definition/levels、dvs 的 name/definition/measure、cvs 的 name/definition/control、items 的 content 都必须用' + lang + '书写；专业术语可保留英文原词并用括号注明。\n\n文本：\n';
 	const body = mode === 'responses'
 		? { model, instructions: VAR_SYSTEM, input: prompt + text, temperature: 0.1, stream: false }
@@ -5259,11 +5265,11 @@ function buildVarBody(mode, model, text, thinking, target, schema) {
 	if (thinking && thinking !== 'auto') body.thinking = { type: thinking === 'on' ? 'enabled' : 'disabled' };
 	return body;
 }
-async function aiVars(text, cfg, schema) {
+async function aiVars(text, cfg, schema, fullText) {
 	const ep = resolveAiEndpoint(cfg.ai.base);
 	const headers = { 'Content-Type': 'application/json' };
 	if (cfg.ai.key) headers.Authorization = 'Bearer ' + cfg.ai.key;
-	const body = buildVarBody(ep.mode, cfg.ai.model, text, cfg.ai.thinking || 'off', cfg.ai.target, schema);
+	const body = buildVarBody(ep.mode, cfg.ai.model, text, cfg.ai.thinking || 'off', cfg.ai.target, schema, fullText);
 	const res = await httpRequest('POST', ep.url, { headers, body: JSON.stringify(body), timeout: 60000 });
 	if (!res || res.status < 200 || res.status >= 300) throw new Error(aiHttpError(res, ep.url));
 	let obj = null;
@@ -5327,10 +5333,14 @@ async function extractFullTextVars(st) {
 			Services.prefs.setCharPref('extensions.zotero.bettertranslate.readscope', JSON.stringify({ itemID, mode: 'fulltext', fallback: false, sections: [], totalSections: 0, chars: fullText.length }));
 			Services.prefs.setCharPref('extensions.zotero.bettertranslate.readsource', 'fulltext');
 		} catch (e) {}
-		const got = await aiVars(fullText, cfg, st.schema);
+		const got = await aiVars(fullText, cfg, st.schema, true);
 		if (token !== st._varsSeq) return;
 		st.vars = normalizeReadVars(got, st.schema);
 		st.varsText = fullText;
+		const hasFullContent = (st.vars.ivs && st.vars.ivs.length) || (st.vars.dvs && st.vars.dvs.length) || (st.vars.cvs && st.vars.cvs.length)
+			|| (st.vars.design && st.vars.design !== '无')
+			|| (Array.isArray(st.vars.items) && st.vars.items.some(x => x && String(x.content || '').trim() && String(x.content || '').trim() !== '未提及'));
+		try { flash(st, hasFullContent ? '已根据全文提取完成' : '全文提取完成，未抽取到可填写内容'); } catch (e) {}
 	} catch (e) {
 		if (token !== st._varsSeq) return;
 		logErr('vars-fulltext', e);

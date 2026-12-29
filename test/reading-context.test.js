@@ -155,7 +155,13 @@ ok('全文提取包含引言、讨论与参考文献全文', fullStruct.indexOf(
 const fullPlain = M.readingFullTextFromSource({ mode: 'text', text: plain });
 ok('纯文本全文提取保留整篇正文', fullPlain.indexOf('PLAIN_ABSTRACT') >= 0 && fullPlain.indexOf('PLAIN_METHODS') >= 0 && fullPlain.indexOf('PLAIN_RESULTS') >= 0 && fullPlain.indexOf('PLAIN_REFERENCES') >= 0);
 ok('全文提取不受 16000 字符预算限制', M.readingFullTextFromStructure(longStructure()).length > 40000);
-ok('阅读页底部全文提取按钮与整篇读取链路', /class="tpz-tagbtn tpz-fullbtn" data-e="fulltext"[^>]*>全文提取/.test(code) && /const rFull = mkReadBtn\('全文提取', '全文提取：当前没有打开的文献'\); rFull\.classList\.add\('tpz-fullbtn'\); rFull\.disabled = true;/.test(code) && /function readingFullTextFromStructure/.test(code) && /function readingFullTextFromSource/.test(code) && /async function extractFullTextVars/.test(code) && /readingFullTextFromSource\(source\)/.test(code) && /aiVars\(fullText, cfg, st\.schema\)/.test(code));
+const fullBody = M.buildVarBody('chat', 'm', 'FULL_TEXT', 'off', '中文', { keys: ['design'], customs: [] }, true);
+const normalBody = M.buildVarBody('chat', 'm', 'EXCERPT', 'off', '中文', { keys: ['design'], customs: [] });
+const fullPrompt = fullBody.messages[1].content;
+const normalPrompt = normalBody.messages[1].content;
+ok('全文提取提示词明确要求综合全文各章节', fullPrompt.indexOf('文献全文') >= 0 && fullPrompt.indexOf('综合全文抽取') >= 0 && fullPrompt.indexOf('综合全文各章节的信息') >= 0);
+ok('普通自动提取仍使用相关章节提示词', normalPrompt.indexOf('可能只包含与当前字段相关的摘要、方法、结果等章节') >= 0 && normalPrompt.indexOf('未提供的章节或内容不要推测') >= 0);
+ok('阅读页底部全文提取按钮与整篇读取链路', /class="tpz-tagbtn tpz-fullbtn" data-e="fulltext"[^>]*>全文提取/.test(code) && /const rFull = mkReadBtn\('全文提取', '全文提取：当前没有打开的文献'\); rFull\.classList\.add\('tpz-fullbtn'\); rFull\.disabled = true;/.test(code) && /function readingFullTextFromStructure/.test(code) && /function readingFullTextFromSource/.test(code) && /async function extractFullTextVars/.test(code) && /readingFullTextFromSource\(source\)/.test(code) && /aiVars\(fullText, cfg, st\.schema, true\)/.test(code));
 
 /* ---------- 自动触发链路 ---------- */
 ok('打开文献后自动读取并跳过选区依赖', /function readingOpenReaderForItem/.test(code) && /function readingAutoEntry/.test(code) && /if \(!src \|\| !src\.lastText\) \{ syncAutoRead\(reader\); return; \}/.test(code) && /if \(!reader\) return;/.test(code));
