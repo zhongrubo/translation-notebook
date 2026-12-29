@@ -79,6 +79,8 @@ ok('对照操作按钮位于「译文 PDF」标题行右侧，对照页不显示
 	&& /\.tpz-ov \.tpz-cmpcolh \{[^}]*display:flex; align-items:center; justify-content:space-between;/.test(code)
 	&& !/cmpHeadActs/.test(code)
 	&& !/data-e="cmpinfo"/.test(code) && !/class="tpz-cmpbar"/.test(code));
+ok('重新生成、已保存为附件、历史译文三个按钮尺寸一致',
+	/\.tpz-ov \.tpz-cmpheadacts \.tpz-cmpbtn \{[^}]*width:calc\(var\(--tpz-fs, 13\.5px\) \* 6\.25 - 0\.375px\); flex:0 0 auto;/.test(code));
 ok('对照面板保留生成、保存附件与历史译文按钮，已移除翻页和独立保存按钮',
 	['cmpgen', 'cmpattach', 'cmphistory', 'cmpwrapL', 'cmpwrapR', 'cmpleft', 'cmpright'].every(k => code.includes('data-e="' + k + '"'))
 	&& /data-e="cmpattach"[^>]*>保存为附件<\/button>/.test(code)

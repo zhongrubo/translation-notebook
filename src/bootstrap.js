@@ -11,7 +11,7 @@ try { Zotero.debug('[TransRead-Notebook] EVALUATED'); } catch (e) {}
  * ============================================================ */
 
 const PLUGIN_ID = 'zotero-better-translate@zrb.local';
-let ZBT_VERSION = '1.6.80';
+let ZBT_VERSION = '1.6.81';
 const LOG_PREF = 'extensions.zotero.bettertranslate.log';
 const LOG_MAX = 60;
 
@@ -2993,6 +2993,7 @@ collapsible-section.tpz-sec-coll[open] > .tpz-sec-body { flex:1 1 auto !importan
 .tpz-ov.tpz-dark .tpz-cmpwinbtn:hover { background:rgba(255,255,255,.13); color:#fff; }
 .tpz-ov .tpz-cmpheadacts { display:inline-flex; align-items:center; gap:6px; flex:none; }
 .tpz-ov .tpz-cmpheadacts .tpz-cmpbtn { height:max(20px, calc(var(--tpz-fs, 13.5px) * 1.45)); min-height:max(20px, calc(var(--tpz-fs, 13.5px) * 1.45));
+	width:calc(var(--tpz-fs, 13.5px) * 6.25 - 0.375px); flex:0 0 auto;
 	padding:0 8px; font-size:calc(var(--tpz-fs, 13.5px) * 0.82); }
 .tpz-ov .tpz-histmenu { position:fixed; z-index:2147482000; width:min(300px, calc(100vw - 16px)); max-height:280px; overflow:auto;
 	padding:4px; background:#fff; border:1px solid var(--line-strong, rgba(0,0,0,.12)); border-radius:8px;
