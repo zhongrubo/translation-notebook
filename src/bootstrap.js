@@ -11,7 +11,7 @@ try { Zotero.debug('[Translation-Notebook] EVALUATED'); } catch (e) {}
  * ============================================================ */
 
 const PLUGIN_ID = 'zotero-better-translate@zrb.local';
-let ZBT_VERSION = '1.6.59';
+let ZBT_VERSION = '1.6.60';
 const LOG_PREF = 'extensions.zotero.bettertranslate.log';
 const LOG_MAX = 60;
 
@@ -2248,6 +2248,17 @@ collapsible-section.tpz-sec-coll[open] > .tpz-sec-body { flex:1 1 auto !importan
 		opacity:1;
 		pointer-events:auto;
 	}
+}
+
+/* ===== 1.6.60 圆形按钮减号图标，并与添加按钮保持相同长宽 ===== */
+.tpz-sec .tpz-ov.tpz-sideview .tpz-radd,
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rlab .tpz-vbtn,
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rdel {
+	width:16px; min-width:16px;
+	height:16px !important; min-height:16px !important;
+}
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rdel .tpz-delico {
+	width:8px; height:8px; stroke-width:1.7; display:block;
 }
 
 `;
@@ -4660,7 +4671,9 @@ function readDelBtn(doc, fn, title) {
 	const b = elOf(doc, 'button', 'tpz-rdel');
 	b.type = 'button';
 	b.title = title || '删除这一项';
-	b.textContent = '✕';
+	const svg = svgEl(doc, 'svg', { class: 'tpz-delico', viewBox: '0 0 16 16', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.7', 'stroke-linecap': 'round', 'shape-rendering': 'geometricPrecision', 'aria-hidden': 'true' });
+	svg.appendChild(svgEl(doc, 'path', { d: 'M3.2 8h9.6' }));
+	b.replaceChildren(svg);
 	b.addEventListener('click', (e) => { e.stopPropagation(); fn(); });
 	return b;
 }
