@@ -235,6 +235,30 @@ ok('最大化时不改写宽度', fit.includes('if (st.maxed) {') && !/if \(st\.
 	&& /if \(st\.maxed\) \{ try \{ pdfPositionNativeReaders\(st\); \} catch \(e\) \{\} return; \}/.test(fit));
 ok('不再有全屏按钮', !/data-e="full"/.test(code));
 
+/* ---------- 1.6.84 阅读页工具栏入口 ---------- */
+const toolbarHook = code.slice(code.indexOf('function ensureGlobalReaderHook() {'), code.indexOf('function registerForWindow(win) {'));
+const toolbarHandler = code.slice(code.indexOf('function onReaderToolbar(event) {'), code.indexOf('/* ---------------- 收藏（CSV 3 列 + meta）'));
+const toolbarOpen = code.slice(code.indexOf('function openReaderPopupMaximized(reader, doc) {'), code.indexOf('function onReaderToolbar(event) {'));
+ok('阅读页顶部工具栏注册译读笔记入口',
+	/registerEventListener\('renderToolbar', onReaderToolbar, PLUGIN_ID\)/.test(toolbarHook)
+	&& /unregisterEventListener\('renderToolbar', onReaderToolbar\)/.test(toolbarHook));
+ok('仅普通阅读器显示工具栏入口，避免预览与对照内嵌阅读器重复',
+	/reader\._tpzCompareEmbedded/.test(toolbarHandler) && /reader\._isTransient\(\)/.test(toolbarHandler));
+ok('工具栏入口使用图标按钮并悬停显示名称',
+	/btn\.innerHTML = READER_TOOLBAR_ICON;/.test(toolbarHandler)
+	&& /btn\.title = '打开译读笔记';/.test(toolbarHandler)
+	&& /btn\.setAttribute\('aria-label', '打开译读笔记'\)/.test(toolbarHandler)
+	&& !/btn\.textContent =/.test(toolbarHandler));
+ok('工具栏入口由 Zotero renderToolbar 插槽追加在 Aa 左侧',
+	/append\(btn\);/.test(toolbarHandler)
+	&& /位于工具栏 \.end 内、Aa 外观按钮（#appearance）左侧/.test(code));
+ok('点击工具栏入口直接打开最大化译读笔记弹窗',
+	/ensureOverlay\(st\)/.test(toolbarOpen) && /setTab\(st, 'trans'\)/.test(toolbarOpen)
+	&& /st\.maxed = true;/.test(toolbarOpen)
+	&& /st\.ovEl\.classList\.add\('tpz-max'\)/.test(toolbarOpen)
+	&& /st\.ovEl\.classList\.add\('tpz-show'\)/.test(toolbarOpen)
+	&& /st\.ovVisible = true;/.test(toolbarOpen));
+
 
 /* ---------- 阅读页：复制到笔记 ---------- */
 check('收藏表头含评级列', M.FAV_HEADER, '文献,原文,时间,译文,评级');

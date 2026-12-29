@@ -11,7 +11,7 @@ try { Zotero.debug('[TransRead-Notebook] EVALUATED'); } catch (e) {}
  * ============================================================ */
 
 const PLUGIN_ID = 'zotero-better-translate@zrb.local';
-let ZBT_VERSION = '1.6.83';
+let ZBT_VERSION = '1.6.84';
 const LOG_PREF = 'extensions.zotero.bettertranslate.log';
 const LOG_MAX = 60;
 
@@ -5195,6 +5195,7 @@ const POPUP_ICONS = {
 	copy: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" shape-rendering="geometricPrecision" stroke-linejoin="round" aria-hidden="true"><rect x="5.6" y="5.6" width="8" height="8" rx="1.6"/><path d="M10.6 5.6V3.9a1.2 1.2 0 0 0-1.2-1.2H3.9a1.2 1.2 0 0 0-1.2 1.2v5.5a1.2 1.2 0 0 0 1.2 1.2h1.7"/></svg>',
 	bookmark: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" shape-rendering="geometricPrecision" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 2.6h8v10.8L8 10.6l-4 2.8z"/></svg>'
 };
+const READER_TOOLBAR_ICON = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M3.2 3.2h13.6c.9 0 1.6.7 1.6 1.6v7.7c0 .9-.7 1.6-1.6 1.6h-5.3l-4.1 3v-3H3.2c-.9 0-1.6-.7-1.6-1.6V4.8c0-.9.7-1.6 1.6-1.6Z" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round"/><text x="10" y="12.2" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="8.2" font-weight="600" fill="currentColor">译</text></svg>`;
 function setActionBtn(btn, iconKey, label) {
 	if (!btn) return;
 	btn.innerHTML = (POPUP_ICONS[iconKey] || '') + '<span>' + label + '</span>';
@@ -7884,6 +7885,66 @@ function onTextSelectionPopup(event) {
 	}
 }
 
+/* 在 Zotero 阅读页顶部工具栏添加译读笔记入口。Zotero 的 renderToolbar 自定义区域
+   位于工具栏 .end 内、Aa 外观按钮（#appearance）左侧，因此直接使用官方扩展点即可。 */
+function openReaderPopupMaximized(reader, doc) {
+	if (!reader || !doc) return false;
+	if (reader._tpzCompareEmbedded) return false;
+	let win = doc.defaultView;
+	try {
+		if (reader._iframeWindow && reader._iframeWindow.document === doc) win = reader._iframeWindow;
+	} catch (e) {}
+	const st = getState(doc, win || doc.defaultView);
+	lastPopupState = st;
+	try {
+		st.itemId = (typeof reader.itemID === 'number') ? reader.itemID : 0;
+		st.itemTitle = getReaderItemTitle(reader);
+	} catch (e) {}
+	ensureOverlay(st);
+	try { applyPopupTabVisibility(st); } catch (e) {}
+	if (st.tab !== 'trans') { try { setTab(st, 'trans'); } catch (e) { st.tab = 'trans'; } }
+	try {
+		const dark = !!(doc.defaultView.matchMedia && doc.defaultView.matchMedia('(prefers-color-scheme: dark)').matches);
+		if (dark !== st.dark) { st.dark = dark; st.ovEl.classList.toggle('tpz-dark', !!dark); }
+	} catch (e) {}
+	if (!st.ovEl.style.left) st.ovEl.style.left = '60px';
+	if (!st.ovEl.style.top) st.ovEl.style.top = '80px';
+	st.maxed = true;
+	st._maxT = Date.now();
+	st.ovEl.classList.add('tpz-max');
+	st.ovEl.classList.add('tpz-show');
+	st.ovEl.style.opacity = '1';
+	st.ovEl.style.pointerEvents = 'auto';
+	st.ovVisible = true;
+	if (st.maxBtn) st.maxBtn.title = '还原';
+	addOutsideClosers(st);
+	fitOverlay(st);
+	try { refreshReadMetrics(st); } catch (e) {}
+	return true;
+}
+function onReaderToolbar(event) {
+	try {
+		const { reader, doc, append } = event || {};
+		if (!reader || !doc || typeof append !== 'function') return;
+		if (reader._tpzCompareEmbedded) return;
+		try { if (typeof reader._isTransient === 'function' && reader._isTransient()) return; } catch (e) {}
+		if (typeof doc.getElementById === 'function' && doc.getElementById('zbt-reader-toolbar-open')) return;
+		const btn = doc.createElement('button');
+		btn.id = 'zbt-reader-toolbar-open';
+		btn.type = 'button';
+		btn.className = 'toolbar-button zbt-reader-open';
+		btn.title = '打开译读笔记';
+		btn.setAttribute('aria-label', '打开译读笔记');
+		btn.tabIndex = -1;
+		btn.innerHTML = READER_TOOLBAR_ICON;
+		btn.addEventListener('click', (e) => {
+			try { e.preventDefault(); e.stopPropagation(); } catch (e2) {}
+			try { openReaderPopupMaximized(reader, doc); } catch (err) { _log('onReaderToolbar: ' + err); }
+		});
+		append(btn);
+	} catch (e) { _log('onReaderToolbar: ' + e); }
+}
+
 /* ---------------- 收藏（CSV 3 列 + meta） ---------------- */
 /* 默认收藏文件路径（用户指定） */
 const DEFAULT_FAV_FILE = '/Users/zrb/Zotero/zotero-better-translate-favorites.csv';
@@ -9211,6 +9272,7 @@ function ensureGlobalReaderHook() {
 		if (globalHooked) return;
 		if (!Zotero || !Zotero.Reader || typeof Zotero.Reader.registerEventListener !== 'function') return;
 		Zotero.Reader.registerEventListener('renderTextSelectionPopup', onTextSelectionPopup, PLUGIN_ID);
+		Zotero.Reader.registerEventListener('renderToolbar', onReaderToolbar, PLUGIN_ID);
 		globalHooked = true;
 		try { Services.prefs.setCharPref('extensions.zotero.bettertranslate.hooked', String(Date.now())); } catch (e) {}
 		_log('Reader 监听已注册（全局兜底）');
@@ -9220,6 +9282,7 @@ function releaseGlobalReaderHook() {
 	try {
 		if (globalHooked && Zotero && Zotero.Reader && typeof Zotero.Reader.unregisterEventListener === 'function') {
 			Zotero.Reader.unregisterEventListener('renderTextSelectionPopup', onTextSelectionPopup);
+			Zotero.Reader.unregisterEventListener('renderToolbar', onReaderToolbar);
 		}
 	} catch (e) {}
 	globalHooked = false;
