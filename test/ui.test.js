@@ -339,6 +339,8 @@ ok('实验设计下不再显示设计子标题，删除按钮移到实验设计�
 ok('mkRow 在没有标签时不渲染空标题行', /const labs = \(labNodes \|\| \[\]\)\.filter\(Boolean\);\s*if \(labs\.length \|\| onDel\) \{/.test(code));
 ok('阅读页字段标题统一加粗', /\.tpz-sec \.tpz-ov\.tpz-sideview \.tpz-card \.tpz-clabel,\s*\.tpz-sec \.tpz-ov\.tpz-sideview \.tpz-card \.tpz-flabel \{ font-weight:600; \}/.test(css));
 ok('实验设计标题行删除按钮为 16px 圆形并右对齐', /\.tpz-sec \.tpz-ov\.tpz-sideview \.tpz-card \.tpz-clabel > \.tpz-rdel \{\s*position:static; top:auto; right:auto;\s*flex:0 0 16px; width:16px; min-width:16px;\s*height:16px !important; min-height:16px !important;\s*margin:0 0 0 auto;/.test(css));
+ok('圆形按钮降低阴影并加入浅灰纹理', /--tpz-act-bg: linear-gradient\(180deg, #f7f7f8 0%, #ededf0 100%\);/.test(css) && /--tpz-act-tex: rgba\(120,120,130,\.06\);/.test(css) && /--tpz-act-shadow: 0 1px 1px rgba\(0,0,0,\.04\);/.test(css) && /background-image: repeating-linear-gradient\(135deg, var\(--tpz-act-tex\) 0 1px, transparent 1px 3px\), var\(--tpz-act-bg\);/.test(css) && /box-shadow: var\(--tpz-act-shadow\);/.test(css));
+ok('圆形按钮悬停阴影同步降低', /box-shadow: 0 1px 2px rgba\(64,114,229,\.10\);/.test(css) && /\.tpz-sec \.tpz-ov\.tpz-sideview \.tpz-card \.tpz-rdel:hover \{[\s\S]{0,260}box-shadow: 0 1px 2px rgba\(178,59,52,\.10\);/.test(css));
 ok('变量名称框为叠放的圆形按钮预留文字空间', /\.tpz-sec \.tpz-ov\.tpz-sideview \.tpz-card \.tpz-rlab:not\(:has\(\.tpz-vbtn\)\) \.tpz-vname \{\s*padding-right:28px;\s*\}/.test(css));
 const px = require('fs').readFileSync(__dirname + '/../src/preferences.xhtml', 'utf8');
 check('设置页有字段选择容器', /id="zbt-read-fields"/.test(px), true);

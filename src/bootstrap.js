@@ -11,7 +11,7 @@ try { Zotero.debug('[Translation-Notebook] EVALUATED'); } catch (e) {}
  * ============================================================ */
 
 const PLUGIN_ID = 'zotero-better-translate@zrb.local';
-let ZBT_VERSION = '1.6.50';
+let ZBT_VERSION = '1.6.51';
 const LOG_PREF = 'extensions.zotero.bettertranslate.log';
 const LOG_MAX = 60;
 
@@ -2046,6 +2046,45 @@ collapsible-section.tpz-sec-coll[open] > .tpz-sec-body { flex:1 1 auto !importan
 	box-shadow:0 1px 2px rgba(0,0,0,.08);
 	opacity:1; line-height:1;
 	transition:background-color .14s ease, border-color .14s ease, color .14s ease, box-shadow .14s ease, transform .14s ease;
+}
+
+/* ===== 1.6.51 右侧阅读页：圆形操作按钮降低阴影，加入浅灰细微纹理 ===== */
+.tpz-sec .tpz-ov.tpz-sideview {
+	--tpz-act-bg: linear-gradient(180deg, #f7f7f8 0%, #ededf0 100%);
+	--tpz-act-tex: rgba(120,120,130,.06);
+	--tpz-act-shadow: 0 1px 1px rgba(0,0,0,.04);
+}
+.tpz-sec .tpz-ov.tpz-sideview.tpz-dark {
+	--tpz-act-bg: linear-gradient(180deg, #3b3b43 0%, #33333b 100%);
+	--tpz-act-tex: rgba(255,255,255,.05);
+	--tpz-act-shadow: 0 1px 1px rgba(0,0,0,.22);
+}
+.tpz-sec .tpz-ov.tpz-sideview .tpz-radd,
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-clabel > .tpz-radd,
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rlab .tpz-vbtn,
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rlab > .tpz-rdel,
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rval > .tpz-rdel,
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-clabel > .tpz-rdel {
+	background-color:transparent;
+	background-image: repeating-linear-gradient(135deg, var(--tpz-act-tex) 0 1px, transparent 1px 3px), var(--tpz-act-bg);
+	box-shadow: var(--tpz-act-shadow);
+}
+.tpz-sec .tpz-ov.tpz-sideview .tpz-radd:hover,
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-clabel > .tpz-radd:hover,
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rlab .tpz-vbtn:hover,
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rval > .tpz-rdel:hover,
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-clabel > .tpz-rdel:hover {
+	background-color:transparent;
+	background-image: repeating-linear-gradient(135deg, var(--tpz-act-tex) 0 1px, transparent 1px 3px), var(--tpz-act-bg);
+	box-shadow: 0 1px 2px rgba(64,114,229,.10);
+}
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rdel:hover {
+	background-color:transparent;
+	background-image: repeating-linear-gradient(135deg, var(--tpz-act-tex) 0 1px, transparent 1px 3px), var(--tpz-act-bg);
+	box-shadow: 0 1px 2px rgba(178,59,52,.10);
+}
+.tpz-sec .tpz-ov.tpz-sideview.tpz-dark .tpz-card .tpz-rdel:hover {
+	box-shadow: 0 1px 2px rgba(0,0,0,.20);
 }
 
 `;
