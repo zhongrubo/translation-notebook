@@ -27,7 +27,7 @@ function load() {
 		Components: {},
 	};
 	sandbox.globalThis = sandbox;
-	return vm.runInNewContext(code + '\n;({ kindOfSrc, parseJsonLoose, FAV_HEADER, resolveAiEndpoint, buildVarBody, extractAiText, varsNoteHtml, varsNoteText, readExtras, favStars, favsNoteBody, favsDecode, favsEncode, hideZoteroSelectionPopup, displayMode, splitSentences, buildLinePairs, outTranslationText, renderOut, parseAlignMatch, wordAtOffset })', sandbox, { filename: 'bootstrap.js' });
+	return vm.runInNewContext(code + '\n;({ kindOfSrc, parseJsonLoose, FAV_HEADER, resolveAiEndpoint, buildVarBody, normalizeReadVars, extractAiText, varsNoteHtml, varsNoteText, readExtras, favStars, favsNoteBody, favsDecode, favsEncode, hideZoteroSelectionPopup, displayMode, splitSentences, buildLinePairs, outTranslationText, renderOut, parseAlignMatch, wordAtOffset })', sandbox, { filename: 'bootstrap.js' });
 }
 
 let pass = 0, fail = 0;
@@ -180,7 +180,7 @@ ok('添加变量按钮使用重绘的加号图标', /function fillAddButton\(b, 
 ok('变量标签按钮图标以 SVG 命名空间创建', /function svgEl\(doc, tag, attrs\) \{\s*const n = doc\.createElementNS\('http:\/\/www\.w3\.org\/2000\/svg', tag\);/.test(code) && /M2\.6 3\.1h4\.2l6\.2 6\.2-4\.1 4\.1-6\.3-6\.3V3\.1Z/.test(code) && /b\.replaceChildren\(svg\);/.test(code));
 ok('阅读页所有文本框统一为 32px 基础高度', /\.tpz-sec \.tpz-ov\.tpz-sideview \.tpz-card \.tpz-rlab \.tpz-vname \{\s*display:block; flex:1 1 auto; width:auto; min-width:0; box-sizing:border-box;\s*height:32px; min-height:32px; padding:5px 8px;/.test(css) && /\.tpz-sec \.tpz-ov\.tpz-sideview \.tpz-card \.tpz-rval > \.tpz-fv \{\s*min-height:32px; padding:5px 8px; line-height:20px;\s*\}/.test(css));
 ok('阅读页删除按钮与标签按钮同尺寸并保留关闭按钮同款 ✕ 图标', /\.tpz-sec \.tpz-ov\.tpz-sideview \.tpz-card \.tpz-rlab > \.tpz-rdel \{\s*flex:0 0 32px; width:32px; min-width:32px;\s*height:32px !important; min-height:32px !important;\s*margin-left:auto; padding:0; box-sizing:border-box;\s*border:1px solid var\(--line\); border-radius:var\(--r-ctl, 6px\);\s*background:var\(--tpz-page-bg, #fff\); color:var\(--sub\); opacity:1;\s*font-size:calc\(var\(--tpz-fs, 13\.5px\) \* 0\.963\); line-height:1;\s*\}/.test(css) && /function readDelBtn[\s\S]{0,260}b\.textContent = '✕';/.test(code) && /\.tpz-sec \.tpz-ov\.tpz-sideview \.tpz-card \.tpz-rlab > \.tpz-rdel:hover \{\s*background:var\(--hover\); border-color:var\(--line-strong\); color:inherit; opacity:1;\s*\}/.test(css));
-ok('阅读页变量定义框与名称框等宽', /\.tpz-sec \.tpz-ov\.tpz-sideview \.tpz-card \.tpz-rrow\.is-var > \.tpz-rval \{\s*align-self:flex-start;\s*width:var\(--tpz-var-name-w, 100%\);\s*max-width:100%;\s*\}/.test(css) && /function syncVarFieldWidths\(card\)/.test(code) && /name\.getBoundingClientRect\(\)\.width/.test(code) && /syncVarFieldWidths\(card\);/.test(code));
+ok('阅读页所有文本框统一为变量文本框宽度', /\.tpz-sec \.tpz-ov\.tpz-sideview \.tpz-card \.tpz-rlab \.tpz-vname \{\s*flex:0 0 calc\(100% - 80px\);\s*width:calc\(100% - 80px\);\s*max-width:calc\(100% - 80px\);\s*\}/.test(css) && /\.tpz-sec \.tpz-ov\.tpz-sideview \.tpz-card \.tpz-rval,\s*\.tpz-sec \.tpz-ov\.tpz-sideview \.tpz-card \.tpz-rrow\.is-var > \.tpz-rval \{\s*align-self:flex-start;\s*flex:0 0 auto;\s*width:calc\(100% - 80px\);\s*max-width:calc\(100% - 80px\);\s*\}/.test(css) && !/syncVarFieldWidths/.test(code));
 ok('阅读页变量定义框使用可换行多行文本', /\.tpz-rrow\.is-var > \.tpz-rval > \.tpz-fv \{\s*min-height:64px;\s*white-space:pre-wrap; overflow-wrap:anywhere; word-break:break-word;\s*\}/.test(css));
 ok('阅读页标签与删除按钮高度均与文本框一致', /\.tpz-sec \.tpz-ov\.tpz-sideview \.tpz-card \.tpz-rlab \.tpz-vbtn,[\s\S]{0,220}height:32px !important; min-height:32px !important;/.test(css) && /\.tpz-sec \.tpz-ov\.tpz-sideview \.tpz-card \.tpz-rval > \.tpz-fv \{\s*min-height:32px;/.test(css) && /\.tpz-sec \.tpz-ov\.tpz-sideview \.tpz-card \.tpz-rlab \.tpz-vname \{[\s\S]{0,200}height:32px; min-height:32px;/.test(css));
 ok('阅读页变量名称框与下方文本框统一 8px 间距', /\.tpz-sec \.tpz-ov\.tpz-sideview \.tpz-card \.tpz-rrow\.is-var \{ gap:8px; \}/.test(css) && /row\.classList\.add\('is-var'\)/.test(code));
@@ -293,7 +293,7 @@ ok('模板里有复制到笔记按钮', /data-e="copynote"[^>]*>复制到笔记<
 	ok('笔记含设计行', h.indexOf('实验设计：</b>2（睡眠条件') > 0);
 	ok('笔记含自变量与水平', h.indexOf('<b>睡眠条件</b>（被试内）：夜间睡眠时长；水平：24h 剥夺') > 0);
 	ok('笔记含因变量与测量', h.indexOf('<b>警觉性</b>：持续注意水平；测量：PVT 反应时') > 0);
-	ok('笔记含备注', h.indexOf('未提及无关变量控制方式') > 0);
+	ok('笔记不再写入设计说明', h.indexOf('未提及无关变量控制方式') < 0 && h.indexOf('其他抽取字段') < 0);
 	const inj = M.varsNoteHtml({ design: '<img src=x onerror=alert(1)>', ivs: [], dvs: [] });
 	ok('笔记内容做 HTML 转义', inj.indexOf('<img') < 0 && inj.indexOf('&lt;img') > 0, inj);
 }
@@ -310,8 +310,22 @@ const vb2 = M.buildVarBody('responses', 'm', 'TEXT', 'off', '中文', { keys: ['
 check('未选其他字段时不出现 items 要求', vb2.input.indexOf('items：数组') < 0, true);
 const vNote = M.varsNoteHtml({ ivs: [{ name: 'A' }], items: [{ key: 'question', label: '科学问题', content: '是否会影响结果' }] });
 check('笔记 HTML 含其他字段', vNote.indexOf('<b>科学问题</b>') > 0 && vNote.indexOf('是否会影响结果') > 0, true);
-check('笔记纯文本含其他字段', M.varsNoteText({ items: [{ key: 'question', label: '科学问题', content: '是否会影响结果' }] }).indexOf('- 科学问题：是否会影响结果') >= 0, true);
+check('笔记纯文本含其他字段', M.varsNoteText({ items: [{ key: 'question', label: '科学问题', content: '是否会影响结果' }] }).indexOf('科学问题：是否会影响结果') >= 0, true);
 check('未提及不进笔记', M.varsNoteHtml({ items: [{ key: 'q', label: '科学问题', content: '未提及' }] }).indexOf('科学问题') < 0, true);
+
+// ===== 1.6.47 阅读页：无设计写无、移除说明、标题行加号按钮与统一宽度 =====
+check('没有实验设计时设计文本写无', M.normalizeReadVars({ design: '', ivs: [] }, { keys: ['design'], customs: [] }).design, '无');
+check('未提及实验设计时写无', M.normalizeReadVars({ design: '未提及' }, { keys: ['design'], customs: [] }).design, '无');
+check('已有实验设计保持不变', M.normalizeReadVars({ design: '2（组别：实验、对照）' }, { keys: ['design'], customs: [] }).design, '2（组别：实验、对照）');
+check('归一化移除旧说明字段', ('note' in M.normalizeReadVars({ design: '', note: '旧说明' }, { keys: ['design'], customs: [] })), false);
+check('实验设计为空时提示词要求写无', vb2.input.indexOf('如果没有实验设计，直接写 "无"') >= 0, true);
+ok('提示词不再要求 note 说明字段', !/- note：字符串/.test(code) && !/items 的 content、note 都必须/.test(code));
+ok('笔记与阅读页都不再出现「其他抽取字段」标题', !/其他抽取字段/.test(code) && vNote.indexOf('其他抽取字段') < 0);
+ok('阅读页不再渲染设计说明行', !/elOf\(doc, 'b', 'tpz-flabel', '说明'\)/.test(code));
+ok('其他字段分组不再创建标题但继续渲染', /if \(generic\.length\) \{\s*const sec = elOf\(doc, 'div', 'tpz-csec'\);\s*box\.appendChild\(sec\);/.test(code));
+ok('变量添加按钮移入分组标题行且只显示加号', /const mkAdd = \(sec, text, fn\) => \{[\s\S]{0,400}const head = sec\.querySelector\('\.tpz-clabel'\);[\s\S]{0,80}\(head \|\| sec\)\.appendChild\(b\);/.test(code) && /function fillAddButton\(b, text\) \{[\s\S]{0,400}b\.replaceChildren\(svg\);\s*b\.title = text;\s*b\.setAttribute\('aria-label', text\);/.test(code));
+ok('标题行添加按钮为 32px 圆角正方形并居中加号', /\.tpz-sec \.tpz-ov\.tpz-sideview \.tpz-card \.tpz-clabel > \.tpz-radd \{\s*display:inline-flex; align-items:center; justify-content:center;\s*flex:0 0 32px; width:32px; min-width:32px;\s*height:32px !important; min-height:32px !important;/.test(css) && /function fillAddButton[\s\S]{0,500}M8 3\.4v9\.2M3\.4 8h9\.2/.test(code));
+ok('渲染时对空设计做无兜底并移除说明依赖', /normalizeReadVars\(v, schema\);/.test(code) && /if \(!t \|\| t === '未提及'\) \{ v\.design = '无'; el\.textContent = '无'; \}/.test(code) && !/String\(v\.note/.test(code) && !/mkEd\(v\.note/.test(code));
 const px = require('fs').readFileSync(__dirname + '/../src/preferences.xhtml', 'utf8');
 check('设置页有字段选择容器', /id="zbt-read-fields"/.test(px), true);
 check('设置页有自定义字段输入框', /id="zbt-read-extras"/.test(px), true);

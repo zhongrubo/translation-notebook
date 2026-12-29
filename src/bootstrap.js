@@ -11,7 +11,7 @@ try { Zotero.debug('[Translation-Notebook] EVALUATED'); } catch (e) {}
  * ============================================================ */
 
 const PLUGIN_ID = 'zotero-better-translate@zrb.local';
-let ZBT_VERSION = '1.6.46';
+let ZBT_VERSION = '1.6.47';
 const LOG_PREF = 'extensions.zotero.bettertranslate.log';
 const LOG_MAX = 60;
 
@@ -1853,6 +1853,74 @@ collapsible-section.tpz-sec-coll[open] > .tpz-sec-body { flex:1 1 auto !importan
 /* ===== 1.6.41 弹窗阅读页：去掉文本框外层分组圆角框 ===== */
 .tpz-ov:not(.tpz-sideview) .tpz-csec {
 	border:none; border-radius:0; background:transparent;
+}
+
+/* ===== 1.6.47 阅读页：统一文本框宽度、添加按钮移入标题行、移除设计说明 ===== */
+.tpz-ov .tpz-clabel { justify-content:space-between; }
+.tpz-ov .tpz-clabel-text { display:flex; align-items:center; gap:5px; min-width:0; }
+.tpz-ov:not(.tpz-sideview) .tpz-clabel > .tpz-radd {
+	display:inline-flex; align-items:center; justify-content:center;
+	flex:0 0 22px; width:22px; min-width:22px;
+	height:22px !important; min-height:22px !important;
+	margin:0 0 0 auto; padding:0; box-sizing:border-box;
+	border:1px solid var(--line); border-radius:var(--r-ctl, 6px);
+	background:transparent; color:inherit;
+}
+.tpz-ov:not(.tpz-sideview) .tpz-clabel > .tpz-radd:hover { background:rgba(128,128,128,.08); color:#2f2f36; }
+.tpz-ov:not(.tpz-sideview) .tpz-fpickwrap .tpz-radd {
+	display:inline-flex; align-items:center; justify-content:center;
+	width:22px; min-width:22px; height:22px !important; min-height:22px !important;
+	margin-left:0; padding:0; box-sizing:border-box;
+}
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-clabel {
+	display:flex; align-items:center; justify-content:space-between; gap:8px;
+	min-height:32px; margin:0 0 8px; padding:0;
+}
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-clabel > .tpz-radd {
+	display:inline-flex; align-items:center; justify-content:center;
+	flex:0 0 32px; width:32px; min-width:32px;
+	height:32px !important; min-height:32px !important;
+	margin:0 0 0 auto; padding:0; box-sizing:border-box;
+	border:1px solid rgba(128,128,128,.22); border-radius:var(--r-ctl, 6px);
+	background:var(--tpz-page-bg, #fff);
+}
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-clabel > .tpz-radd:hover { background:rgba(128,128,128,.06); }
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-clabel > .tpz-radd svg { width:12px; height:12px; }
+.tpz-sec .tpz-ov.tpz-sideview .tpz-radd {
+	display:inline-flex; align-items:center; justify-content:center;
+	width:32px; min-width:32px;
+	height:32px !important; min-height:32px !important;
+	margin:0; padding:0; box-sizing:border-box;
+	border:1px solid rgba(128,128,128,.22); border-radius:var(--r-ctl, 6px);
+	background:var(--tpz-page-bg, #fff);
+}
+.tpz-sec .tpz-ov.tpz-sideview .tpz-radd:hover { background:rgba(128,128,128,.06); }
+.tpz-sec .tpz-ov.tpz-sideview .tpz-fpickwrap {
+	display:flex; flex-direction:column; align-items:flex-end; gap:8px;
+	width:100%; margin:0;
+}
+.tpz-sec .tpz-ov.tpz-sideview .tpz-fpick { align-self:stretch; margin:0; }
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rlab.is-wrap { align-items:center; }
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rlab.is-wrap .tpz-vbtn,
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rlab.is-wrap .tpz-rdel { margin-top:0; }
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rlab .tpz-vname {
+	flex:0 0 calc(100% - 80px);
+	width:calc(100% - 80px);
+	max-width:calc(100% - 80px);
+}
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rval,
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rrow.is-var > .tpz-rval {
+	align-self:flex-start;
+	flex:0 0 auto;
+	width:calc(100% - 80px);
+	max-width:calc(100% - 80px);
+}
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rbadgeline {
+	display:flex; align-items:center; justify-content:flex-start; margin:0;
+}
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rbadgeline .tpz-badge {
+	display:inline-flex; align-items:center; height:26px; padding:0 8px; box-sizing:border-box;
+	line-height:1; font-size:var(--tpz-read-fs); background:var(--tpz-page-bg, #fff);
 }
 
 `;
@@ -4015,7 +4083,7 @@ function readingAutoEntry(itemID, schema) {
 			Services.prefs.setCharPref('extensions.zotero.bettertranslate.readscope', JSON.stringify({ itemID, mode: excerpt.mode, fallback: excerpt.fallback, sections: excerpt.sections, totalSections: excerpt.totalSections, chars: excerpt.text.length }));
 			Services.prefs.setCharPref('extensions.zotero.bettertranslate.readsource', 'document');
 		} catch (e) {}
-		entry.vars = await aiVars(excerpt.text, cfg, schema);
+		entry.vars = normalizeReadVars(await aiVars(excerpt.text, cfg, schema), schema);
 		entry.error = null;
 		return entry.vars;
 	})().catch(e => {
@@ -4087,6 +4155,17 @@ function readSchema(cfg) {
 	const customs = selectedCustom ? extras.filter(name => selectedCustom.has(name)) : extras.slice();
 	return { keys, customs, allCustoms: extras };
 }
+/* 阅读页提取结果归一化：实验设计为空时直接写「无」，并不再保留旧的说明字段 */
+function normalizeReadVars(v, schema) {
+	if (!v || typeof v !== 'object') return v;
+	const keys = (schema && schema.keys) || READ_DEFAULT_FIELDS.slice();
+	if (keys.indexOf('design') >= 0) {
+		const d = String(v.design == null ? '' : v.design).trim();
+		v.design = (!d || d === '未提及') ? '无' : d;
+	}
+	try { if ('note' in v) delete v.note; } catch (e) {}
+	return v;
+}
 function buildVarBody(mode, model, text, thinking, target, schema) {
 	const lang = (target && String(target).trim()) || '中文';
 	const keys = (schema && schema.keys) || READ_DEFAULT_FIELDS.slice();
@@ -4094,7 +4173,7 @@ function buildVarBody(mode, model, text, thinking, target, schema) {
 	const generic = keys.filter(k => !['design', 'iv', 'dv', 'cv'].includes(k)).map(k => READ_LABELS[k]).concat(customs);
 	const has = (k) => keys.indexOf(k) >= 0;
 	let spec = '字段要求：\n';
-	if (has('design')) spec += '- design：字符串，形如 "2（自变量1：水平1、水平2）× 2（自变量2：水平1、水平2）"；单因素写成 "2（教学方式：传统讲授、翻转课堂）"；段落没有就空字符串。\n';
+	if (has('design')) spec += '- design：字符串，形如 "2（自变量1：水平1、水平2）× 2（自变量2：水平1、水平2）"；单因素写成 "2（教学方式：传统讲授、翻转课堂）"；如果没有实验设计，直接写 "无"。\n';
 	if (has('iv')) spec += '- ivs：数组，每项 {"name":"自变量名","type":"between" 或 "within" 或 ""（不确定时留空）,"definition":"该自变量的操作性定义","levels":[{"name":"水平名","definition":"该水平的操作定义或具体取值"}]}。levels 必须给每个水平写一句定义。\n';
 	if (has('dv')) spec += '- dvs：数组，每项 {"name":"因变量名","definition":"操作性定义","measure":"用什么指标测量"}；没有就空数组。\n';
 	if (has('cv')) spec += '- cvs：数组，无关变量（控制变量/额外变量），每项 {"name":"变量名","definition":"它为何可能影响结果","control":"研究中如何控制或平衡它"}；没有就空数组。\n';
@@ -4103,11 +4182,10 @@ function buildVarBody(mode, model, text, thinking, target, schema) {
 			+ 'label 必须原样使用这些字段名：' + generic.map(x => '「' + x + '」').join('、')
 			+ '；段落没有提到的项，content 写 "未提及"。\n';
 	}
-	spec += '- note：字符串，一句话说明设计类型或分配方式（如被试间/被试内、是否随机分配）；没有就留空。\n';
 	const prompt = '请阅读下面提供的研究文本（可能只包含与当前字段相关的摘要、方法、结果等章节），抽取研究设计信息。只输出一个 JSON 对象，不要任何解释、不要代码块围栏。\n\n'
 		+ spec
 		+ '\n要求：只依据下方明确提供的信息；未提供的章节或内容不要推测。\n\n'
-		+ '输出语言：' + lang + '。design、ivs 的 name/definition/levels、dvs 的 name/definition/measure、cvs 的 name/definition/control、items 的 content、note 都必须用' + lang + '书写；专业术语可保留英文原词并用括号注明。\n\n文本：\n';
+		+ '输出语言：' + lang + '。design、ivs 的 name/definition/levels、dvs 的 name/definition/measure、cvs 的 name/definition/control、items 的 content 都必须用' + lang + '书写；专业术语可保留英文原词并用括号注明。\n\n文本：\n';
 	const body = mode === 'responses'
 		? { model, instructions: VAR_SYSTEM, input: prompt + text, temperature: 0.1, stream: false }
 		: { model, messages: [{ role: 'system', content: VAR_SYSTEM }, { role: 'user', content: prompt + text }], temperature: 0.1, stream: false };
@@ -4140,7 +4218,7 @@ async function ensureVars(st) {
 		st.schema = readSchema(cfg);
 		const got = await aiVars(text, cfg, st.schema);
 		if (token !== st._varsSeq) return;
-		st.vars = got;
+		st.vars = normalizeReadVars(got, st.schema);
 	} catch (e) {
 		if (token !== st._varsSeq) return;
 		logErr('vars', e);
@@ -4191,7 +4269,12 @@ function varRow(st, kind, idx, v, sec, onDel) {
 	};
 	const nameEl = ed('tpz-vname', v.name, (t) => { v.name = t; sizeReadLabels(sec.closest('.tpz-card')); });
 	const badge = (kind === 'iv' && v.type) ? elOf(doc, 'span', 'tpz-badge ' + (v.type === 'within' ? 'within' : 'between'), v.type === 'within' ? '被试内' : '被试间') : null;
-	addRow([nameEl, badge, taggable ? mkTagBtn() : null], v.definition, (t) => { v.definition = t; }, false, onDel ? readDelBtn(doc, onDel) : null);
+	const nameRow = addRow([nameEl, taggable ? mkTagBtn() : null], v.definition, (t) => { v.definition = t; }, false, onDel ? readDelBtn(doc, onDel) : null);
+	if (badge) {
+		const badgeLine = elOf(doc, 'div', 'tpz-rbadgeline');
+		badgeLine.appendChild(badge);
+		nameRow.insertBefore(badgeLine, nameRow.firstChild);
+	}
 	if (kind === 'dv') addRow([elOf(doc, 'b', 'tpz-flabel', '测量')], v.measure, (t) => { v.measure = t; });
 	if (kind === 'cv') addRow([elOf(doc, 'b', 'tpz-flabel', '控制')], v.control, (t) => { v.control = t; });
 	if (kind === 'iv' && Array.isArray(v.levels) && v.levels.length) {
@@ -4225,20 +4308,6 @@ function syncReadScrollbar(st) {
 		if (!card || !card.parentElement || !card.parentElement.classList.contains('tpz-sideview')) return;
 		const w = Math.max(0, card.offsetWidth - card.clientWidth);
 		card.parentElement.style.setProperty('--tpz-read-sbw', w + 'px');
-		syncVarFieldWidths(card);
-	} catch (e) {}
-}
-
-function syncVarFieldWidths(card) {
-	try {
-		if (!card) return;
-		card.querySelectorAll('.tpz-rrow.is-var').forEach(row => {
-			const name = row.querySelector('.tpz-rlab .tpz-vname');
-			const val = row.querySelector(':scope > .tpz-rval');
-			if (!name || !val) return;
-			const w = name.getBoundingClientRect().width;
-			row.style.setProperty('--tpz-var-name-w', w > 0 ? w.toFixed(2) + 'px' : '100%');
-		});
 	} catch (e) {}
 }
 
@@ -4260,10 +4329,9 @@ function fillAddButton(b, text) {
 	const doc = b.ownerDocument;
 	const svg = svgEl(doc, 'svg', { class: 'tpz-addico', viewBox: '0 0 16 16', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.3', 'stroke-linecap': 'round', 'shape-rendering': 'geometricPrecision', 'aria-hidden': 'true' });
 	svg.appendChild(svgEl(doc, 'path', { d: 'M8 3.4v9.2M3.4 8h9.2' }));
-	const label = doc.createElement('span');
-	label.textContent = text;
 	b.replaceChildren(svg);
-	b.appendChild(label);
+	b.title = text;
+	b.setAttribute('aria-label', text);
 }
 function renderReadPane(st) {
 	const box = st.rcardEl;
@@ -4278,6 +4346,7 @@ function renderReadPane(st) {
 	if (v.error) { box.appendChild(elOf(doc, 'div', 'tpz-empty', '未能抽取：' + v.error)); if (st.tagAllBtn) st.tagAllBtn.disabled = true; noCopy(); return; }
 
 	const schema = readSchemaFor(st);
+	normalizeReadVars(v, schema);
 	const keys = schema.keys.slice();
 	const ivs = Array.isArray(v.ivs) ? v.ivs : (v.ivs = []);
 	const dvs = Array.isArray(v.dvs) ? v.dvs : (v.dvs = []);
@@ -4310,17 +4379,20 @@ function renderReadPane(st) {
 	const mkSection = (label, dot) => {
 		const sec = elOf(doc, 'div', 'tpz-csec');
 		const lb = elOf(doc, 'div', 'tpz-clabel');
-		lb.innerHTML = '<i class="tpz-dot ' + (dot || '') + '"></i>' + label;
+		const tx = elOf(doc, 'span', 'tpz-clabel-text');
+		tx.innerHTML = '<i class="tpz-dot ' + (dot || '') + '"></i>' + label;
+		lb.appendChild(tx);
 		sec.appendChild(lb);
 		box.appendChild(sec);
 		return sec;
 	};
-	const mkEd = (text, fn) => {
+	const mkEd = (text, fn, onBlur) => {
 		const el = elOf(doc, 'span', 'tpz-fv', text || '');
 		el.contentEditable = 'true';
 		el.spellcheck = false;
 		el.title = '可直接修改';
 		el.addEventListener('input', () => fn((el.textContent || '').trim()));
+		if (onBlur) el.addEventListener('blur', () => onBlur(el));
 		return el;
 	};
 	const mkRow = (sec, labNodes, valEl, onDel) => {
@@ -4343,13 +4415,17 @@ function renderReadPane(st) {
 		b.type = 'button';
 		fillAddButton(b, text);
 		b.addEventListener('click', (e) => { e.stopPropagation(); fn(); });
-		sec.appendChild(b);
+		const head = sec.querySelector('.tpz-clabel');
+		(head || sec).appendChild(b);
 	};
 
 	if (keys.indexOf('design') >= 0) {
 		const sec = mkSection('实验设计', '');
-		mkRow(sec, [elOf(doc, 'b', 'tpz-flabel', '设计')], mkEd(v.design, t => { v.design = t; }), () => { v.design = ''; v.note = ''; dropField('design'); });
-		if (v.note) mkRow(sec, [elOf(doc, 'b', 'tpz-flabel', '说明')], mkEd(v.note, t => { v.note = t; }));
+		const designEd = mkEd(v.design, t => { v.design = t; }, (el) => {
+			const t = String(el.textContent || '').trim();
+			if (!t || t === '未提及') { v.design = '无'; el.textContent = '无'; }
+		});
+		mkRow(sec, [elOf(doc, 'b', 'tpz-flabel', '设计')], designEd, () => { v.design = ''; dropField('design'); });
 	}
 	if (keys.indexOf('iv') >= 0) {
 		const sec = mkSection('自变量', '');
@@ -4370,7 +4446,8 @@ function renderReadPane(st) {
 	const generic = keys.filter(k => ['design', 'iv', 'dv', 'cv'].indexOf(k) < 0).map(k => ({ key: k, label: READ_LABELS[k], custom: false }))
 		.concat(schema.customs.map(n => ({ key: 'x:' + n, label: n, custom: true })));
 	if (generic.length) {
-		const sec = mkSection('其他抽取字段', 'ex');
+		const sec = elOf(doc, 'div', 'tpz-csec');
+		box.appendChild(sec);
 		generic.forEach(g => {
 			let it = v.items.find(x => x && x.key === g.key);
 			if (!it) { it = { key: g.key, label: g.label, content: '' }; v.items.push(it); }
@@ -4411,7 +4488,7 @@ function renderReadPane(st) {
 
 	const filled = (x) => !!(x && String(x.content || '').trim() && String(x.content || '').trim() !== '未提及');
 	const hasAny = ivs.length || dvs.length || cvs.length
-		|| !!String(v.design || '').trim() || !!String(v.note || '').trim()
+		|| !!String(v.design || '').trim()
 		|| v.items.some(filled);
 	if (!hasAny) box.appendChild(elOf(doc, 'div', 'tpz-empty', '未抽取到内容：可在设置 → 阅读页勾选要分析的字段，再选中文本重试'));
 	if (st.tagAllBtn) st.tagAllBtn.disabled = !(ivs.length || dvs.length);
@@ -4478,11 +4555,8 @@ function varsNoteHtml(v) {
 		h += '</ul>';
 	}
 	if (items.length) {
-		h += '<p><b>其他抽取字段</b></p><ul>';
-		items.forEach((x) => { h += '<li><b>' + esc(x.label) + '</b>：' + esc(x.content) + '</li>'; });
-		h += '</ul>';
+		items.forEach((x) => { h += '<p><b>' + esc(x.label) + '</b>：' + esc(x.content) + '</p>'; });
 	}
-	if (v.note) h += '<p><i>' + esc(v.note) + '</i></p>';
 	return h;
 }
 
@@ -4521,11 +4595,9 @@ function varsNoteText(v) {
 		out.push('');
 	}
 	if (items.length) {
-		out.push('其他抽取字段');
-		items.forEach((x) => { out.push('- ' + x.label + '：' + x.content); });
+		items.forEach((x) => { out.push(x.label + '：' + x.content); });
 		out.push('');
 	}
-	if (v.note) out.push(v.note);
 	return out.join('\n');
 }
 
