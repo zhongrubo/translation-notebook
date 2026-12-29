@@ -11,7 +11,7 @@ try { Zotero.debug('[Translation-Notebook] EVALUATED'); } catch (e) {}
  * ============================================================ */
 
 const PLUGIN_ID = 'zotero-better-translate@zrb.local';
-let ZBT_VERSION = '1.6.63';
+let ZBT_VERSION = '1.6.64';
 const LOG_PREF = 'extensions.zotero.bettertranslate.log';
 const LOG_MAX = 60;
 
@@ -2915,6 +2915,10 @@ collapsible-section.tpz-sec-coll[open] > .tpz-sec-body { flex:1 1 auto !importan
 }
 
 /* ===== 1.6.63 右侧侧边栏：顶部页签/工具按钮与底部操作按钮统一为弹窗底部按钮样式 ===== */
+.tpz-sec { --tpz-action-ink:#737373; }
+@media (prefers-color-scheme: dark) {
+	.tpz-sec { --tpz-action-ink:#9a9a9a; }
+}
 .tpz-sec .tpz-sec-tab,
 .tpz-sec .tpz-sec-tool,
 .tpz-sec .tpz-filters .tpz-fbtn,
@@ -7303,6 +7307,7 @@ function renderFavSection(body, item) {
 		sideRead.rcardEl = rCard; sideRead.tagAllBtn = rTag; sideRead.copyNoteBtn = rNote; sideRead.toastEl = sideToast;
 		sideRead.tab = 'read'; sideRead.ovVisible = true; sideRead.maxed = true;
 		readView.style.setProperty('--tpz-fs', sideRead.fontSize + 'px');
+		root.style.setProperty('--tpz-fs', (sideTrans.fontSize || DEFAULT_FONT_SIZE) + 'px');
 		const syncSideTheme = (src) => {
 			const dark = !!(src && src.dark);
 			transView.classList.toggle('tpz-dark', dark);
@@ -7311,6 +7316,7 @@ function renderFavSection(body, item) {
 			const fs = Number(src && src.fontSize) || sideTrans.fontSize;
 			if (fs && sideTrans.fontSize !== fs) { sideTrans.fontSize = fs; transView.style.setProperty('--tpz-fs', fs + 'px'); }
 			if (fs && sideRead.fontSize !== fs) { sideRead.fontSize = fs; readView.style.setProperty('--tpz-fs', fs + 'px'); }
+			if (fs) root.style.setProperty('--tpz-fs', fs + 'px');
 		};
 		let lastTransSig = '';
 		const syncTrans = (force) => {
