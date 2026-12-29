@@ -95,6 +95,11 @@ ok('对照页直接内嵌完整的 Zotero 原生阅读器',
 	&& /reader\._sidebarOpen = false/.test(code)
 	&& /toggleSidebar\(false\)/.test(code)
 	&& /_tpzCompareEmbedded/.test(code));
+ok('对照页原生阅读器启用 Zotero 阅读模式（SDT）',
+	/if \(baseProto && typeof baseProto\._createGetSDTPack === 'function'\)/.test(code)
+	&& /this\._isTransient = \(\) => false;/.test(code)
+	&& /baseProto\._createGetSDTPack\.call\(this, targetWindow\)/.test(code)
+	&& /this\._isTransient = oldTransient;/.test(code));
 ok('左右原生阅读器同步翻页',
 	/pdfNativeOnPageChange/.test(code) && /updateviewarea/.test(code) && /pdfNativeGoToPage/.test(code)
 	&& /pdfNativeEnsurePage/.test(code));

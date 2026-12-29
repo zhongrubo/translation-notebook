@@ -11,7 +11,7 @@ try { Zotero.debug('[TransRead-Notebook] EVALUATED'); } catch (e) {}
  * ============================================================ */
 
 const PLUGIN_ID = 'zotero-better-translate@zrb.local';
-let ZBT_VERSION = '1.6.82';
+let ZBT_VERSION = '1.6.83';
 const LOG_PREF = 'extensions.zotero.bettertranslate.log';
 const LOG_MAX = 60;
 
@@ -4400,6 +4400,14 @@ async function pdfMountNativeReader(st, side, itemID) {
 		reader._showContextPaneToggle = false;
 		const baseProto = Object.getPrototypeOf(Object.getPrototypeOf(reader));
 		reader._isReadOnly = () => false;
+		if (baseProto && typeof baseProto._createGetSDTPack === 'function') {
+			reader._createGetSDTPack = function (targetWindow) {
+				const oldTransient = this._isTransient;
+				this._isTransient = () => false;
+				try { return baseProto._createGetSDTPack.call(this, targetWindow); }
+				finally { this._isTransient = oldTransient; }
+			};
+		}
 		reader._open = async function (opts) {
 			const ok = await baseProto._open.call(this, Object.assign({}, opts || {}, { preview: false }));
 			if (!ok) return ok;
