@@ -11,7 +11,7 @@ try { Zotero.debug('[Translation-Notebook] EVALUATED'); } catch (e) {}
  * ============================================================ */
 
 const PLUGIN_ID = 'zotero-better-translate@zrb.local';
-let ZBT_VERSION = '1.6.45';
+let ZBT_VERSION = '1.6.46';
 const LOG_PREF = 'extensions.zotero.bettertranslate.log';
 const LOG_MAX = 60;
 
@@ -3595,6 +3595,483 @@ const READ_LABELS = {};
 READ_PRESETS.forEach(([k, v]) => { READ_LABELS[k] = v; });
 const READ_DEFAULT_FIELDS = ['design', 'iv', 'dv', 'cv'];
 
+/* ===== 阅读页自动分析：按文献结构定位章节，再按预算截取正文 ===== */
+const READ_AUTO_MAX_CHARS = 16000;
+const READ_STRUCTURE_CACHE = new Map();
+const READ_AUTO_CACHE = new Map();
+
+function readingNormTitle(s) {
+	return String(s || '').normalize('NFC').toLowerCase()
+		.replace(/[’']/g, "'").replace(/[\s:：.,;·—–\-()（）]/g, '');
+}
+function readingStripTitleNumber(s) {
+	return String(s || '').replace(/[\u00a0\u200b-\u200d\ufeff]/g, ' ')
+		.replace(/\s+/g, ' ').trim()
+		.replace(/^\s*(?:(?:\d+(?:\.\d+)*)[.、．)]?|[一二三四五六七八九十]+[、.．]|[（(][一二三四五六七八九十\d]+[）)]|第[一二三四五六七八九十\d]+[章节部分]?)[：:、.\s]*/u, '')
+		.trim();
+}
+function readingNumLevel(s) {
+	const t = String(s || '').trim();
+	const m = t.match(/^(\d+(?:\.\d+)*)(?:[.、．)]|\s)/);
+	if (m) return m[1].split('.').length;
+	if (/^[一二三四五六七八九十]+[、.．]/.test(t)) return 1;
+	if (/^[（(][一二三四五六七八九十]+[）)]/.test(t)) return 2;
+	if (/^\d+[、.．]/.test(t)) return 2;
+	return 0;
+}
+function readingSectionCats(title) {
+	const t = String(title || '').toLowerCase();
+	const c = new Set();
+	if (/\babstract\b|\bsummary\b|\bresumo\b|\bresumen\b|\bzusammenfassung\b/.test(t) || /^(摘要|内容摘要|概要)/.test(t)) c.add('abstract');
+	if (/\bintroduction\b|\bbackground\b|\bliterature review\b|\btheoretical framework\b|\bconceptual framework\b/.test(t) || /(引言|前言|绪论|问题提出|研究背景|文献综述)/.test(t)) c.add('intro');
+	if (/\bmethod(?:s|ology)?\b|\bmaterials?(?:\s*(?:and|&)\s*methods?)?\b|\bparticipants?\b|\bsubjects?\b|\bprocedure\b|\bmeasures?\b|\binstruments?\b|\bapparatus\b|\bstimuli\b|\btask(?:s)?\b|\binstructions?\b|\bcoding\b|\banalytic approach\b|\bdata\s*(?:analysis|processing)\b|\bstatistical analysis\b|\b(?:research|study)\s*design\b/.test(t) || /(研究方法|方法|实验设计|研究设计|被试|参与者|研究对象|测量|材料|程序|工具|数据处理|统计分析)/.test(t)) c.add('methods');
+	if (/\bresults?\b|\bfindings?\b/.test(t) || /(结果|发现)/.test(t)) c.add('results');
+	if (/\bdiscussion\b|\bconclusions?\b|\bfinal remarks\b|\blimitations?\b|\bfuture (?:research|directions?|studies)\b|\bgeneral discussion\b/.test(t) || /(讨论|结论|局限|未来研究|展望)/.test(t)) c.add('discussion');
+	if (/\b(?:references?|bibliography|works cited|literature cited)\b/.test(t) || /(参考文献|引用文献)/.test(t)
+		|| /\backnowledg|\bfunding\b|\bfinancial support\b|\bconflict of interest\b|\bcompeting interests\b|\bauthor contributions?\b|\bdata availability\b|\bethics approval\b|\bsupplementary\b|\bdisclosure statement\b/.test(t)
+		|| /(致谢|基金|利益冲突|作者贡献|附录)/.test(t)) c.add('ignore');
+	return c;
+}
+function readingMajorTitle(title) {
+	const core = readingStripTitleNumber(title).replace(/[：:].*$/, '').trim();
+	return /^(abstract|summary|introduction|background|methods?|methodology|materials?\s*(?:and|&)\s*methods?|results?(?:\s*(?:and|&)\s*discussion)?|discussion|conclusions?|final remarks|general discussion|references?|bibliography|works cited|literature cited|摘要|引言|前言|绪论|方法|研究方法|结果|结果与讨论|讨论|结论|参考文献)$/i.test(core);
+}
+function readingPlainText(node) {
+	if (!node) return '';
+	if (typeof node === 'string') return node;
+	if (Array.isArray(node)) return node.map(readingPlainText).join('');
+	if (typeof node.text === 'string') return node.text;
+	if (Array.isArray(node.content)) return node.content.map(readingPlainText).join('');
+	return '';
+}
+function readingBlockPage(block) {
+	try {
+		const a = block && block.anchor && block.anchor.pageRects && block.anchor.pageRects[0];
+		return a && Number.isFinite(a[0]) ? a[0] : -1;
+	} catch (e) { return -1; }
+}
+function readingFlattenOutline(outline, depth, out) {
+	const list = outline || [];
+	for (const o of list) {
+		if (!o) continue;
+		const ref = Array.isArray(o.ref) && Number.isInteger(o.ref[0]) ? o.ref[0] : null;
+		out.push({ title: String(o.title || '').replace(/\s+/g, ' ').trim(), ref, level: depth || 1, norm: readingNormTitle(o.title) });
+		if (Array.isArray(o.children) && o.children.length) readingFlattenOutline(o.children, (depth || 1) + 1, out);
+	}
+	return out;
+}
+function readingBuildSections(structure) {
+	const content = structure && Array.isArray(structure.content) ? structure.content : [];
+	if (!content.length) return [];
+	const outline = readingFlattenOutline(structure.catalog && structure.catalog.outline, 1, []);
+	const byRef = new Map(), byNorm = new Map();
+	for (const o of outline) {
+		if (o.ref != null && !byRef.has(o.ref)) byRef.set(o.ref, o);
+		if (o.norm && !byNorm.has(o.norm)) byNorm.set(o.norm, o);
+	}
+	const map = new Map();
+	for (let i = 0; i < content.length; i++) {
+		const b = content[i];
+		if (!b || b.type !== 'heading' || b.flowClass === 'excluded' || b.flowClass === 'auxiliary') continue;
+		const title = readingPlainText(b).replace(/\s+/g, ' ').trim();
+		if (!title) continue;
+		const cats = readingSectionCats(title);
+		const o = byRef.get(i) || byNorm.get(readingNormTitle(title));
+		let level = o ? o.level : readingNumLevel(title);
+		if (!level) level = readingMajorTitle(title) ? 1 : 2;
+		map.set(i, { start: i, title, level, cats, major: readingMajorTitle(title) });
+	}
+	let hasAbs = [...map.values()].some(h => h.cats.has('abstract'));
+	if (!hasAbs) {
+		for (let i = 0; i < Math.min(content.length, 80); i++) {
+			const b = content[i];
+			if (!b || b.flowClass === 'excluded' || b.flowClass === 'auxiliary') continue;
+			const t = readingPlainText(b).replace(/\s+/g, ' ').trim();
+			const m = t.match(/^(abstract|summary|摘要|内容摘要|概要)(?=$|[\s:：.\-–—])/i);
+			if (m) {
+				if (!map.has(i)) {
+					const h = { start: i, title: m[1], level: 1, cats: new Set(['abstract']), major: true };
+					map.set(i, h);
+				}
+				hasAbs = true;
+				break;
+			}
+			if (b.type === 'heading') {
+				const c = readingSectionCats(t);
+				if (c.has('intro') || c.has('methods') || c.has('results')) break;
+			}
+		}
+	}
+	let heads = [...map.values()].sort((a, b) => a.start - b.start || a.level - b.level);
+	const uniq = [];
+	for (const h of heads) {
+		if (uniq.length && uniq[uniq.length - 1].start === h.start) {
+			if (h.level < uniq[uniq.length - 1].level) uniq[uniq.length - 1] = h;
+		} else uniq.push(h);
+	}
+	heads = uniq;
+	for (let i = 0; i < heads.length; i++) {
+		const h = heads[i];
+		let end = content.length - 1;
+		for (let j = i + 1; j < heads.length; j++) {
+			const stop = h.major ? heads[j].major : (heads[j].level <= h.level);
+			if (stop) { end = heads[j].start - 1; break; }
+		}
+		if (h.cats.has('abstract')) {
+			const p0 = readingBlockPage(content[h.start]);
+			if (p0 >= 0) {
+				for (let k = h.start + 1; k <= end; k++) {
+					if (readingBlockPage(content[k]) > p0) { end = k - 1; break; }
+				}
+			}
+		}
+		const chunks = [];
+		for (let k = h.start; k <= end; k++) {
+			const b = content[k];
+			if (!b || b.flowClass === 'excluded' || b.flowClass === 'auxiliary') continue;
+			if (b.type === 'image' || b.type === 'equation') continue;
+			const t = readingPlainText(b).replace(/\s+/g, ' ').trim();
+			if (t) chunks.push(t);
+		}
+		const text = chunks.join('\n').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+		if (text.length > 20) heads[i] = { ...h, end, text };
+		else heads[i] = { ...h, end, text: '' };
+	}
+	return heads.filter(h => h.text);
+}
+function readingNeededCategories(keys, customs) {
+	const need = new Set(['abstract']);
+	const map = {
+		question: ['intro'], hypothesis: ['intro'], basis: ['intro'], novelty: ['intro'],
+		design: ['methods', 'results'], iv: ['methods', 'results'], dv: ['methods', 'results'], cv: ['methods', 'results'],
+		subjects: ['methods'], materials: ['methods'], method: ['methods'], stats: ['methods', 'results'],
+		results: ['results'], limitation: ['discussion'], future: ['discussion'], conclusion: ['discussion']
+	};
+	const unknown = (customs && customs.length) || (keys || []).some(k => !map[k]);
+	if (unknown) {
+		need.add('intro'); need.add('methods'); need.add('results'); need.add('discussion');
+	} else {
+		for (const k of keys || []) for (const c of (map[k] || [])) need.add(c);
+	}
+	return need;
+}
+function readingPrimaryCategory(cats, need) {
+	for (const c of ['abstract', 'methods', 'results', 'intro', 'discussion']) {
+		if (cats.has(c) && need.has(c)) return c;
+	}
+	return 'other';
+}
+function readingRemoveOverlaps(list) {
+	const sorted = list.slice().sort((a, b) => a.start - b.start || b.end - a.end);
+	const out = [];
+	for (const s of sorted) {
+		let absorbed = false;
+		for (let i = 0; i < out.length; i++) {
+			const o = out[i];
+			const overlap = s.start <= o.end && s.end >= o.start;
+			if (!overlap) continue;
+			if (s.start >= o.start && s.end <= o.end) { absorbed = true; break; }
+			// 父章节与子章节可能共享边界或部分重叠：保留正文覆盖更大的那个
+			if (String(s.text || '').length > String(o.text || '').length) out.splice(i--, 1);
+			else { absorbed = true; break; }
+		}
+		if (!absorbed) out.push(s);
+	}
+	return out.sort((a, b) => a.start - b.start);
+}
+function readingPickSections(sections, need) {
+	const eligible = sections.filter(s => s && !s.cats.has('ignore'));
+	let local = readingRemoveOverlaps(eligible.filter(s => [...s.cats].some(c => need.has(c))));
+	const missing = ['methods', 'results', 'intro', 'discussion'].filter(c => need.has(c) && !local.some(s => s.cats.has(c)));
+	let fallback = false;
+	let fallbackStart = 0, fallbackEnd = null;
+	if (!local.length || missing.length) {
+		const nonAbs = local.filter(s => !s.cats.has('abstract'));
+		let start = nonAbs.length ? Math.min(...nonAbs.map(s => s.start)) : (eligible.length ? Math.min(...eligible.map(s => s.start)) : 0);
+		const fallbackList = readingRemoveOverlaps(eligible.filter(s => s.start >= start));
+		if (fallbackList.length) {
+			local = readingRemoveOverlaps(local.filter(s => s.cats.has('abstract')).concat(fallbackList));
+			fallback = true;
+			fallbackStart = start;
+			const stop = sections.filter(s => s.cats.has('ignore') && s.start > start).sort((a, b) => a.start - b.start)[0];
+			if (stop) fallbackEnd = stop.start - 1;
+		}
+	}
+	return { sections: local, fallback, missing, fallbackStart, fallbackEnd };
+}
+function readingWaterfill(sections, cap) {
+	const state = sections.map(s => ({ s, take: 0, left: s.text.length }));
+	let rem = Math.max(0, cap);
+	while (rem > 0) {
+		const active = state.filter(x => x.left > 0);
+		if (!active.length) break;
+		const share = Math.max(1, Math.floor(rem / active.length));
+		let used = 0;
+		for (const x of active) {
+			const add = Math.min(share, x.left, rem);
+			if (add <= 0) break;
+			x.take += add; x.left -= add; rem -= add; used += add;
+			if (rem <= 0) break;
+		}
+		if (!used) break;
+	}
+	return state.map(x => ({ ...x.s, take: x.take, truncated: x.take < x.s.text.length }));
+}
+function readingAllocateExcerptSections(sections, need, maxChars, fallback) {
+	const picked = [];
+	if (fallback) {
+		let rem = maxChars;
+		for (const s of sections.slice().sort((a, b) => a.start - b.start)) {
+			if (rem <= 0) break;
+			const take = Math.min(s.text.length, rem);
+			if (take <= 0) continue;
+			picked.push({ ...s, take, truncated: take < s.text.length });
+			rem -= take;
+		}
+		return picked;
+	}
+	const hasCore = need.has('methods') || need.has('results');
+	const caps = {
+		abstract: 2600, methods: 9000, results: 8000,
+		intro: hasCore ? 7000 : 10000, discussion: hasCore ? 5500 : 8000, other: 4000
+	};
+	let rem = maxChars;
+	for (const cat of ['abstract', 'methods', 'results', 'intro', 'discussion', 'other']) {
+		if (cat !== 'other' && !need.has(cat)) continue;
+		const group = sections.filter(s => readingPrimaryCategory(s.cats, need) === cat);
+		if (!group.length) continue;
+		const cap = Math.min(caps[cat], rem);
+		const got = readingWaterfill(group, cap).filter(s => s.take > 0);
+		picked.push(...got);
+		rem -= got.reduce((a, s) => a + s.take, 0);
+		if (rem <= 0) break;
+	}
+	return picked.sort((a, b) => a.start - b.start);
+}
+function readingComposeExcerpt(title, chosen, extras) {
+	const lines = [];
+	if (title) lines.push('文献：' + title);
+	if (chosen.length) lines.push('读取章节：' + chosen.map(s => s.title).join('；'));
+	if (extras && extras.fallback) lines.push('说明：文献未提供完整章节标题，已回退读取相关正文并按字符预算截断。');
+	lines.push('');
+	for (const s of chosen) {
+		lines.push('=== ' + s.title + ' ===');
+		lines.push(s.text.slice(0, s.take).trim());
+		if (s.truncated) lines.push('…（本节已按字符预算截断）');
+		lines.push('');
+	}
+	return {
+		text: lines.join('\n').trim(),
+		sections: chosen.map(s => ({ title: s.title, chars: s.text.length, sentChars: s.take, truncated: !!s.truncated })),
+		fallback: !!(extras && extras.fallback),
+		mode: (extras && extras.mode) || 'sdt',
+		needed: extras && extras.needed ? [...extras.needed] : [],
+		totalSections: extras && extras.totalSections || 0
+	};
+}
+function readingRangeText(content, start, end, maxChars) {
+	const limit = Math.max(0, maxChars || READ_AUTO_MAX_CHARS);
+	let rem = limit;
+	const chunks = [];
+	let truncated = false;
+	for (let i = Math.max(0, start | 0); i <= end; i++) {
+		const b = content[i];
+		if (!b || b.flowClass === 'excluded' || b.flowClass === 'auxiliary') continue;
+		if (b.type === 'image' || b.type === 'equation') continue;
+		const t = readingPlainText(b).replace(/\s+/g, ' ').trim();
+		if (!t) continue;
+		if (rem <= 0) { truncated = true; break; }
+		const part = t.slice(0, rem);
+		chunks.push(part);
+		rem -= part.length;
+		if (part.length < t.length) { truncated = true; break; }
+	}
+	let text = chunks.join('\n').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+	if (text.length > limit) { text = text.slice(0, limit).trimEnd(); truncated = true; }
+	return { text, truncated };
+}
+function readingExcerptFromStructure(structure, schema, opts) {
+	const options = opts || {};
+	const keys = (schema && schema.keys) || READ_DEFAULT_FIELDS.slice();
+	const customs = (schema && schema.customs) || [];
+	const need = readingNeededCategories(keys, customs);
+	const sections = readingBuildSections(structure);
+	const pick = readingPickSections(sections, need);
+	const maxChars = options.maxChars || READ_AUTO_MAX_CHARS;
+	let chosen = null;
+	if (pick.fallback) {
+		const content = structure && Array.isArray(structure.content) ? structure.content : [];
+		const range = readingRangeText(content, pick.fallbackStart, pick.fallbackEnd == null ? content.length - 1 : pick.fallbackEnd, maxChars);
+		if (range.text) {
+			chosen = [{ title: '相关正文（回退）', start: pick.fallbackStart, end: pick.fallbackEnd == null ? content.length - 1 : pick.fallbackEnd, text: range.text, take: range.text.length, truncated: range.truncated }];
+		}
+	}
+	if (!chosen) chosen = readingAllocateExcerptSections(pick.sections, need, maxChars, pick.fallback);
+	const props = (structure && structure.metadata && structure.metadata.source && structure.metadata.source.properties) || {};
+	const title = String(props.Title || props.title || '').replace(/\s+/g, ' ').trim();
+	const out = readingComposeExcerpt(title, chosen, { fallback: pick.fallback, mode: 'sdt', needed: need, totalSections: sections.length });
+	out.missing = pick.missing;
+	out.structure = structure;
+	return out;
+}
+function readingPlainSections(text) {
+	const lines = String(text || '').replace(/\r/g, '').split('\n');
+	const sections = [];
+	let cur = null;
+	const flush = () => {
+		if (!cur) return;
+		const body = cur.lines.join('\n').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+		if (body) sections.push({ start: cur.start, end: cur.start, title: cur.title, level: 1, cats: readingSectionCats(cur.title), major: readingMajorTitle(cur.title), text: body });
+		cur = null;
+	};
+	for (const raw of lines) {
+		const t = raw.replace(/\s+/g, ' ').trim();
+		if (!t) { if (cur) cur.lines.push(''); continue; }
+		const isHead = t.length <= 90 && readingMajorTitle(t);
+		if (isHead) { flush(); cur = { start: sections.length, title: t, lines: [] }; }
+		else {
+			if (!cur) cur = { start: sections.length, title: '全文', lines: [] };
+			cur.lines.push(t);
+		}
+	}
+	flush();
+	if (!sections.length) {
+		const body = String(text || '').replace(/\r/g, '').trim();
+		if (body) sections.push({ start: 0, end: 0, title: '全文', level: 1, cats: new Set(), major: false, text: body });
+	}
+	return sections;
+}
+function readingExcerptFromPlainText(text, schema, opts) {
+	const options = opts || {};
+	const keys = (schema && schema.keys) || READ_DEFAULT_FIELDS.slice();
+	const customs = (schema && schema.customs) || [];
+	const need = readingNeededCategories(keys, customs);
+	const sections = readingPlainSections(text);
+	const pick = readingPickSections(sections, need);
+	const chosen = readingAllocateExcerptSections(pick.sections, need, options.maxChars || READ_AUTO_MAX_CHARS, pick.fallback);
+	const out = readingComposeExcerpt('', chosen, { fallback: pick.fallback, mode: 'text', needed: need, totalSections: sections.length });
+	out.missing = pick.missing;
+	return out;
+}
+async function readingStructureForItem(itemID) {
+	const key = String(itemID);
+	if (READ_STRUCTURE_CACHE.has(key)) return READ_STRUCTURE_CACHE.get(key);
+	const p = (async () => {
+		let sdtError = null;
+		try {
+			if (Zotero.SDT && typeof Zotero.SDT.getReader === 'function') {
+				const reader = await Zotero.SDT.getReader(itemID, { isPriority: true });
+				if (reader && typeof reader.materialize === 'function') {
+					const structure = await reader.materialize();
+					if (structure && Array.isArray(structure.content) && structure.content.length) return { mode: 'sdt', structure };
+				}
+			}
+		} catch (e) { sdtError = e; }
+		try {
+			if (Zotero.PDFWorker && typeof Zotero.PDFWorker.getFullText === 'function') {
+				const got = await Zotero.PDFWorker.getFullText(itemID, null, true);
+				if (got && got.text) return { mode: 'text', text: String(got.text) };
+			}
+		} catch (e2) {
+			throw new Error('无法读取文献正文：' + String((e2 && e2.message) || e2));
+		}
+		throw new Error('无法读取文献正文' + (sdtError ? '：' + String((sdtError && sdtError.message) || sdtError) : ''));
+	})();
+	READ_STRUCTURE_CACHE.set(key, p);
+	p.catch(() => READ_STRUCTURE_CACHE.delete(key));
+	while (READ_STRUCTURE_CACHE.size > 4) {
+		const first = READ_STRUCTURE_CACHE.keys().next().value;
+		if (first === key) break;
+		READ_STRUCTURE_CACHE.delete(first);
+	}
+	return p;
+}
+function readingAutoCacheKey(itemID, schema) {
+	let cfg = {};
+	try { cfg = loadSettings(); } catch (e) {}
+	const ai = (cfg && cfg.ai) || {};
+	return JSON.stringify([String(itemID), (schema && schema.keys) || [], (schema && schema.customs) || [], ai.base || '', ai.model || '', ai.target || '', ai.thinking || '']);
+}
+function readingAutoEntry(itemID, schema) {
+	const key = readingAutoCacheKey(itemID, schema);
+	let entry = READ_AUTO_CACHE.get(key);
+	if (entry && entry.error && entry.errorAt && Date.now() - entry.errorAt > 60000) {
+		READ_AUTO_CACHE.delete(key);
+		entry = null;
+	}
+	if (entry) return entry;
+	entry = { key, itemID, schema, vars: null, error: null, errorAt: 0, excerpt: null, done: false, loading: null };
+	entry.loading = (async () => {
+		let cfg;
+		try { cfg = loadSettings(); } catch (e) { cfg = {}; }
+		if (!cfg.ai || !cfg.ai.base || !cfg.ai.model) throw new Error('未配置 AI 服务');
+		const source = await readingStructureForItem(itemID);
+		const excerpt = source.mode === 'sdt'
+			? readingExcerptFromStructure(source.structure, schema)
+			: readingExcerptFromPlainText(source.text, schema);
+		entry.excerpt = excerpt;
+		if (!excerpt.text) throw new Error('未找到与阅读字段相关的章节');
+		try {
+			Services.prefs.setCharPref('extensions.zotero.bettertranslate.readscope', JSON.stringify({ itemID, mode: excerpt.mode, fallback: excerpt.fallback, sections: excerpt.sections, totalSections: excerpt.totalSections, chars: excerpt.text.length }));
+			Services.prefs.setCharPref('extensions.zotero.bettertranslate.readsource', 'document');
+		} catch (e) {}
+		entry.vars = await aiVars(excerpt.text, cfg, schema);
+		entry.error = null;
+		return entry.vars;
+	})().catch(e => {
+		entry.vars = null;
+		entry.error = String((e && e.message) || e);
+		entry.errorAt = Date.now();
+		logErr('auto-read', e);
+	}).finally(() => { entry.done = true; entry.loading = null; });
+	READ_AUTO_CACHE.set(key, entry);
+	while (READ_AUTO_CACHE.size > 12) {
+		const first = READ_AUTO_CACHE.keys().next().value;
+		if (first === key) break;
+		READ_AUTO_CACHE.delete(first);
+	}
+	return entry;
+}
+function readingOpenReaderForItem(itemID) {
+	try {
+		const readers = (Zotero.Reader && Array.isArray(Zotero.Reader._readers))
+			? Zotero.Reader._readers.filter(r => r && r.itemID && !r._isTabClosed)
+			: [];
+		if (!readers.length) return null;
+		const score = (r) => {
+			let n = 0;
+			try {
+				const d = r._iframeWindow && r._iframeWindow.document;
+				if (d && d.visibilityState !== 'hidden') n += 2;
+				if (d && typeof d.hasFocus === 'function' && d.hasFocus()) n += 4;
+			} catch (e) {}
+			if (lastPopupState && lastPopupState.itemId === r.itemID) n += 1;
+			return n;
+		};
+		const best = (list) => list.slice().sort((a, b) => score(b) - score(a))[0] || null;
+		if (!itemID) {
+			const hit = best(readers);
+			return hit && score(hit) > 0 ? hit : null;
+		}
+		const direct = best(readers.filter(r => r.itemID === itemID));
+		if (direct) return direct;
+		let item = null;
+		try { item = Zotero.Items.get(itemID); } catch (e) {}
+		if (!item) return null;
+		const ids = [];
+		try { if (typeof item.getAttachments === 'function') ids.push(...item.getAttachments()); } catch (e) {}
+		try { if (item.isAttachment && item.isAttachment && item.isAttachment()) ids.push(item.id); } catch (e) {}
+		return best(readers.filter(r => ids.indexOf(r.itemID) >= 0));
+	} catch (e) { return null; }
+}
+function readingSelectionForReader(reader) {
+	const st = lastPopupState;
+	if (!st || !st.lastText) return null;
+	if (reader && st.itemId && st.itemId === reader.itemID) return st;
+	if (reader && reader._iframeWindow && reader._iframeWindow.document && st.doc === reader._iframeWindow.document) return st;
+	return null;
+}
+
 function readExtras(extras) {
 	return String(extras || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean).slice(0, 12);
 }
@@ -3627,10 +4104,10 @@ function buildVarBody(mode, model, text, thinking, target, schema) {
 			+ '；段落没有提到的项，content 写 "未提及"。\n';
 	}
 	spec += '- note：字符串，一句话说明设计类型或分配方式（如被试间/被试内、是否随机分配）；没有就留空。\n';
-	const prompt = '请阅读下面的研究方法段落，抽取研究设计信息。只输出一个 JSON 对象，不要任何解释、不要代码块围栏。\n\n'
+	const prompt = '请阅读下面提供的研究文本（可能只包含与当前字段相关的摘要、方法、结果等章节），抽取研究设计信息。只输出一个 JSON 对象，不要任何解释、不要代码块围栏。\n\n'
 		+ spec
-		+ '\n要求：只依据段落中明确出现的信息；段落没提到的不要推测。\n\n'
-		+ '输出语言：' + lang + '。design、ivs 的 name/definition/levels、dvs 的 name/definition/measure、cvs 的 name/definition/control、items 的 content、note 都必须用' + lang + '书写；专业术语可保留英文原词并用括号注明。\n\n段落：\n';
+		+ '\n要求：只依据下方明确提供的信息；未提供的章节或内容不要推测。\n\n'
+		+ '输出语言：' + lang + '。design、ivs 的 name/definition/levels、dvs 的 name/definition/measure、cvs 的 name/definition/control、items 的 content、note 都必须用' + lang + '书写；专业术语可保留英文原词并用括号注明。\n\n文本：\n';
 	const body = mode === 'responses'
 		? { model, instructions: VAR_SYSTEM, input: prompt + text, temperature: 0.1, stream: false }
 		: { model, messages: [{ role: 'system', content: VAR_SYSTEM }, { role: 'user', content: prompt + text }], temperature: 0.1, stream: false };
@@ -5507,7 +5984,7 @@ function renderFavSection(body, item) {
 		transView.hidden = true; transEmpty.hidden = true;
 		transPane.appendChild(transEmpty); transPane.appendChild(transView);
 		const readEmpty = el('div', 'tpz-sec-empty');
-		readEmpty.textContent = '在阅读区选中文字开始翻译后，这里会显示阅读分析。';
+		readEmpty.textContent = '打开 PDF 文献后自动定位摘要、方法与结果并提取；也可选中文本只分析选区。';
 		const readView = el('div', 'tpz-ov tpz-sideview');
 		const rCard = el('div', 'tpz-card');
 		const rBar = el('div', 'tpz-readbar');
@@ -5735,10 +6212,99 @@ function renderFavSection(body, item) {
 			renderUI(sideTrans);
 		};
 		const cloneSide = (o) => { try { return o == null ? o : JSON.parse(JSON.stringify(o)); } catch (e) { return o; } };
+		sideRead._autoKey = '';
+		sideRead._autoAppliedKey = '';
+		sideRead._autoWaitKey = '';
+		sideRead._autoToken = 0;
+		sideRead._autoEntryRef = null;
+		const syncAutoRead = (reader) => {
+			try {
+				if (!reader || !reader.itemID) {
+					readEmpty.textContent = '打开 PDF 文献后自动定位摘要、方法与结果并提取；也可选中文本只分析选区。';
+					readEmpty.hidden = false;
+					readView.hidden = true;
+					return;
+				}
+				const schema = readSchema(loadSettings());
+				const entry = readingAutoEntry(reader.itemID, schema);
+				const key = entry.key;
+				if (sideRead._autoEntryRef !== entry) {
+					sideRead._autoEntryRef = entry;
+					sideRead._autoAppliedKey = '';
+				}
+				if (sideRead._autoKey !== key) {
+					sideRead._autoKey = key;
+					sideRead._autoAppliedKey = '';
+					sideRead._autoWaitKey = '';
+					sideRead._autoToken = (sideRead._autoToken || 0) + 1;
+					sideRead._varsSeq = (sideRead._varsSeq || 0) + 1;
+					sideRead.lastText = '';
+					sideRead.itemId = reader.itemID;
+					sideRead.itemTitle = getReaderItemTitle(reader) || '';
+					sideRead.vars = null;
+					sideRead.varsText = '';
+					sideRead.varsBusy = false;
+					sideRead.addedTags = null;
+					sideRead.schema = schema;
+				}
+				const token = sideRead._autoToken;
+				if (!entry.done) {
+					readView.hidden = true;
+					readEmpty.hidden = false;
+					const secs = entry.excerpt && entry.excerpt.sections ? entry.excerpt.sections : [];
+					readEmpty.textContent = secs.length
+						? ('正在分析已定位章节：' + secs.slice(0, 3).map(s => s.title).filter(Boolean).join('、') + (secs.length > 3 ? ' 等' : '') + '…')
+						: '正在按文献结构定位摘要、方法与结果…';
+					if (sideRead._autoWaitKey !== key) {
+						sideRead._autoWaitKey = key;
+						entry.loading.then(() => {
+							if (sideRead._autoToken !== token) return;
+							sideRead._autoWaitKey = '';
+							syncAutoRead(reader);
+						});
+					}
+					return;
+				}
+				if (sideRead._autoAppliedKey === key) return;
+				const text = entry.excerpt && entry.excerpt.text ? entry.excerpt.text : '';
+				sideRead.lastText = text || '（文献正文读取失败）';
+				sideRead.itemId = reader.itemID;
+				sideRead.itemTitle = getReaderItemTitle(reader) || sideRead.itemTitle;
+				sideRead.varsText = text;
+				sideRead.vars = entry.error ? { error: entry.error } : (entry.vars || { error: '未能得到分析结果' });
+				sideRead.varsBusy = false;
+				sideRead.schema = schema;
+				sideRead._autoAppliedKey = key;
+				sideRead._autoWaitKey = '';
+				sideRead._varsSeq = (sideRead._varsSeq || 0) + 1;
+				try {
+					const w = readView.ownerDocument.defaultView;
+					const dark = !!(w && w.matchMedia && w.matchMedia('(prefers-color-scheme: dark)').matches);
+					syncSideTheme({ dark, fontSize: sideRead.fontSize || DEFAULT_FONT_SIZE });
+				} catch (e) {}
+				readEmpty.hidden = true;
+				readView.hidden = false;
+				renderReadPane(sideRead);
+				syncReadScrollbar(sideRead);
+			} catch (e) { _log('syncAutoRead: ' + e); }
+		};
+		const syncReadOnOpen = () => {
+			try {
+				if (currentSidePages().indexOf('read') < 0) return;
+				const reader = readingOpenReaderForItem(currentId);
+				if (!reader) return;
+				if (readingSelectionForReader(reader)) return;
+				syncAutoRead(reader);
+			} catch (e) {}
+		};
 		const syncRead = () => {
-			const src = lastPopupState;
-			if (!src || !src.lastText) { readView.hidden = true; readEmpty.hidden = false; return; }
+			const reader = readingOpenReaderForItem(currentId);
+			const src = readingSelectionForReader(reader);
+			if (!src || !src.lastText) { syncAutoRead(reader); return; }
 			readView.hidden = false; readEmpty.hidden = true;
+			sideRead._autoToken = (sideRead._autoToken || 0) + 1;
+			sideRead._autoWaitKey = '';
+			sideRead._autoAppliedKey = '';
 			syncSideTheme(src);
 			const needText = sideRead.lastText !== src.lastText;
 			let needRender = false;
@@ -5752,6 +6318,7 @@ function renderFavSection(body, item) {
 				sideRead._varsSeq = (sideRead._varsSeq || 0) + 1;
 				sideRead.addedTags = null;
 				sideRead.schema = null;
+				try { Services.prefs.setCharPref('extensions.zotero.bettertranslate.readsource', 'selection'); } catch (e) {}
 				needRender = true;
 			} else if (sideRead.itemId !== (src.itemId || 0)) {
 				sideRead.itemId = src.itemId || 0;
@@ -5822,7 +6389,8 @@ function renderFavSection(body, item) {
 				if (!root.getBoundingClientRect().width) return;
 				applySidePages();
 				if (activeTab === 'trans') syncTrans(false);
-				else if (activeTab === 'read') syncRead();
+				if (activeTab === 'read') syncRead();
+				else syncReadOnOpen();
 			} catch (e) {}
 		}, 500);
 		FAV.refresh = reload;
