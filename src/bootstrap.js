@@ -11,7 +11,7 @@ try { Zotero.debug('[TransRead-Notebook] EVALUATED'); } catch (e) {}
  * ============================================================ */
 
 const PLUGIN_ID = 'zotero-better-translate@zrb.local';
-let ZBT_VERSION = '1.6.75';
+let ZBT_VERSION = '1.6.76';
 const LOG_PREF = 'extensions.zotero.bettertranslate.log';
 const LOG_MAX = 60;
 
@@ -4364,7 +4364,7 @@ function ensureOverlay(st) {
 			<div class="tpz-tabs">
 				<button type="button" class="tpz-tab is-on" data-e="tab-trans">翻译</button>
 				<button type="button" class="tpz-tab" data-e="tab-fav">收藏</button>
-				<button type="button" class="tpz-tab" data-e="tab-read">阅读</button>
+				<button type="button" class="tpz-tab" data-e="tab-read">提炼</button>
 				<button type="button" class="tpz-tab" data-e="tab-compare" title="PDF 原文与译文左右对照">对照</button>
 			</div>
 			<div class="tpz-headtools">
@@ -5669,7 +5669,7 @@ function readingAutoEntry(itemID, schema) {
 			? readingExcerptFromStructure(source.structure, schema)
 			: readingExcerptFromPlainText(source.text, schema);
 		entry.excerpt = excerpt;
-		if (!excerpt.text) throw new Error('未找到与阅读字段相关的章节');
+		if (!excerpt.text) throw new Error('未找到与提炼字段相关的章节');
 		try {
 			Services.prefs.setCharPref('extensions.zotero.bettertranslate.readscope', JSON.stringify({ itemID, mode: excerpt.mode, fallback: excerpt.fallback, sections: excerpt.sections, totalSections: excerpt.totalSections, chars: excerpt.text.length }));
 			Services.prefs.setCharPref('extensions.zotero.bettertranslate.readsource', 'document');
@@ -6184,7 +6184,7 @@ function renderReadPane(st) {
 	const hasAny = ivs.length || dvs.length || cvs.length
 		|| !!String(v.design || '').trim()
 		|| v.items.some(filled);
-	if (!hasAny) box.appendChild(elOf(doc, 'div', 'tpz-empty', '未抽取到内容：可在设置 → 阅读页勾选要分析的字段，再选中文本重试'));
+	if (!hasAny) box.appendChild(elOf(doc, 'div', 'tpz-empty', '未抽取到内容：可在设置 → 提炼页勾选要分析的字段，再选中文本重试'));
 	if (st.tagAllBtn) st.tagAllBtn.disabled = !(ivs.length || dvs.length || cvs.length);
 	if (st.copyNoteBtn) st.copyNoteBtn.disabled = !hasAny;
 	sizeReadLabels(box);
@@ -7729,7 +7729,7 @@ function renderFavSection(body, item) {
 		let activeTab = initialSidePages.indexOf(sideTab) >= 0 ? sideTab : (initialSidePages.indexOf('trans') >= 0 ? 'trans' : initialSidePages[0]);
 		const tabs = el('div', 'tpz-sec-tabs'); tabs.setAttribute('role', 'tablist');
 		const tabBtns = {};
-		for (const [k, label] of [['trans', '翻译'], ['fav', '收藏'], ['read', '阅读']]) {
+		for (const [k, label] of [['trans', '翻译'], ['fav', '收藏'], ['read', '提炼']]) {
 			const b = el('button', 'tpz-sec-tab' + (k === activeTab ? ' is-on' : ''));
 			b.type = 'button'; b.textContent = label; b.setAttribute('role', 'tab');
 			b.setAttribute('aria-selected', k === activeTab ? 'true' : 'false');

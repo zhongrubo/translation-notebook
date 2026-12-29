@@ -184,6 +184,13 @@ checkTrue('设置面板与侧栏当前文案使用新名称，同时保留旧入
 	&& /译读笔记/.test(prefsText) && !/翻译单词本/.test(prefsText)
 	&& /译读笔记/.test(bootstrapText) && /已折叠「译读笔记」/.test(bootstrapText)
 	&& /t\.indexOf\('译读笔记'\)/.test(bootstrapText) && /t\.indexOf\('翻译单词本'\)/.test(bootstrapText));
+checkTrue('侧栏、弹窗与设置页的阅读页签改名为「提炼」',
+	/data-e="tab-read">提炼<\/button>/.test(bootstrapText)
+	&& /\[\['trans', '翻译'\], \['fav', '收藏'\], \['read', '提炼'\]\]/.test(bootstrapText)
+	&& /<html:span class="zbt-card-t">提炼<\/html:span>/.test(xhtml)
+	&& /提炼字段/.test(xhtml) && !/>阅读字段</.test(xhtml)
+	&& /「提炼」/.test(prefsText) && !/「阅读」/.test(prefsText)
+	&& /收藏」或「提炼」/.test(prefsText));
 checkTrue('设置页不再自带插件名的 h1', !/<h1[^>]*>\s*(?:Translation-Notebook|译读笔记[^<]*)\s*<\/h1>/.test(xhtml));
 checkTrue('设置页根节点带 main-section（Zotero 会把标题 h1 注入这里）',
 	/class="zbt-page main-section"/.test(xhtml));
