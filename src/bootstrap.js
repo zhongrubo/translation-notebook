@@ -11,7 +11,7 @@ try { Zotero.debug('[Translation-Notebook] EVALUATED'); } catch (e) {}
  * ============================================================ */
 
 const PLUGIN_ID = 'zotero-better-translate@zrb.local';
-let ZBT_VERSION = '1.6.61';
+let ZBT_VERSION = '1.6.62';
 const LOG_PREF = 'extensions.zotero.bettertranslate.log';
 const LOG_MAX = 60;
 
@@ -2898,6 +2898,20 @@ collapsible-section.tpz-sec-coll[open] > .tpz-sec-body { flex:1 1 auto !importan
 		opacity:1;
 		pointer-events:auto;
 	}
+}
+
+/* ===== 1.6.62 弹窗阅读页：底部两个按钮与 A−/A+/重置字号按钮同高、同字体字号与同文字颜色 ===== */
+.tpz-ov:not(.tpz-sideview) .tpz-readpane .tpz-readbar .tpz-tagbtn {
+	height:auto !important;
+	min-height:max(22px, calc(var(--tpz-fs, 13.5px) * 1.63)) !important;
+	font-family:inherit;
+	font-size:calc(var(--tpz-fs, 13.5px) * 0.889);
+	font-weight:400;
+	line-height:1;
+	color:var(--tpz-action-ink);
+}
+.tpz-ov.tpz-dark:not(.tpz-sideview) .tpz-readpane .tpz-readbar .tpz-tagbtn {
+	color:var(--tpz-action-ink);
 }
 
 `;
