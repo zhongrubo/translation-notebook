@@ -11,7 +11,7 @@ try { Zotero.debug('[TransRead-Notebook] EVALUATED'); } catch (e) {}
  * ============================================================ */
 
 const PLUGIN_ID = 'zotero-better-translate@zrb.local';
-let ZBT_VERSION = '1.6.87';
+let ZBT_VERSION = '1.6.88';
 const LOG_PREF = 'extensions.zotero.bettertranslate.log';
 const LOG_MAX = 60;
 
@@ -5552,7 +5552,7 @@ function ensureOverlay(st) {
 	const ov = doc.createElement('div');
 	ov.className = 'tpz-ov';
 	const svgMax = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" shape-rendering="geometricPrecision"><path d="M9.6 2.6h3.8v3.8M6.4 13.4H2.6V9.6M13.4 2.6 9.2 6.8M2.6 13.4l4.2-4.2"/></svg>';
-	const svgRestore = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" shape-rendering="geometricPrecision" aria-hidden="true"><rect x="1.8" y="5.4" width="4.6" height="7.8" rx="1.1"/><rect x="9.6" y="5.4" width="4.6" height="7.8" rx="1.1"/><path d="M8 11.1V1.9M5.9 4 8 1.9 10.1 4"/></svg>';
+	const svgRestore = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" shape-rendering="geometricPrecision" aria-hidden="true"><path d="M2.1 2.9h3.4l1.7 1.7v8.5H2.1z"/><path d="M5.5 2.9v1.7h1.7"/><path d="M3.3 7h2.8M3.3 9.3h2.8"/><path d="M8.8 2.9h3.4l1.7 1.7v8.5H8.8z"/><path d="M12.2 2.9v1.7h1.7"/><path d="M10 7h2.8M10 9.3h2.8"/></svg>';
 	const svgReset = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" shape-rendering="geometricPrecision" aria-hidden="true"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>';
 	const zoom = '<span class="tpz-zoom" title="字号"><button type="button" class="tpz-zbtn" data-e="fzdec" title="缩小">A−</button><button type="button" class="tpz-zbtn" data-e="fzinc" title="放大">A+</button><button type="button" class="tpz-zbtn tpz-zreset" data-e="fzreset" title="重置为默认字号" aria-label="重置字号">' + svgReset + '</button></span>';
 	ov.innerHTML = `

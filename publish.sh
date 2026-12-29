@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # 译读笔记（TransRead Notebook）一键发布
-# 用法：bash publish.sh [版本号，默认 v1.6.87]   （先 cd 到该文件所在目录再执行）
+# 用法：bash publish.sh [版本号，默认 v1.6.88]   （先 cd 到该文件所在目录再执行）
 set -euo pipefail
 REPO="${REPO:-zhongrubo/translation-notebook}"
-VERSION="${1:-v1.6.87}"
+VERSION="${1:-v1.6.88}"
 XPI="${XPI:-translation-notebook-${VERSION#v}.xpi}"
 
 # 0) 从可读源码构建压缩发布包
