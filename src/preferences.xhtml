@@ -11,7 +11,7 @@
 
     <!-- 1 翻译模型 -->
     <html:section class="zbt-panel" data-zbt-panel="model">
-      <html:h2 class="zbt-panel-h"><html:button type="button" class="zbt-panel-toggle" aria-expanded="false"><html:span class="zbt-panel-icon" data-icon="model" aria-hidden="true"></html:span>翻译模型</html:button></html:h2>
+      <html:h2 class="zbt-panel-h"><html:button type="button" class="zbt-panel-toggle" aria-expanded="false" title="翻译模型"><html:span class="zbt-panel-icon" data-icon="model" aria-hidden="true"></html:span>翻译模型</html:button></html:h2>
 
       <html:div class="zbt-row zbt-has-help">
         <html:label class="zbt-k" for="zbt-ai-provider">服务商</html:label>
@@ -99,7 +99,7 @@
       <html:div class="zbt-row zbt-row-button" id="zbt-row-ai-test">
         <html:span class="zbt-k">连接测试</html:span>
         <html:div class="zbt-v zbt-v-inline">
-          <html:button type="button" id="zbt-ai-test" class="zbt-btn">测试连接</html:button>
+          <html:button type="button" id="zbt-ai-test" class="zbt-btn" title="测试当前翻译模型连接">测试连接</html:button>
           <html:span class="zbt-teststate" id="zbt-ai-test-state" role="status" aria-live="polite"></html:span>
         </html:div>
       </html:div>
@@ -108,7 +108,7 @@
 
     <!-- 2 词典 -->
     <html:section class="zbt-panel" data-zbt-panel="dict">
-      <html:h2 class="zbt-panel-h"><html:button type="button" class="zbt-panel-toggle" aria-expanded="false"><html:span class="zbt-panel-icon" data-icon="dict" aria-hidden="true"></html:span>词典</html:button></html:h2>
+      <html:h2 class="zbt-panel-h"><html:button type="button" class="zbt-panel-toggle" aria-expanded="false" title="词典"><html:span class="zbt-panel-icon" data-icon="dict" aria-hidden="true"></html:span>词典</html:button></html:h2>
 
       <html:div class="zbt-row zbt-has-help">
         <html:label class="zbt-k" for="zbt-dict-provider">词典服务</html:label>
@@ -169,7 +169,7 @@
 
     <!-- 3 提炼字段 -->
     <html:section class="zbt-panel" data-zbt-panel="read">
-      <html:h2 class="zbt-panel-h"><html:button type="button" class="zbt-panel-toggle" aria-expanded="false"><html:span class="zbt-panel-icon" data-icon="read" aria-hidden="true"></html:span>提炼字段</html:button></html:h2>
+      <html:h2 class="zbt-panel-h"><html:button type="button" class="zbt-panel-toggle" aria-expanded="false" title="提炼字段"><html:span class="zbt-panel-icon" data-icon="read" aria-hidden="true"></html:span>提炼字段</html:button></html:h2>
 
       <html:div class="zbt-row zbt-row-top zbt-has-help">
         <html:label class="zbt-k">分析字段</html:label>
@@ -191,7 +191,7 @@
 
     <!-- 4 提示词 -->
     <html:section class="zbt-panel" data-zbt-panel="prompt">
-      <html:h2 class="zbt-panel-h"><html:button type="button" class="zbt-panel-toggle" aria-expanded="false"><html:span class="zbt-panel-icon" data-icon="prompt" aria-hidden="true"></html:span>提示词</html:button></html:h2>
+      <html:h2 class="zbt-panel-h"><html:button type="button" class="zbt-panel-toggle" aria-expanded="false" title="提示词"><html:span class="zbt-panel-icon" data-icon="prompt" aria-hidden="true"></html:span>提示词</html:button></html:h2>
 
       <html:div class="zbt-row zbt-row-top zbt-has-help">
         <html:label class="zbt-k" for="zbt-ai-prompt">句子翻译</html:label>
@@ -212,22 +212,22 @@
       <html:div class="zbt-row zbt-row-button" id="zbt-row-reset-prompt">
         <html:span class="zbt-k">恢复默认提示词</html:span>
         <html:div class="zbt-v zbt-v-inline">
-          <html:button type="button" id="zbt-reset-prompt" class="zbt-btn">恢复</html:button>
+          <html:button type="button" id="zbt-reset-prompt" class="zbt-btn" title="恢复默认提示词">恢复</html:button>
         </html:div>
       </html:div>
     </html:section>
 
     <!-- 5 收藏存储 -->
     <html:section class="zbt-panel" data-zbt-panel="fav">
-      <html:h2 class="zbt-panel-h"><html:button type="button" class="zbt-panel-toggle" aria-expanded="false"><html:span class="zbt-panel-icon" data-icon="fav" aria-hidden="true"></html:span>收藏存储</html:button></html:h2>
+      <html:h2 class="zbt-panel-h"><html:button type="button" class="zbt-panel-toggle" aria-expanded="false" title="收藏存储"><html:span class="zbt-panel-icon" data-icon="fav" aria-hidden="true"></html:span>收藏存储</html:button></html:h2>
 
       <html:div class="zbt-row zbt-row-top zbt-has-help">
         <html:label class="zbt-k" for="zbt-favdir">译读笔记位置</html:label>
         <html:div class="zbt-v zbt-v-stack">
           <html:input type="text" id="zbt-favdir" class="zbt-ctl" placeholder="/Users/用户名/Zotero/zotero-better-translate-favorites.csv"/>
           <html:div class="zbt-btnline">
-            <html:button type="button" id="zbt-favpick" class="zbt-btn">选择存储位置</html:button>
-            <html:button type="button" id="zbt-favreset" class="zbt-btn">恢复默认位置</html:button>
+            <html:button type="button" id="zbt-favpick" class="zbt-btn" title="选择收藏存储位置">选择存储位置</html:button>
+            <html:button type="button" id="zbt-favreset" class="zbt-btn" title="恢复默认收藏存储位置">恢复默认位置</html:button>
           </html:div>
         </html:div>
         <html:button type="button" class="zbt-help-btn" data-help="favdir" aria-label="译读笔记位置使用说明" title="使用说明" aria-haspopup="dialog"><html:span class="zbt-help-disc">?</html:span></html:button>
@@ -236,7 +236,7 @@
 
     <!-- 6 页面显示 -->
     <html:section class="zbt-panel" id="zbt-pages-panel" data-zbt-panel="pages">
-      <html:h2 class="zbt-panel-h"><html:button type="button" class="zbt-panel-toggle" aria-expanded="false"><html:span class="zbt-panel-icon" data-icon="pages" aria-hidden="true"></html:span>页面显示</html:button></html:h2>
+      <html:h2 class="zbt-panel-h"><html:button type="button" class="zbt-panel-toggle" aria-expanded="false" title="页面显示"><html:span class="zbt-panel-icon" data-icon="pages" aria-hidden="true"></html:span>页面显示</html:button></html:h2>
 
       <html:div class="zbt-row zbt-row-options zbt-has-help" id="zbt-row-side-pages">
         <html:span class="zbt-k">右侧侧边栏显示</html:span>
@@ -285,12 +285,12 @@
         <html:div class="zbt-help-head">
           <html:span class="zbt-help-disc zbt-help-head-icon" aria-hidden="true">?</html:span>
           <html:span class="zbt-help-title" id="zbt-help-title">使用说明</html:span>
-          <html:button type="button" id="zbt-help-close" class="zbt-help-close" aria-label="关闭使用说明">×</html:button>
+          <html:button type="button" id="zbt-help-close" class="zbt-help-close" title="关闭使用说明" aria-label="关闭使用说明">×</html:button>
         </html:div>
         <html:div class="zbt-help-body" id="zbt-help-body">
         </html:div>
         <html:div class="zbt-help-foot">
-          <html:button type="button" id="zbt-help-ok" class="zbt-btn">知道了</html:button>
+          <html:button type="button" id="zbt-help-ok" class="zbt-btn" title="知道了">知道了</html:button>
         </html:div>
       </html:div>
     </html:div>

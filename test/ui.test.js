@@ -84,6 +84,21 @@ for (const btn of ['data-e="copy"', 'data-e="fav"', 'data-e="favopen"', 'data-e=
 	ok('模板含 ' + btn, tpl.includes(btn));
 }
 ok('收藏页有打开本地收藏按钮', tpl.includes('data-e="openfav"') && tpl.includes('打开本地收藏'));
+const popupBtnTags = [...tpl.matchAll(/<button\b[^>]*>/g)].map(m => m[0]);
+ok('弹窗模板中所有按钮都有悬停名称', popupBtnTags.length >= 20 && popupBtnTags.every(tag => /\btitle="[^"]+"/.test(tag)));
+const prefHtml = fs.readFileSync(path.join(__dirname, '..', 'src', 'preferences.xhtml'), 'utf8');
+const prefBtnTags = [...prefHtml.matchAll(/<html:button\b[^>]*>/g)].map(m => m[0]);
+ok('设置页所有按钮都有悬停名称', prefBtnTags.length > 0 && prefBtnTags.every(tag => /\btitle="[^"]+"/.test(tag)));
+ok('动态按钮与全局悬停兜底均提供名称',
+	/function ensureButtonTooltip\(btn\)/.test(code)
+	&& /function installButtonTooltips\(doc\)/.test(code)
+	&& /installButtonTooltips\(doc\)/.test(code) && /installButtonTooltips\(win\.document\)/.test(code)
+	&& /btn\.title = label;/.test(code)
+	&& /opt\.title = label;/.test(code)
+	&& /b\.title = '评分 ' \+ k \+ ' 星/.test(code)
+	&& /btn\.title = '打开历史译文：' \+ title\.textContent;/.test(code)
+	&& /b\.title = toolNames\[id\] \|\| txt;/.test(code)
+	&& /bC\.title = '复制原文'; bL\.title = '定位原文'; bD\.title = '删除收藏';/.test(code));
 ok('弹窗阅读页按钮改为变量转标签', tpl.includes('data-e="tagall"') && tpl.includes('变量转标签') && !/加入全部标签/.test(code) && !tpl.includes('全部变量加入标签'));
 ok('右侧阅读页按钮改为变量转标签', /const mkReadBtn = \(label, title\) => \{[\s\S]{0,260}b\.title = title \|\| label; b\.textContent = label;[\s\S]{0,420}const rTag = mkReadBtn\('变量转标签'\);/.test(code));
 ok('变量转标签同时包含无关变量', /async function addVarTags[\s\S]{0,500}const cvs = Array\.isArray\(v\.cvs\) \? v\.cvs : \[\];/.test(code) && code.includes("cvs.forEach(x => { if (x && x.name) { tags.push('无关变量：' + x.name); keys.push('cv:' + x.name); } });") && /st\.tagAllBtn\.disabled = !\(ivs\.length \|\| dvs\.length \|\| cvs\.length\)/.test(code));

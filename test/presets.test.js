@@ -185,8 +185,8 @@ checkTrue('设置面板与侧栏当前文案使用新名称，同时保留旧入
 	&& /译读笔记/.test(bootstrapText) && /已折叠「译读笔记」/.test(bootstrapText)
 	&& /t\.indexOf\('译读笔记'\)/.test(bootstrapText) && /t\.indexOf\('翻译单词本'\)/.test(bootstrapText));
 checkTrue('侧栏、弹窗与设置页的阅读页签改名为「提炼」',
-	/data-e="tab-read">提炼<\/button>/.test(bootstrapText)
-	&& /data-e="tab-compare"[^>]*>对照<\/button>[\s\S]{0,160}data-e="tab-read">提炼<\/button>[\s\S]{0,160}data-e="tab-fav">收藏<\/button>/.test(bootstrapText)
+	/data-e="tab-read"[^>]*>提炼<\/button>/.test(bootstrapText)
+	&& /data-e="tab-compare"[^>]*>对照<\/button>[\s\S]{0,300}data-e="tab-read"[^>]*>提炼<\/button>[\s\S]{0,300}data-e="tab-fav"[^>]*>收藏<\/button>/.test(bootstrapText)
 	&& /\[\['trans', '翻译'\], \['read', '提炼'\], \['fav', '收藏'\]\]/.test(bootstrapText)
 	&& /<html:span class="zbt-card-t">提炼<\/html:span>/.test(xhtml)
 	&& /data-page="trans"[\s\S]{0,500}data-page="read"[\s\S]{0,500}data-page="fav"/.test(xhtml)

@@ -175,9 +175,14 @@ ok('原文和译文页面左上角提供圆角关闭与最小化按钮',
 	&& /\.tpz-ov \.tpz-cmpcol\[hidden\] \{ display:none !important; \}/.test(code)
 	&& /pdfCloseCompareSide/.test(code) && /pdfMinimizeCompareSide/.test(code));
 ok('顶部新增恢复按钮，可恢复最小化或关闭的页面',
-	/data-e="tab-fav">收藏<\/button>[\s\S]{0,400}data-e="cmprestore"[\s\S]{0,200}data-e="max"/.test(code)
+	/data-e="tab-fav"[^>]*>收藏<\/button>[\s\S]{0,400}data-e="cmprestore"[^>]*disabled hidden title="打开已最小化的对照窗口"[\s\S]{0,200}data-e="max"/.test(code)
+	&& /\.tpz-ov \.tpz-ibtn\[hidden\] \{ display:none !important; \}/.test(code)
+	&& /if \(st\.cmpRestoreBtn\) st\.cmpRestoreBtn\.hidden = name !== 'compare';/.test(code)
 	&& /pdfRestoreCompareSides/.test(code)
 	&& /cmp\.minL = false; cmp\.minR = false; cmp\.closedL = false; cmp\.closedR = false;/.test(code));
+ok('恢复按钮图标重绘为左右对照页与向上恢复箭头',
+	/const svgRestore = '<svg[^']*<rect x="1\.8" y="5\.4" width="4\.6" height="7\.8"[^']*<rect x="9\.6" y="5\.4" width="4\.6" height="7\.8"[^']*M8 11\.1V1\.9M5\.9 4 8 1\.9 10\.1 4/.test(code)
+	&& !code.includes('M4.2 7.2 8 3.4l3.8 3.8'));
 ok('译文选区经原生阅读器触发本地即时对齐并在原文显示蓝色强调',
 	!/if \(side === 'L'\) \{\n\t\tconst checkSelection/.test(code)
 	&& /const otherReader = side === 'L' \? cmp\.transReader : cmp\.origReader;/.test(code)

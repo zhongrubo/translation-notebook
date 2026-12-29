@@ -11,7 +11,7 @@ try { Zotero.debug('[TransRead-Notebook] EVALUATED'); } catch (e) {}
  * ============================================================ */
 
 const PLUGIN_ID = 'zotero-better-translate@zrb.local';
-let ZBT_VERSION = '1.6.85';
+let ZBT_VERSION = '1.6.86';
 const LOG_PREF = 'extensions.zotero.bettertranslate.log';
 const LOG_MAX = 60;
 
@@ -1804,9 +1804,10 @@ collapsible-section.tpz-sec-coll[open] > .tpz-sec-body { flex:1 1 auto !importan
 }
 
 /* ===== 1.5.0 可配置页面显示 ===== */
-.tpz-ov .tpz-tab[hidden] { display:none !important; }
-.tpz-ov .tpz-action[hidden] { display:none !important; }
-.tpz-sec-tab[hidden] { display:none !important; }
+	.tpz-ov .tpz-tab[hidden] { display:none !important; }
+	.tpz-ov .tpz-action[hidden] { display:none !important; }
+	.tpz-ov .tpz-ibtn[hidden] { display:none !important; }
+	.tpz-sec-tab[hidden] { display:none !important; }
 /* 侧栏页签由固定三列改为可伸缩列，隐藏部分页签后剩余页签等分铺满 */
 .tpz-sec-tabs { display:flex; }
 .tpz-sec-tab { flex:1 1 0; width:auto; }
@@ -3035,6 +3036,28 @@ function isPluginUI(el) {
 		if (!el || !el.closest) return false;
 		return !!el.closest('.tpz-ov, .tpz-action, .tpz-actions, .tpz-sec');
 	} catch (e) { return false; }
+}
+function ensureButtonTooltip(btn) {
+	try {
+		if (!btn || btn.tagName !== 'BUTTON') return;
+		const current = btn.getAttribute('title');
+		if (current && current.trim()) return;
+		let label = btn.getAttribute('aria-label') || '';
+		if (!label) label = String(btn.textContent || '').replace(/\s+/g, ' ').trim();
+		if (label) btn.setAttribute('title', label);
+	} catch (e) {}
+}
+function installButtonTooltips(doc) {
+	try {
+		if (!doc || doc.__zbtButtonTooltips) return;
+		doc.__zbtButtonTooltips = true;
+		doc.addEventListener('mouseover', (e) => {
+			const target = e.target;
+			const btn = target && target.closest ? target.closest('button') : null;
+			if (!btn || !btn.closest || !btn.closest('.tpz-ov, .tpz-sec')) return;
+			ensureButtonTooltip(btn);
+		}, true);
+	} catch (e) {}
 }
 const windowHandlers = new Map();
 let globalHooked = false;
@@ -4914,6 +4937,7 @@ async function pdfOpenHistoryMenu(st) {
 			const meta = doc.createElement('span');
 			meta.className = 'tpz-histmenu-meta';
 			meta.textContent = [pdfHistoryMeta(item), i === 0 ? '最新' : '', cur ? '当前' : ''].filter(Boolean).join(' · ');
+			btn.title = '打开历史译文：' + title.textContent;
 			btn.appendChild(title);
 			btn.appendChild(meta);
 			btn.addEventListener('click', (e) => {
@@ -5476,6 +5500,7 @@ const READER_TOOLBAR_ICON = `<svg xmlns="http://www.w3.org/2000/svg" width="20" 
 function setActionBtn(btn, iconKey, label) {
 	if (!btn) return;
 	btn.innerHTML = (POPUP_ICONS[iconKey] || '') + '<span>' + label + '</span>';
+	btn.title = label;
 }
 
 function bindOverlayResize(st) {
@@ -5493,22 +5518,23 @@ function ensureOverlay(st) {
 	if (st.ovEl) return st.ovEl;
 	bindOverlayResize(st);
 	const doc = st.doc;
+	try { installButtonTooltips(doc); } catch (e) {}
 	const ov = doc.createElement('div');
 	ov.className = 'tpz-ov';
 	const svgMax = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" shape-rendering="geometricPrecision"><path d="M9.6 2.6h3.8v3.8M6.4 13.4H2.6V9.6M13.4 2.6 9.2 6.8M2.6 13.4l4.2-4.2"/></svg>';
-	const svgRestore = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.2 7.2 8 3.4l3.8 3.8M4.2 11.1 8 7.3l3.8 3.8"/></svg>';
+	const svgRestore = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" shape-rendering="geometricPrecision" aria-hidden="true"><rect x="1.8" y="5.4" width="4.6" height="7.8" rx="1.1"/><rect x="9.6" y="5.4" width="4.6" height="7.8" rx="1.1"/><path d="M8 11.1V1.9M5.9 4 8 1.9 10.1 4"/></svg>';
 	const svgReset = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" shape-rendering="geometricPrecision" aria-hidden="true"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>';
 	const zoom = '<span class="tpz-zoom" title="字号"><button type="button" class="tpz-zbtn" data-e="fzdec" title="缩小">A−</button><button type="button" class="tpz-zbtn" data-e="fzinc" title="放大">A+</button><button type="button" class="tpz-zbtn tpz-zreset" data-e="fzreset" title="重置为默认字号" aria-label="重置字号">' + svgReset + '</button></span>';
 	ov.innerHTML = `
 		<div class="tpz-head">
 			<div class="tpz-tabs">
-				<button type="button" class="tpz-tab is-on" data-e="tab-trans">翻译</button>
+				<button type="button" class="tpz-tab is-on" data-e="tab-trans" title="翻译">翻译</button>
 				<button type="button" class="tpz-tab" data-e="tab-compare" title="PDF 原文与译文左右对照">对照</button>
-				<button type="button" class="tpz-tab" data-e="tab-read">提炼</button>
-				<button type="button" class="tpz-tab" data-e="tab-fav">收藏</button>
+				<button type="button" class="tpz-tab" data-e="tab-read" title="提炼">提炼</button>
+				<button type="button" class="tpz-tab" data-e="tab-fav" title="收藏">收藏</button>
 			</div>
 			<div class="tpz-headtools">
-				<button type="button" class="tpz-ibtn" data-e="cmprestore" disabled title="最大化已最小化的页面" aria-label="最大化已最小化的页面">${svgRestore}</button>
+				<button type="button" class="tpz-ibtn" data-e="cmprestore" disabled hidden title="打开已最小化的对照窗口" aria-label="打开已最小化的对照窗口">${svgRestore}</button>
 				<button type="button" class="tpz-ibtn" data-e="max" title="最大化">${svgMax}</button>
 				<button type="button" class="tpz-ibtn tpz-close" data-e="close" title="关闭">✕</button>
 			</div>
@@ -5520,9 +5546,9 @@ function ensureOverlay(st) {
 				<div class="tpz-wordhint" data-e="wordhint" hidden>悬停原文中的单词/短语，可高亮译文中对应片段</div>
 			</div>
 			<div class="tpz-actions">
-				<button type="button" class="tpz-action" data-e="copy"></button>
-				<button type="button" class="tpz-action" data-e="fav"></button>
-				<button type="button" class="tpz-action" data-e="favopen"></button>
+				<button type="button" class="tpz-action" data-e="copy" title="复制译文"></button>
+				<button type="button" class="tpz-action" data-e="fav" title="收藏原文"></button>
+				<button type="button" class="tpz-action" data-e="favopen" title="打开收藏"></button>
 				${zoom}
 			</div>
 		</div>
@@ -5530,7 +5556,7 @@ function ensureOverlay(st) {
 			<div class="tpz-fbar" data-e="fbar"></div>
 			<div class="tpz-flist" data-e="flist"></div>
 			<div class="tpz-ffoot">
-				<button type="button" class="tpz-linkbtn" data-e="openfav">打开本地收藏</button>
+				<button type="button" class="tpz-linkbtn" data-e="openfav" title="打开本地收藏文件">打开本地收藏</button>
 				<span class="tpz-fcount" data-e="fcount"></span>
 				${zoom}
 			</div>
@@ -5760,6 +5786,7 @@ function setTab(st, name) {
 		try { pdfCloseHistoryMenu(st, false); } catch (e) {}
 	}
 	st.tab = name;
+	if (st.cmpRestoreBtn) st.cmpRestoreBtn.hidden = name !== 'compare';
 	for (const k of ['trans', 'fav', 'read', 'compare']) {
 		if (st.tabBtns[k]) st.tabBtns[k].classList.toggle('is-on', k === name);
 		if (st.panes[k]) st.panes[k].hidden = (k !== name);
@@ -6129,6 +6156,7 @@ async function renderFavPane(st) {
 		for (const [mode, label] of FAV_SORTS) {
 			const opt = elOf(doc, 'button', 'tpz-fsortopt', label);
 			opt.type = 'button';
+			opt.title = label;
 			opt.setAttribute('role', 'menuitemradio');
 			opt.setAttribute('aria-checked', 'false');
 			opt.setAttribute('data-sort-mode', mode);
@@ -6349,6 +6377,7 @@ function renderFavList(st) {
 					const on = (r.rating || 0) >= k;
 					const b = elOf(doc, 'button', 'tpz-star' + (on ? ' is-on' : ''), '★');
 					b.setAttribute('type', 'button');
+					b.title = '评分 ' + k + ' 星（再点同星级可清除）';
 					b.setAttribute('data-v', String(k));
 					b.addEventListener('click', (ev) => {
 						ev.stopPropagation();
@@ -6384,6 +6413,7 @@ function renderFavList(st) {
 			if (missing && !b) {
 				b = elOf(st.doc, 'button', 'tpz-linkbtn tpz-fixall');
 				b.type = 'button';
+				b.title = '补全所有缺失的译文';
 				b.textContent = '补全译文（' + missing + '）';
 				b.addEventListener('click', () => fixAllFavTrans(st, b));
 				foot.insertBefore(b, st.fcountEl);
@@ -8977,7 +9007,8 @@ function renderFavSection(body, item) {
 			if (bg) root.style.setProperty('--tpz-sec-bg', bg);
 		} catch (e) {}
 		const tools = el('div', 'tpz-sec-tools');
-		const mk = (txt, id) => { const b = el('button', 'tpz-sec-tool'); b.setAttribute('data-t', id); b.textContent = txt; return b; };
+		const toolNames = { search: '搜索', sort: '排序', del: '删除', local: '本地' };
+		const mk = (txt, id) => { const b = el('button', 'tpz-sec-tool'); b.setAttribute('data-t', id); b.textContent = txt; b.title = toolNames[id] || txt; return b; };
 		const bSearch = mk('🔍 搜索', 'search');
 		const bSort = mk('⇅ 排序', 'sort');
 		const bDel = mk('🗑 删除', 'del');
@@ -8996,7 +9027,7 @@ function renderFavSection(body, item) {
 		const tabBtns = {};
 		for (const [k, label] of [['trans', '翻译'], ['read', '提炼'], ['fav', '收藏']]) {
 			const b = el('button', 'tpz-sec-tab' + (k === activeTab ? ' is-on' : ''));
-			b.type = 'button'; b.textContent = label; b.setAttribute('role', 'tab');
+			b.type = 'button'; b.textContent = label; b.title = label; b.setAttribute('role', 'tab');
 			b.setAttribute('aria-selected', k === activeTab ? 'true' : 'false');
 			tabBtns[k] = b; tabs.appendChild(b);
 		}
@@ -9076,6 +9107,7 @@ function renderFavSection(body, item) {
 		const mkF = (label, k) => {
 			const b = el('button', 'tpz-fbtn');
 			b.textContent = label;
+			b.title = label;
 			b.setAttribute('data-k', k);
 			if (k === 'all') b.classList.add('on');
 			b.addEventListener('click', () => {
@@ -9132,6 +9164,7 @@ function renderFavSection(body, item) {
 				const bC = el('button', 'tpz-actbtn'); bC.textContent = '复制'; bC.setAttribute('data-idx', String(i)); bC.setAttribute('data-a', 'copy');
 				const bL = el('button', 'tpz-actbtn'); bL.textContent = '定位'; bL.setAttribute('data-idx', String(i)); bL.setAttribute('data-a', 'loc');
 				const bD = el('button', 'tpz-actbtn'); bD.textContent = '删除'; bD.setAttribute('data-idx', String(i)); bD.setAttribute('data-a', 'del');
+				bC.title = '复制原文'; bL.title = '定位原文'; bD.title = '删除收藏';
 				acts.appendChild(bC); acts.appendChild(bL); acts.appendChild(bD);
 				s1.addEventListener('click', (e) => { e.stopPropagation(); if (curOpen && curOpen !== s1) curOpen.classList.remove('tpz-exp'); const on = s1.classList.toggle('tpz-exp'); curOpen = on ? s1 : null; });
 				it.appendChild(s1); it.appendChild(d1); it.appendChild(t1); it.appendChild(acts);
@@ -9209,6 +9242,7 @@ function renderFavSection(body, item) {
 		[['new', '时间 新→旧'], ['old', '时间 旧→新'], ['doc', '按文献']].forEach(([v, t]) => {
 			const ob = el('button', 'tpz-sortopt');
 			ob.textContent = t;
+			ob.title = t;
 			ob.addEventListener('click', () => { sortMode = v; sortMenu.style.display = 'none'; active = null; render(); });
 			sortMenu.appendChild(ob);
 		});
@@ -9601,6 +9635,7 @@ function registerForWindow(win) {
 		if (!Z) return;
 		windowHandlers.set(win, onTextSelectionPopup);
 		setupConfigBridge(Z);
+		try { installButtonTooltips(win.document); } catch (e) {}
 		try { Z.__zbtDiag = buildDiagnostics; } catch (e) {}
 		try { Z.__zbtReadPresets = READ_PRESETS; } catch (e) {}
 		registerFavSection(win, Z);
