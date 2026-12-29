@@ -11,7 +11,7 @@ try { Zotero.debug('[Translation-Notebook] EVALUATED'); } catch (e) {}
  * ============================================================ */
 
 const PLUGIN_ID = 'zotero-better-translate@zrb.local';
-let ZBT_VERSION = '1.6.67';
+let ZBT_VERSION = '1.6.68';
 const LOG_PREF = 'extensions.zotero.bettertranslate.log';
 const LOG_MAX = 60;
 
@@ -5294,7 +5294,7 @@ async function ensureVars(st) {
 	if (token === st._varsSeq) renderReadPane(st);
 }
 async function extractFullTextVars(st) {
-	if (!st || st.varsBusy) return;
+	if (!st) return;
 	const itemID = Number(st.itemId) || 0;
 	if (!itemID) {
 		st.vars = { error: '当前没有打开的文献' };
@@ -5457,7 +5457,7 @@ function renderReadPane(st) {
 	const v = st.vars;
 	const readText = String(st.readText || st.lastText || '');
 	if (st.fullBtn) {
-		st.fullBtn.disabled = !st.itemId || !!st.varsBusy;
+		st.fullBtn.disabled = !st.itemId;
 		st.fullBtn.title = st.itemId ? '全文提取：根据整篇文献全文提取字段' : '全文提取：当前没有打开的文献';
 	}
 	if (!readText && !v && !st.varsBusy) return;
@@ -7489,12 +7489,18 @@ function renderFavSection(body, item) {
 				}
 				const token = sideRead._autoToken;
 				if (!entry.done) {
-					readView.hidden = true;
-					readEmpty.hidden = false;
 					const secs = entry.excerpt && entry.excerpt.sections ? entry.excerpt.sections : [];
-					readEmpty.textContent = secs.length
+					const busyText = secs.length
 						? ('正在分析已定位章节：' + secs.slice(0, 3).map(s => s.title).filter(Boolean).join('、') + (secs.length > 3 ? ' 等' : '') + '…')
 						: '正在按文献结构定位摘要、方法与结果…';
+					sideRead.itemId = reader.itemID;
+					if (!sideRead.varsBusy || sideRead.varsBusyText !== busyText || readView.hidden) {
+						sideRead.varsBusy = true;
+						sideRead.varsBusyText = busyText;
+						readView.hidden = false;
+						readEmpty.hidden = true;
+						renderReadPane(sideRead);
+					}
 					if (sideRead._autoWaitKey !== key) {
 						sideRead._autoWaitKey = key;
 						entry.loading.then(() => {
