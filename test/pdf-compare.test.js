@@ -60,9 +60,11 @@ ok('弹窗包含「对照」页签与左右对照面板',
 	&& /data-e="pane-compare"/.test(code)
 	&& /data-e="cmpleft"/.test(code) && /data-e="cmpright"/.test(code)
 	&& /原文 PDF/.test(code) && /译文 PDF/.test(code));
-ok('对照面板只保留生成、保存、附件按钮，已移除翻页按钮',
-	['cmpgen', 'cmpsave', 'cmpattach', 'cmpwrapL', 'cmpwrapR', 'cmpleft', 'cmpright'].every(k => code.includes('data-e="' + k + '"'))
-	&& !/data-e="(?:cmpprev|cmpnext|cmppage|cmpstatus|cmpleftempty|cmprightempty)"/.test(code));
+ok('对照面板只保留生成与保存为附件按钮，已移除翻页和独立保存按钮',
+	['cmpgen', 'cmpattach', 'cmpwrapL', 'cmpwrapR', 'cmpleft', 'cmpright'].every(k => code.includes('data-e="' + k + '"'))
+	&& /data-e="cmpattach"[^>]*>保存为附件<\/button>/.test(code)
+	&& !/data-e="(?:cmpsave|cmpprev|cmpnext|cmppage|cmpstatus|cmpleftempty|cmprightempty)"/.test(code)
+	&& !/pdfSaveCompareLocal/.test(code) && !/保存译文</.test(code));
 ok('对照页支持连续滚动与左右同步滚动',
 	/pdfBuildCompareStack/.test(code) && /pdfUpdateVisiblePages/.test(code) && /pdfOnCompareScroll/.test(code)
 	&& /addEventListener\('scroll', \(\) => pdfOnCompareScroll\(st, 'L'\)\)/.test(code)
@@ -76,7 +78,7 @@ ok('左右两栏为等宽并排布局', /\.tpz-ov \.tpz-cmpview \{[^}]*display:g
 ok('进入对照页自动最大化并加载 PDF', /if \(name === 'compare'\) \{[^}]*toggleMax\(st\)[^}]*pdfEnsureCompareView\(st\)/.test(code) || /if \(name === 'compare'\) \{[\s\S]{0,200}toggleMax\(st\)[\s\S]{0,200}pdfEnsureCompareView\(st\)/.test(code));
 ok('使用 Zotero 阅读器内置 PDF.js 渲染页面', /w\.pdfjsLib/.test(code) && /ctx\.lib\.getDocument\(data\)/.test(code) && /page\.render\(\{canvas: canvas, viewport: vp\}\)/.test(code));
 ok('调用本地 BabelDOC 排版引擎', /pdf_compare_engine\.py/.test(code) && /Zotero\.Utilities\.Internal\.exec\(python, \[helperPath, '--request', reqPath\]\)/.test(code));
-ok('引擎输出保存到本地并导入为文献附件', /IOUtils\.copy\(cmp\.resultPath, dest/.test(code) && /译读笔记译文/.test(code) && /Zotero\.Attachments\.importFromFile\(opts\)/.test(code) && /parentItemID/.test(code));
+ok('单一「保存为附件」将译文导入 Zotero 存储并挂到当前文献', /Zotero\.Attachments\.importFromFile\(opts\)/.test(code) && /parentItemID/.test(code) && /保存为附件/.test(code) && !/pdfSaveCompareLocal/.test(code));
 ok('API Key 通过受限临时请求与配置文件传递', /IOUtils\.setPermissions\(reqPath, 0o600\)/.test(code) && !/--openai-api-key/.test(code) && /openai-api-key = /.test(helper) && /str\(cfg_path\)/.test(helper));
 ok('对照页状态按当前文献重置', /pdfDisposeCompare\(st\._cmp\)/.test(code) && /st\._cmp = pdfNewCompareState\(st\)/.test(code));
 

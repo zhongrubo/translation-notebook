@@ -11,7 +11,7 @@ try { Zotero.debug('[TransRead-Notebook] EVALUATED'); } catch (e) {}
  * ============================================================ */
 
 const PLUGIN_ID = 'zotero-better-translate@zrb.local';
-let ZBT_VERSION = '1.6.73';
+let ZBT_VERSION = '1.6.74';
 const LOG_PREF = 'extensions.zotero.bettertranslate.log';
 const LOG_MAX = 60;
 
@@ -4045,10 +4045,9 @@ function pdfUpdateCompareUI(st) {
 		st.cmpGen.textContent = busy ? '生成中…' : (result ? '重新生成' : '生成译文');
 		st.cmpGen.title = busy ? (cmp.stage || '正在生成译文…') : '使用当前 AI 服务翻译整篇 PDF，保留原版式';
 	}
-	if (st.cmpSave) st.cmpSave.disabled = !result || busy;
 	if (st.cmpAttach) {
 		st.cmpAttach.disabled = !result || busy || !!cmp.attached;
-		st.cmpAttach.textContent = cmp.attached ? '已添加附件' : '添加为附件';
+		st.cmpAttach.textContent = cmp.attached ? '已保存为附件' : '保存为附件';
 	}
 }
 function pdfRenderHelperForState(st) {
@@ -4180,33 +4179,6 @@ async function pdfStartCompareGeneration(st) {
 		} catch (e) {}
 	}
 }
-async function pdfSaveCompareLocal(st) {
-	const cmp = st && st._cmp;
-	if (!cmp || !cmp.resultPath) return;
-	try {
-		let base = '';
-		try { base = Zotero.DataDirectory.dir; } catch (e) {}
-		if (!base) {
-			try { base = PathUtils.join(PathUtils.homeDir || '', 'Zotero'); } catch (e) {}
-		}
-		if (!base) base = '/tmp';
-		const dir = PathUtils.join(base, '译读笔记译文');
-		await IOUtils.makeDirectory(dir, { recursive: true });
-		const stem = pdfSafeFilename(cmp.title || '文献') + '（译文）';
-		let dest = PathUtils.join(dir, stem + '.pdf');
-		let n = 1;
-		while (await IOUtils.exists(dest) && n < 1000) {
-			n++;
-			dest = PathUtils.join(dir, stem + ' (' + n + ').pdf');
-		}
-		await IOUtils.copy(cmp.resultPath, dest, { noOverwrite: false });
-		cmp.localPath = dest;
-		flash(st, '已保存译文：' + dest);
-	} catch (e) {
-		flash(st, '保存译文失败：' + ((e && e.message) || e));
-		try { logErr('pdf-save', e); } catch (e2) {}
-	}
-}
 async function pdfAttachCompareTranslation(st) {
 	const cmp = st && st._cmp;
 	if (!cmp || !cmp.resultPath || cmp.attached) return;
@@ -4222,7 +4194,7 @@ async function pdfAttachCompareTranslation(st) {
 		cmp.attached = true;
 		cmp.attachedItemID = item && item.id ? item.id : 0;
 		pdfUpdateCompareUI(st);
-		flash(st, parentId ? '已添加为文献附件' : '已保存为附件');
+		flash(st, '已保存为附件');
 	} catch (e) {
 		cmp.error = String((e && e.message) || e);
 		pdfUpdateCompareUI(st);
@@ -4250,7 +4222,7 @@ function getState(doc, win) {
 			fbarBuilt: false, fchips: null, fSearch: null, favRows: [], favKind: 'all', favQuery: '',
 			favSort: 'file', favDelMode: false, favDelSel: null, favDeleting: false,
 			rcardEl: null, tagAllBtn: null, copyNoteBtn: null, fullBtn: null, vars: null, varsText: '', varsBusy: false, varsBusyText: '', readText: '', _readMode: '', _fullItemId: 0, _fullSelText: '', _lastSelText: '', addedTags: null,
-			_cmp: null, cmpLeft: null, cmpRight: null, cmpWrapL: null, cmpWrapR: null, cmpInfo: null, cmpGen: null, cmpSave: null, cmpAttach: null,
+			_cmp: null, cmpLeft: null, cmpRight: null, cmpWrapL: null, cmpWrapR: null, cmpInfo: null, cmpGen: null, cmpAttach: null,
 			outDirty: false, forceOut: false, ovVisible: false, styleEl: null, ovCleanup: []
 		};
 		if (!doc.getElementById('tpz-style')) {
@@ -4437,8 +4409,7 @@ function ensureOverlay(st) {
 				<div class="tpz-cmpinfo" data-e="cmpinfo"></div>
 				<div class="tpz-cmpactions">
 					<button type="button" class="tpz-cmpbtn" data-e="cmpgen" title="使用当前 AI 服务翻译整篇 PDF，保留原版式">生成译文</button>
-					<button type="button" class="tpz-cmpbtn" data-e="cmpsave" disabled title="将译文 PDF 保存到 Zotero 数据目录的「译读笔记译文」文件夹">保存译文</button>
-					<button type="button" class="tpz-cmpbtn" data-e="cmpattach" disabled title="把译文 PDF 添加为当前文献的附件">添加为附件</button>
+					<button type="button" class="tpz-cmpbtn" data-e="cmpattach" disabled title="保存译文 PDF 到 Zotero 本地存储，并添加为当前文献的附件">保存为附件</button>
 				</div>
 			</div>
 			<div class="tpz-cmpview">
@@ -4487,7 +4458,7 @@ function ensureOverlay(st) {
 	st.openFavBtn = q('openfav'); st.rcardEl = q('rcard'); st.fullBtn = q('fulltext'); st.tagAllBtn = q('tagall'); st.copyNoteBtn = q('copynote');
 	st.cmpLeft = q('cmpleft'); st.cmpRight = q('cmpright'); st.cmpWrapL = q('cmpwrapL'); st.cmpWrapR = q('cmpwrapR');
 	st.cmpInfo = q('cmpinfo');
-	st.cmpGen = q('cmpgen'); st.cmpSave = q('cmpsave'); st.cmpAttach = q('cmpattach');
+	st.cmpGen = q('cmpgen'); st.cmpAttach = q('cmpattach');
 	st.toastEl = q('toast');
 
 	setActionBtn(st.copyBtn, 'copy', '复制译文');
@@ -4519,7 +4490,6 @@ function ensureOverlay(st) {
 	if (st.cmpGen) st.cmpGen.addEventListener('click', () => {
 		pdfStartCompareGeneration(st).catch((e) => flash(st, '生成译文失败：' + ((e && e.message) || e)));
 	});
-	if (st.cmpSave) st.cmpSave.addEventListener('click', () => pdfSaveCompareLocal(st));
 	if (st.cmpAttach) st.cmpAttach.addEventListener('click', () => pdfAttachCompareTranslation(st));
 	if (st.cmpWrapL) st.cmpWrapL.addEventListener('scroll', () => pdfOnCompareScroll(st, 'L'));
 	if (st.cmpWrapR) st.cmpWrapR.addEventListener('scroll', () => pdfOnCompareScroll(st, 'R'));

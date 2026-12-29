@@ -72,7 +72,7 @@
 
 ## PDF 译文对照
 
-翻译弹窗新增「对照」页签：左侧是原文 PDF，右侧是译文 PDF，整篇连续滚动浏览，左右两栏同步滚动。点击「生成译文」后，会调用 BabelDOC 本地排版引擎整篇翻译，保留原文的标题、段落、表格、图片与版式；生成完成可「保存译文」到 Zotero 数据目录的 `译读笔记译文` 文件夹，或「添加为附件」保存到 Zotero 存储并挂到当前文献下。
+翻译弹窗新增「对照」页签：左侧是原文 PDF，右侧是译文 PDF，整篇连续滚动浏览，左右两栏同步滚动。点击「生成译文」后，会调用 BabelDOC 本地排版引擎整篇翻译，保留原文的标题、段落、表格、图片与版式；生成完成后点击「保存为附件」，译文 PDF 会保存到 Zotero 本地存储，并作为当前文献的子附件挂到该文献下。
 
 > 依赖：需要本机有可用的 BabelDOC 引擎。插件会自动查找 `~/Zotero/transread-pdf-engine/venv/bin/python`；也可以把 Python 可执行文件路径写入配置文件 `zotero-better-translate.json` 的 `pdf.enginePython`。
 >
@@ -113,6 +113,13 @@
 2. 若看到 `registerPreferencePane 失败：…`，说明面板注册被 Zotero 拒绝，错误文本同时写入了偏好 `extensions.zotero.bettertranslate.pane-error`。
 3. 若日志出现 `Error opening input stream (invalid filename?) … !/preferences.js`，说明 Zotero 读不到已安装 XPI 里的面板脚本——通常是**旧版本残留 / 安装包被覆盖**导致。处理：插件管理器里卸载本插件 → 完全退出 Zotero（⌘Q）→ 重新打开 → 工具 → 插件 → 齿轮 → Install Plugin From File… 重新安装。
 4. 面板脚本自身异常会在面板底部显示「⚠ 面板初始化异常：…」，把该行发回即可定位。
+
+## 1.6.74 变更
+
+**PDF 译文对照：合并为单一「保存为附件」按钮**
+- 移除独立的「保存译文」按钮及本地导出逻辑；对照页仅保留「生成译文」和「保存为附件」两个操作按钮。
+- 点击「保存为附件」后，译文 PDF 保存到 Zotero 本地存储，并自动作为当前文献的子附件。
+- 测试总数保持 765 项并更新保存/附件按钮与界面断言。
 
 ## 1.6.73 变更
 
