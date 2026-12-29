@@ -11,7 +11,7 @@ try { Zotero.debug('[Translation-Notebook] EVALUATED'); } catch (e) {}
  * ============================================================ */
 
 const PLUGIN_ID = 'zotero-better-translate@zrb.local';
-let ZBT_VERSION = '1.6.62';
+let ZBT_VERSION = '1.6.63';
 const LOG_PREF = 'extensions.zotero.bettertranslate.log';
 const LOG_MAX = 60;
 
@@ -2911,6 +2911,22 @@ collapsible-section.tpz-sec-coll[open] > .tpz-sec-body { flex:1 1 auto !importan
 	color:var(--tpz-action-ink);
 }
 .tpz-ov.tpz-dark:not(.tpz-sideview) .tpz-readpane .tpz-readbar .tpz-tagbtn {
+	color:var(--tpz-action-ink);
+}
+
+/* ===== 1.6.63 右侧侧边栏：顶部页签/工具按钮与底部操作按钮统一为弹窗底部按钮样式 ===== */
+.tpz-sec .tpz-sec-tab,
+.tpz-sec .tpz-sec-tool,
+.tpz-sec .tpz-filters .tpz-fbtn,
+.tpz-sec .tpz-ov.tpz-sideview .tpz-actions .tpz-action,
+.tpz-sec .tpz-ov.tpz-sideview .tpz-readbar .tpz-tagbtn {
+	height:max(22px, calc(var(--tpz-fs, 13.5px) * 1.63)) !important;
+	min-height:max(22px, calc(var(--tpz-fs, 13.5px) * 1.63)) !important;
+	font-family:inherit;
+	font-size:calc(var(--tpz-fs, 13.5px) * 0.889);
+	font-weight:400;
+	line-height:1;
+	letter-spacing:normal;
 	color:var(--tpz-action-ink);
 }
 
