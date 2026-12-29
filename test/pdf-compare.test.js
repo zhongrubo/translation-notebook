@@ -23,7 +23,7 @@ function load() {
 		console, XMLHttpRequest: function () {}, PathUtils: {}, IOUtils: {}, Components: {}
 	};
 	sandbox.globalThis = sandbox;
-	return vm.runInNewContext(code + '\n;({ pdfLangCode, pdfEngineBaseUrl, pdfSourceLang, pdfSafeFilename, pdfTextModelFromData, pdfLocateMatch, pdfLocalAlignSelection })', sandbox, { filename: 'bootstrap.js' });
+	return vm.runInNewContext(code + '\n;({ pdfLangCode, pdfEngineBaseUrl, pdfSourceLang, pdfSafeFilename, pdfTextModelFromData, pdfLocateMatch, pdfLocalAlignSelection, pdfNativeClearCompareSelection })', sandbox, { filename: 'bootstrap.js' });
 }
 let pass = 0, fail = 0;
 function check(name, actual, expected) {
@@ -195,6 +195,30 @@ ok('双向选区对齐使用本地算法、预加载页面并移除 80ms 延迟'
 	&& /checkSelection\(\);/.test(code)
 	&& !/setTimeout\(checkSelection, 80\)/.test(code)
 	&& !/aiAlignSelection/.test(code) && !/__selection__:/.test(code));
+let clearedRanges = 0, clearedVisuals = 0;
+const mkFakeReader = () => {
+	const sel = {
+		rangeCount: 1,
+		isCollapsed: false,
+		removeAllRanges() { clearedRanges++; this.rangeCount = 0; this.isCollapsed = true; }
+	};
+	const doc = { querySelectorAll() { return { forEach() { clearedVisuals++; } }; } };
+	return { _internalReader: { _primaryView: { _iframeWindow: { document: doc, getSelection: () => sel } } } };
+};
+const selCmp = {
+	origReader: mkFakeReader(), transReader: mkFakeReader(), hlL: {}, hlR: {},
+	selSeq: 4, _lastSelText: 'selected', _lastSelAt: 99, _selTimerL: 0, _selTimerR: 0
+};
+const hadSelection = M.pdfNativeClearCompareSelection({ _cmp: selCmp });
+check('清除选区时同步清除双向高亮、选择范围与在途对齐序号',
+	[hadSelection, selCmp.selSeq, selCmp.hlL, selCmp.hlR, selCmp._lastSelText, clearedRanges, clearedVisuals],
+	[true, 5, null, null, '', 2, 2]);
+ok('点击对照页其他区域立即取消两侧选区与高亮',
+	/pdfNativeClearCompareSelection/.test(code)
+	&& /doc\.addEventListener\('pointerdown', cancelSelection, true\)/.test(code)
+	&& /doc\.removeEventListener\('pointerdown', cancelSelection, true\)/.test(code)
+	&& /ov\.addEventListener\('pointerdown', \(ev\) => \{/.test(code)
+	&& /if \(name !== 'compare'\) \{ try \{ pdfNativeClearCompareSelection\(st\); \} catch \(e\) \{\} \}/.test(code));
 ok('对照页移除常驻提示性文字',
 	!/点击「生成译文」按原版式翻译整篇 PDF/.test(code) && !/尚未生成译文/.test(code)
 	&& !/译文已生成，可保存或添加为附件/.test(code) && !/正在加载原文 PDF…/.test(code) && !/译文已生成 · 已添加附件/.test(code));

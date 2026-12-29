@@ -11,7 +11,7 @@ try { Zotero.debug('[TransRead-Notebook] EVALUATED'); } catch (e) {}
  * ============================================================ */
 
 const PLUGIN_ID = 'zotero-better-translate@zrb.local';
-let ZBT_VERSION = '1.6.86';
+let ZBT_VERSION = '1.6.87';
 const LOG_PREF = 'extensions.zotero.bettertranslate.log';
 const LOG_MAX = 60;
 
@@ -4312,6 +4312,29 @@ function pdfNativeClearHighlightVisuals(reader) {
 	if (!view) return;
 	try { view.win.document.querySelectorAll('.tpz-native-hl').forEach(el => el.remove()); } catch (e) {}
 }
+function pdfNativeClearCompareSelection(st) {
+	const cmp = st && st._cmp;
+	if (!cmp) return false;
+	let had = false;
+	cmp.selSeq = (cmp.selSeq || 0) + 1;
+	cmp._lastSelText = '';
+	cmp._lastSelAt = 0;
+	for (const side of ['L', 'R']) {
+		const timerKey = '_selTimer' + side;
+		if (cmp[timerKey]) { try { clearTimeout(cmp[timerKey]); } catch (e) {} cmp[timerKey] = 0; }
+		const reader = side === 'L' ? cmp.origReader : cmp.transReader;
+		if (cmp['hl' + side]) had = true;
+		cmp['hl' + side] = null;
+		if (!reader) continue;
+		try {
+			const view = pdfNativeReaderView(reader);
+			const sel = view && view.win && view.win.getSelection ? view.win.getSelection() : null;
+			if (sel && (sel.rangeCount || !sel.isCollapsed)) { sel.removeAllRanges(); had = true; }
+		} catch (e) {}
+		try { pdfNativeClearHighlightVisuals(reader); } catch (e) {}
+	}
+	return had;
+}
 function pdfNativeDrawHighlights(st, side, pageNo, model, start, end, cls) {
 	const cmp = st && st._cmp;
 	if (!cmp || !model || start < 0 || end < 0) return false;
@@ -4507,11 +4530,18 @@ function pdfNativeAttachHooks(st, side, reader) {
 		if (cmp[timerKey]) { clearTimeout(cmp[timerKey]); cmp[timerKey] = 0; }
 		checkSelection();
 	};
+	const cancelSelection = (ev) => {
+		if (ev && ev.button !== 0) return;
+		if (st._cmp !== cmp || !st.ovVisible || st.tab !== 'compare') return;
+		try { pdfNativeClearCompareSelection(st); } catch (e) {}
+	};
 	doc.addEventListener('mouseup', schedule, true);
 	doc.addEventListener('keyup', schedule, true);
+	doc.addEventListener('pointerdown', cancelSelection, true);
 	cmp.hookCleanup[side].push(() => {
 		try { doc.removeEventListener('mouseup', schedule, true); } catch (e) {}
 		try { doc.removeEventListener('keyup', schedule, true); } catch (e) {}
+		try { doc.removeEventListener('pointerdown', cancelSelection, true); } catch (e) {}
 		if (cmp[timerKey]) { clearTimeout(cmp[timerKey]); cmp[timerKey] = 0; }
 	});
 	if (app && app.eventBus) {
@@ -5770,6 +5800,11 @@ function ensureOverlay(st) {
 	};
 	ov.addEventListener('mousedown', startDrag);
 	ov.addEventListener('pointerdown', startDrag);
+	ov.addEventListener('pointerdown', (ev) => {
+		if (ev && ev.button !== 0) return;
+		if (st.tab !== 'compare') return;
+		try { pdfNativeClearCompareSelection(st); } catch (e) {}
+	}, true);
 	return ov;
 }
 
@@ -5786,6 +5821,7 @@ function setTab(st, name) {
 		try { pdfCloseHistoryMenu(st, false); } catch (e) {}
 	}
 	st.tab = name;
+	if (name !== 'compare') { try { pdfNativeClearCompareSelection(st); } catch (e) {} }
 	if (st.cmpRestoreBtn) st.cmpRestoreBtn.hidden = name !== 'compare';
 	for (const k of ['trans', 'fav', 'read', 'compare']) {
 		if (st.tabBtns[k]) st.tabBtns[k].classList.toggle('is-on', k === name);
