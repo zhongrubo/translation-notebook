@@ -23,7 +23,7 @@ function load() {
 		console, XMLHttpRequest: function () {}, PathUtils: {}, IOUtils: {}, Components: {}
 	};
 	sandbox.globalThis = sandbox;
-	return vm.runInNewContext(code + '\n;({ pdfLangCode, pdfEngineBaseUrl, pdfSourceLang, pdfSafeFilename, pdfTextModelFromData, pdfHitChar, pdfLocateMatch })', sandbox, { filename: 'bootstrap.js' });
+	return vm.runInNewContext(code + '\n;({ pdfLangCode, pdfEngineBaseUrl, pdfSourceLang, pdfSafeFilename, pdfTextModelFromData, pdfLocateMatch })', sandbox, { filename: 'bootstrap.js' });
 }
 let pass = 0, fail = 0;
 function check(name, actual, expected) {
@@ -60,15 +60,13 @@ const textModel = M.pdfTextModelFromData({ items: [
 	{ t: '世界', x: 0.1, y: 0.25, w: 0.1, h: 0.02, eol: false }
 ] });
 check('文本模型保留换行与字符坐标', [textModel.text, textModel.chars.filter(c => c.box).length], ['Hello\n世界', 7]);
-check('鼠标命中原文单词', M.pdfHitChar(textModel, 0.11, 0.205), 0);
-check('鼠标命中原文汉字', M.pdfHitChar(textModel, 0.11, 0.255), 6);
 check('对齐片段定位忽略换行与空格差异', JSON.stringify(M.pdfLocateMatch('Hello\n世界 peace', 'Hello世界')), JSON.stringify([0, 7]));
-ok('原文拖选触发 AI 对齐并在译文显示蓝色强调',
-	/pdfBeginSelection/.test(code) && /pdfAlignSelection/.test(code) && /aiAlignSelection/.test(code)
-	&& /addEventListener\('mousedown'/.test(code) && /addEventListener\('mousemove'/.test(code) && /addEventListener\('mouseup'/.test(code) && /pdfDrawHighlights/.test(code)
-	&& /pdfTextHelperForState/.test(code) && /page\.getTextContent\(\)/.test(code)
-	&& /\.tpz-cmp-hl \{[^}]*background:rgba\(64,114,229,\.26\)/.test(code)
-	&& /\.tpz-cmp-hl\.is-target \{[^}]*background:rgba\(64,114,229,\.4\)/.test(code));
+ok('原文选区经原生阅读器触发 AI 对齐并在译文显示蓝色强调',
+	/pdfNativeHandleSelection/.test(code) && /aiAlignSelection/.test(code)
+	&& /doc\.addEventListener\('mouseup', schedule, true\)/.test(code)
+	&& /pdfNativeDrawHighlights/.test(code) && /page\.getTextContent\(\)/.test(code)
+	&& /\.tpz-native-hlrect \{[^}]*background:rgba\(64,114,229,\.26\)/.test(code)
+	&& /\.tpz-native-hlrect\.is-target \{[^}]*background:rgba\(64,114,229,\.4\)/.test(code));
 
 /* ---------- 弹窗界面与链路 ---------- */
 ok('弹窗包含「对照」页签与左右对照面板',
@@ -86,20 +84,27 @@ ok('对照面板只保留生成与保存为附件按钮，已移除翻页和独�
 	&& /data-e="cmpattach"[^>]*>保存为附件<\/button>/.test(code)
 	&& !/data-e="(?:cmpsave|cmpprev|cmpnext|cmppage|cmpstatus|cmpleftempty|cmprightempty)"/.test(code)
 	&& !/pdfSaveCompareLocal/.test(code) && !/保存译文</.test(code));
-ok('对照页支持连续滚动与左右同步滚动',
-	/pdfBuildCompareStack/.test(code) && /pdfUpdateVisiblePages/.test(code) && /pdfOnCompareScroll/.test(code)
-	&& /addEventListener\('scroll', \(\) => pdfOnCompareScroll\(st, 'L'\)\)/.test(code)
-	&& /addEventListener\('scroll', \(\) => pdfOnCompareScroll\(st, 'R'\)\)/.test(code)
-	&& /\.tpz-ov \.tpz-cmpstack \{ display:flex; flex-direction:column;/.test(code)
-	&& /\.tpz-ov \.tpz-cmppage \{ display:block; width:100%; height:auto;/.test(code));
+ok('对照页直接内嵌完整的 Zotero 原生阅读器',
+	/Zotero\.Reader\.openPreview\(itemID, frame\)/.test(code)
+	&& /mw\.document\.createXULElement\('browser'\)/.test(code)
+	&& /reader\._isReadOnly = \(\) => false/.test(code)
+	&& /preview: false/.test(code)
+	&& /reader\._sidebarOpen = false/.test(code)
+	&& /toggleSidebar\(false\)/.test(code)
+	&& /_tpzCompareEmbedded/.test(code));
+ok('左右原生阅读器同步翻页',
+	/pdfNativeOnPageChange/.test(code) && /updateviewarea/.test(code) && /pdfNativeGoToPage/.test(code)
+	&& /pdfNativeEnsurePage/.test(code));
+ok('对照页不再限制 PDF 绘制像素比', !/Math\.min\(1\.5, window\.devicePixelRatio/.test(code) && /page\.getTextContent\(\)/.test(code));
 ok('对照页移除常驻提示性文字',
 	!/点击「生成译文」按原版式翻译整篇 PDF/.test(code) && !/尚未生成译文/.test(code)
 	&& !/译文已生成，可保存或添加为附件/.test(code) && !/正在加载原文 PDF…/.test(code) && !/译文已生成 · 已添加附件/.test(code));
 ok('左右两栏为等宽并排布局', /\.tpz-ov \.tpz-cmpview \{[^}]*display:grid; grid-template-columns:minmax\(0,1fr\) minmax\(0,1fr\)/.test(code));
-ok('进入对照页自动最大化并加载 PDF', /if \(name === 'compare'\) \{[^}]*toggleMax\(st\)[^}]*pdfEnsureCompareView\(st\)/.test(code) || /if \(name === 'compare'\) \{[\s\S]{0,200}toggleMax\(st\)[\s\S]{0,200}pdfEnsureCompareView\(st\)/.test(code));
-ok('使用 Zotero 阅读器内置 PDF.js 渲染页面', /w\.pdfjsLib/.test(code) && /ctx\.lib\.getDocument\(data\)/.test(code) && /page\.render\(\{canvas: canvas, viewport: vp\}\)/.test(code));
+ok('进入对照页自动最大化并加载 PDF', /if \(name === 'compare'\) \{[\s\S]{0,300}pdfEnsureCompareView\(st\)/.test(code));
+ok('已生成译文自动挂载为 Zotero 附件并打开原生阅读器', /pdfFindTranslationAttachment\(it, cmp\.title\)/.test(code) && /cmp\.transAttachmentID = trans\.id/.test(code));
 ok('调用本地 BabelDOC 排版引擎', /pdf_compare_engine\.py/.test(code) && /Zotero\.Utilities\.Internal\.exec\(python, \[helperPath, '--request', reqPath\]\)/.test(code));
-ok('单一「保存为附件」将译文导入 Zotero 存储并挂到当前文献', /Zotero\.Attachments\.importFromFile\(opts\)/.test(code) && /parentItemID/.test(code) && /保存为附件/.test(code) && !/pdfSaveCompareLocal/.test(code));
+ok('「生成/重新生成」将译文导入 Zotero 存储并挂到当前文献', /Zotero\.Attachments\.importFromFile\(opts\)/.test(code) && /parentItemID/.test(code) && /pdfImportTranslationAttachment\(st, status\.result\)/.test(code) && /译文已自动保存为 Zotero 附件/.test(code) && !/pdfSaveCompareLocal/.test(code));
+ok('重新生成只替换无批注的旧译文，保留有批注的版本', /oldHadAnnotations/.test(code) && /oldItem\.eraseTx\(\)/.test(code) && /oldHadAnnotations \? '译文已生成；旧译文有批注，已保留'/.test(code));
 ok('API Key 通过受限临时请求与配置文件传递', /IOUtils\.setPermissions\(reqPath, 0o600\)/.test(code) && !/--openai-api-key/.test(code) && /openai-api-key = /.test(helper) && /str\(cfg_path\)/.test(helper));
 ok('对照页状态按当前文献重置', /pdfDisposeCompare\(st\._cmp\)/.test(code) && /st\._cmp = pdfNewCompareState\(st\)/.test(code));
 

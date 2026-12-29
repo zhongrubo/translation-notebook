@@ -11,7 +11,7 @@ try { Zotero.debug('[TransRead-Notebook] EVALUATED'); } catch (e) {}
  * ============================================================ */
 
 const PLUGIN_ID = 'zotero-better-translate@zrb.local';
-let ZBT_VERSION = '1.6.77';
+let ZBT_VERSION = '1.6.78';
 const LOG_PREF = 'extensions.zotero.bettertranslate.log';
 const LOG_MAX = 60;
 
@@ -204,8 +204,8 @@ const DEFAULT_FONT_SIZE = 13.5;
 /* 页面显示设置：
    sidePages  = 右侧「译读笔记」可显示的页签（至少保留一个）
    popupPages = 翻译弹窗里除「翻译」之外额外显示的页签 */
-const SIDE_PAGE_ORDER = ['trans', 'fav', 'read'];
-const POPUP_PAGE_ORDER = ['fav', 'read'];
+const SIDE_PAGE_ORDER = ['trans', 'read', 'fav'];
+const POPUP_PAGE_ORDER = ['read', 'fav'];
 function normalizedSidePages(value) {
 	const arr = Array.isArray(value) ? value : SIDE_PAGE_ORDER;
 	const out = SIDE_PAGE_ORDER.filter(k => arr.indexOf(k) >= 0);
@@ -2981,14 +2981,9 @@ collapsible-section.tpz-sec-coll[open] > .tpz-sec-body { flex:1 1 auto !importan
 .tpz-ov .tpz-cmpheadacts { display:inline-flex; align-items:center; gap:6px; flex:none; }
 .tpz-ov .tpz-cmpheadacts .tpz-cmpbtn { height:max(20px, calc(var(--tpz-fs, 13.5px) * 1.45)); min-height:max(20px, calc(var(--tpz-fs, 13.5px) * 1.45));
 	padding:0 8px; font-size:calc(var(--tpz-fs, 13.5px) * 0.82); }
-.tpz-ov .tpz-cmpcanvas { flex:1 1 auto; min-height:0; overflow:auto; padding:8px; display:block;
-	background:#f1f1f3; overscroll-behavior:contain; scrollbar-gutter:stable; }
-.tpz-ov .tpz-cmpstack { display:flex; flex-direction:column; gap:10px; align-items:stretch; cursor:text; }
-.tpz-ov .tpz-cmp-page { position:relative; width:100%; }
-.tpz-ov .tpz-cmppage { display:block; width:100%; height:auto; background:#fff; box-shadow:0 1px 4px rgba(0,0,0,.14); }
-.tpz-ov .tpz-cmp-annot { position:absolute; inset:0; pointer-events:none; overflow:hidden; }
-.tpz-ov .tpz-cmp-hl { position:absolute; background:rgba(64,114,229,.26); border-radius:2px; pointer-events:none; }
-.tpz-ov .tpz-cmp-hl.is-target { background:rgba(64,114,229,.4); }
+.tpz-ov .tpz-cmpcanvas { flex:1 1 auto; min-height:0; overflow:hidden; padding:0; display:block; position:relative;
+	background:#f1f1f3; overscroll-behavior:contain; }
+.tpz-ov .tpz-cmpstack { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; }
 .tpz-ov.tpz-dark .tpz-cmpcanvas { background:#16161a; }
 .tpz-ov.tpz-dark .tpz-cmpcolh { background:rgba(255,255,255,.05); }
 @media (max-width:640px) {
@@ -3246,8 +3241,9 @@ function currentPopupPages() {
 /* 按设置显示/隐藏弹窗页签；「翻译」页始终显示。返回当前可见页签。 */
 function applyPopupTabVisibility(st) {
 	const optional = currentPopupPages();
-	const visible = SIDE_PAGE_ORDER.filter(k => k === 'trans' || optional.indexOf(k) >= 0).concat('compare');
-	const allTabs = SIDE_PAGE_ORDER.concat('compare');
+	const order = ['trans', 'compare', 'read', 'fav'];
+	const visible = order.filter(k => k === 'trans' || k === 'compare' || optional.indexOf(k) >= 0);
+	const allTabs = ['trans', 'read', 'fav', 'compare'];
 	for (const k of allTabs) {
 		const b = st && st.tabBtns && st.tabBtns[k];
 		if (!b) continue;
@@ -3837,70 +3833,6 @@ async function findPdfEnginePython() {
 	}
 	throw new Error('未找到 PDF 排版翻译引擎（BabelDOC）。请安装到 ~/Zotero/transread-pdf-engine/venv，或在插件配置中设置 pdf.enginePython。');
 }
-function pdfjsContextForState(st) {
-	const roots = [];
-	try { if (st && st.win) roots.push(st.win); } catch (e) {}
-	try { if (st && st.doc && st.doc.defaultView) roots.push(st.doc.defaultView); } catch (e) {}
-	const seen = new Set();
-	const walk = (w, depth) => {
-		if (!w || depth > 4 || seen.has(w)) return null;
-		seen.add(w);
-		try {
-			const lib = w.pdfjsLib;
-			if (lib && typeof lib.getDocument === 'function') return { lib, win: w };
-		} catch (e) {}
-		let n = 0;
-		try { n = w.frames ? w.frames.length : 0; } catch (e) {}
-		for (let i = 0; i < n; i++) {
-			try { const r = walk(w.frames[i], depth + 1); if (r) return r; } catch (e) {}
-		}
-		return null;
-	};
-	for (const root of roots) { const ctx = walk(root, 0); if (ctx) return ctx; }
-	throw new Error('当前阅读器的 PDF 引擎不可用');
-}
-async function pdfLoadDocument(st, path) {
-	const ctx = pdfjsContextForState(st);
-	const raw = await IOUtils.read(path);
-	// PDF.js 在阅读器子框架内运行：数据与参数需使用其所在窗口可识别的对象
-	let data = raw;
-	try { data = Components.utils.cloneInto(raw, ctx.win); }
-	catch (e) { data = raw && raw.buffer ? new Uint8Array(raw) : raw; }
-	const task = ctx.lib.getDocument(data);
-	const rawDoc = await task.promise;
-	// 解除 Xray 包装才能访问原型上的 getPage/numPages
-	const doc = (rawDoc && rawDoc.wrappedJSObject) ? rawDoc.wrappedJSObject : rawDoc;
-	// 让 PDF.js 把嵌入字体注册到弹窗所在的阅读器文档，否则画布上的文字会缺字/错位
-	try { if (doc._transport && doc._transport.fontLoader) doc._transport.fontLoader._document = st.doc; } catch (e) {}
-	return doc;
-}
-function pdfTextHelperForState(st) {
-	const ctx = pdfjsContextForState(st);
-	const w = ctx.win.wrappedJSObject || ctx.win;
-	if (!w.__zbtPdfText) {
-		const code = '(function(page) {' +
-			'return page.getTextContent().then(function(tc) {' +
-			'var lib = window.pdfjsLib;' +
-			'var vp = page.getViewport({scale: 1});' +
-			'var items = [];' +
-			'for (var i = 0; i < tc.items.length; i++) {' +
-			'var it = tc.items[i];' +
-			'var str = (typeof it.str === "string") ? it.str : "";' +
-			'if (!str.length) { if (it.hasEOL) items.push({t:"",x:0,y:0,w:0,h:0,eol:true}); continue; }' +
-			'var tx = lib.Util.transform(vp.transform, it.transform);' +
-			'var fh = Math.hypot(tx[2], tx[3]);' +
-			'var left = tx[4];' +
-			'var top = tx[5] - fh;' +
-			'var wdt = it.width || 0;' +
-			'items.push({t:str, x:left / vp.width, y:top / vp.height, w:wdt / vp.width, h:fh / vp.height, eol:!!it.hasEOL});' +
-			'}' +
-			'return JSON.stringify({width: vp.width, height: vp.height, items: items});' +
-			'});' +
-			'})';
-		w.__zbtPdfText = w.eval(code);
-	}
-	return w.__zbtPdfText;
-}
 function pdfTextModelFromData(data) {
 	let text = '';
 	const chars = [];
@@ -3923,40 +3855,6 @@ function pdfTextModelFromData(data) {
 		}
 	}
 	return { text, chars };
-}
-async function pdfPageTextModel(st, side, pageNo) {
-	const cmp = st && st._cmp;
-	if (!cmp) throw new Error('对照页未初始化');
-	const doc = side === 'L' ? cmp.origDoc : cmp.transDoc;
-	if (!doc) throw new Error('PDF 文本尚未加载');
-	const cacheKey = side === 'L' ? 'textCacheL' : 'textCacheR';
-	if (!cmp[cacheKey]) cmp[cacheKey] = new Map();
-	if (cmp[cacheKey].has(pageNo)) return cmp[cacheKey].get(pageNo);
-	const seq = cmp['buildSeq' + side];
-	const p = (async () => {
-		const rawPage = await doc.getPage(pageNo);
-		const page = (rawPage && rawPage.wrappedJSObject) ? rawPage.wrappedJSObject : rawPage;
-		const helper = pdfTextHelperForState(st);
-		const json = await helper(page);
-		if (st._cmp !== cmp || cmp['buildSeq' + side] !== seq) throw new Error('PDF 已更新');
-		return pdfTextModelFromData(JSON.parse(json));
-	})();
-	cmp[cacheKey].set(pageNo, p);
-	try { return await p; } catch (e) { cmp[cacheKey].delete(pageNo); throw e; }
-}
-function pdfHitChar(model, rx, ry) {
-	if (!model || !model.chars) return -1;
-	let best = -1, bestD = Infinity;
-	for (let i = 0; i < model.chars.length; i++) {
-		const b = model.chars[i].box;
-		if (!b) continue;
-		const dx = rx < b.x ? b.x - rx : (rx > b.x + b.w ? rx - (b.x + b.w) : 0);
-		const dy = ry < b.y ? b.y - ry : (ry > b.y + b.h ? ry - (b.y + b.h) : 0);
-		if (dx === 0 && dy === 0) return i;
-		const d = dx * dx + dy * dy;
-		if (d < bestD) { bestD = d; best = i; }
-	}
-	return bestD <= 0.0016 ? best : -1;
 }
 function pdfLocateMatch(text, match) {
 	const full = String(text || '');
@@ -3981,19 +3879,142 @@ function pdfLocateMatch(text, match) {
 	if (idx < 0 || !b.out.length) return null;
 	return [a.map[idx], a.map[idx + b.out.length - 1]];
 }
-function pdfClearHighlights(st, side) {
-	const stack = side === 'L' ? st.cmpLeft : st.cmpRight;
-	if (!stack) return;
-	try { stack.querySelectorAll('.tpz-cmp-hl').forEach(el => el.remove()); } catch (e) {}
+function pdfNativeMainWindow(st) {
+	try {
+		const readerWindow = st && st.doc && st.doc.defaultView;
+		if (readerWindow) {
+			const e = Services.wm.getEnumerator('navigator:browser');
+			while (e.hasMoreElements()) {
+				const w = e.getNext();
+				try {
+					for (const b of w.document.querySelectorAll('browser')) {
+						try { if (b.contentWindow === readerWindow) return w; } catch (e2) {}
+					}
+				} catch (e2) {}
+			}
+		}
+	} catch (e) {}
+	try {
+		const w = Services.wm.getMostRecentWindow('navigator:browser');
+		if (w && w.document && w.document.createXULElement) return w;
+	} catch (e) {}
+	try {
+		const w = Zotero.getMainWindow();
+		if (w && w.document && w.document.createXULElement) return w;
+	} catch (e) {}
+	throw new Error('未找到 Zotero 主窗口');
 }
-function pdfDrawHighlights(st, side, pageNo, model, start, end, cls) {
-	if (!model || start < 0 || end < 0) return;
+async function pdfWaitNativeFrame(frame) {
+	const start = Date.now();
+	while (Date.now() - start < 20000) {
+		try {
+			const w = frame.contentWindow;
+			if (w && w.wrappedJSObject && w.wrappedJSObject.createReader) return w;
+		} catch (e) {}
+		await Zotero.Promise.delay(50);
+	}
+	throw new Error('Zotero 原生阅读器加载超时');
+}
+function pdfNativeReaderView(reader) {
+	if (!reader) return null;
+	try {
+		const inst = reader._internalReader;
+		const view = inst && inst._primaryView;
+		const win = view && view._iframeWindow;
+		if (!win) return null;
+		return { inst, view, win, w: win.wrappedJSObject || win };
+	} catch (e) { return null; }
+}
+function pdfNativeTextHelperForReader(reader) {
+	const view = pdfNativeReaderView(reader);
+	if (!view) throw new Error('Zotero 原生阅读器尚未就绪');
+	const w = view.w;
+	if (!w.__zbtNativeText) {
+		const code = '(function(page) {' +
+			'return page.getTextContent().then(function(tc) {' +
+			'var lib = window.pdfjsLib;' +
+			'var vp = page.getViewport({scale: 1});' +
+			'var items = [];' +
+			'for (var i = 0; i < tc.items.length; i++) {' +
+			'var it = tc.items[i];' +
+			'var str = (typeof it.str === "string") ? it.str : "";' +
+			'if (!str.length) { if (it.hasEOL) items.push({t:"",x:0,y:0,w:0,h:0,eol:true}); continue; }' +
+			'var tx = lib.Util.transform(vp.transform, it.transform);' +
+			'var fh = Math.hypot(tx[2], tx[3]);' +
+			'var left = tx[4];' +
+			'var top = tx[5] - fh;' +
+			'var wdt = it.width || 0;' +
+			'items.push({t:str, x:left / vp.width, y:top / vp.height, w:wdt / vp.width, h:fh / vp.height, eol:!!it.hasEOL});' +
+			'}' +
+			'return JSON.stringify({width: vp.width, height: vp.height, items: items});' +
+			'});' +
+			'})';
+		w.__zbtNativeText = w.eval(code);
+	}
+	return w.__zbtNativeText;
+}
+async function pdfNativePageTextModel(st, side, pageNo) {
+	const cmp = st && st._cmp;
+	if (!cmp) throw new Error('对照页未初始化');
+	const reader = side === 'L' ? cmp.origReader : cmp.transReader;
+	if (!reader) throw new Error('PDF 阅读器尚未加载');
+	const cacheKey = 'textCache' + side;
+	if (!cmp[cacheKey]) cmp[cacheKey] = new Map();
+	if (cmp[cacheKey].has(pageNo)) return cmp[cacheKey].get(pageNo);
+	const p = (async () => {
+		const view = pdfNativeReaderView(reader);
+		if (!view) throw new Error('Zotero 原生阅读器尚未就绪');
+		const w = view.w;
+		const pdfDoc = w.PDFViewerApplication && w.PDFViewerApplication.pdfDocument;
+		if (!pdfDoc) throw new Error('PDF 文档尚未加载');
+		const rawPage = await pdfDoc.getPage(pageNo);
+		const page = (rawPage && rawPage.wrappedJSObject) ? rawPage.wrappedJSObject : rawPage;
+		const helper = pdfNativeTextHelperForReader(reader);
+		const json = await helper(page);
+		if (st._cmp !== cmp) throw new Error('PDF 已更新');
+		return pdfTextModelFromData(JSON.parse(json));
+	})();
+	cmp[cacheKey].set(pageNo, p);
+	try { return await p; } catch (e) { cmp[cacheKey].delete(pageNo); throw e; }
+}
+function pdfNativeInjectHighlightStyle(reader) {
+	const view = pdfNativeReaderView(reader);
+	if (!view) return null;
+	const doc = view.win.document;
+	if (doc.getElementById('tpz-native-hl-style')) return doc;
+	const style = doc.createElement('style');
+	style.id = 'tpz-native-hl-style';
+	style.textContent = '.tpz-native-hl { position:absolute; inset:0; pointer-events:none; overflow:hidden; z-index:4; }' +
+		'.tpz-native-hlrect { position:absolute; background:rgba(64,114,229,.26); border-radius:2px; pointer-events:none; }' +
+		'.tpz-native-hlrect.is-target { background:rgba(64,114,229,.4); }';
+	(doc.head || doc.documentElement).appendChild(style);
+	return doc;
+}
+function pdfNativePageElement(reader, pageNo) {
+	const view = pdfNativeReaderView(reader);
+	if (!view) return null;
+	const doc = view.win.document;
+	return doc.querySelector('.page[data-page-number="' + pageNo + '"]') ||
+		doc.querySelector('.page[data-page="' + pageNo + '"]');
+}
+function pdfNativeClearHighlightVisuals(reader) {
+	const view = pdfNativeReaderView(reader);
+	if (!view) return;
+	try { view.win.document.querySelectorAll('.tpz-native-hl').forEach(el => el.remove()); } catch (e) {}
+}
+function pdfNativeDrawHighlights(st, side, pageNo, model, start, end, cls) {
+	const cmp = st && st._cmp;
+	if (!cmp || !model || start < 0 || end < 0) return false;
+	const reader = side === 'L' ? cmp.origReader : cmp.transReader;
+	if (!reader) return false;
 	if (start > end) { const t = start; start = end; end = t; }
-	const stack = side === 'L' ? st.cmpLeft : st.cmpRight;
-	const pageEl = stack && stack.children[pageNo - 1];
-	const annot = pageEl && pageEl.querySelector('.tpz-cmp-annot');
-	if (!annot) return;
-	try { annot.querySelectorAll('.tpz-cmp-hl').forEach(el => el.remove()); } catch (e) {}
+	cmp['hl' + side] = { pageNo, model, start, end, cls: cls || 'is-source' };
+	pdfNativeClearHighlightVisuals(reader);
+	const pageEl = pdfNativePageElement(reader, pageNo);
+	const doc = pageEl && pdfNativeInjectHighlightStyle(reader);
+	if (!pageEl || !doc) return false;
+	const layer = doc.createElement('div');
+	layer.className = 'tpz-native-hl';
 	const blocks = [];
 	let cur = null;
 	const flush = () => { if (cur) { blocks.push(cur); cur = null; } };
@@ -4011,242 +4032,448 @@ function pdfDrawHighlights(st, side, pageNo, model, start, end, cls) {
 	}
 	flush();
 	for (const b of blocks) {
-		const d = st.doc.createElement('div');
-		d.className = 'tpz-cmp-hl ' + (cls || 'is-source');
+		const d = doc.createElement('div');
+		d.className = 'tpz-native-hlrect ' + (cls || 'is-source');
 		d.style.left = (b.x * 100) + '%';
 		d.style.top = (b.y * 100) + '%';
 		d.style.width = (b.w * 100) + '%';
 		d.style.height = (b.h * 100) + '%';
-		annot.appendChild(d);
+		layer.appendChild(d);
 	}
+	pageEl.appendChild(layer);
+	return true;
 }
-async function pdfBeginSelection(st, ev) {
-	const cmp = st && st._cmp;
-	if (!cmp || st.tab !== 'compare' || !st.cmpLeft || !cmp.origDoc) return;
-	const pageEl = ev.target && ev.target.closest ? ev.target.closest('.tpz-cmp-page') : null;
-	if (!pageEl) return;
-	const pageNo = Number(pageEl.dataset.page) || 0;
-	const canvas = pageEl.querySelector('canvas');
-	if (!pageNo || !canvas) return;
-	ev.preventDefault();
-	cmp.selSeq = (cmp.selSeq || 0) + 1;
-	const seq = cmp.selSeq;
-	cmp._drag = null;
-	pdfClearHighlights(st, 'L');
-	pdfClearHighlights(st, 'R');
-	let model = null;
-	try { model = await pdfPageTextModel(st, 'L', pageNo); } catch (e) { return; }
-	if (cmp.selSeq !== seq || st.tab !== 'compare') return;
-	const pt = (e) => {
-		const r = canvas.getBoundingClientRect();
-		return { x: r.width ? (e.clientX - r.left) / r.width : 0, y: r.height ? (e.clientY - r.top) / r.height : 0 };
-	};
-	const p0 = pt(ev);
-	const first = pdfHitChar(model, p0.x, p0.y);
-	if (first < 0) return;
-	const drag = { pageNo, canvas, model, start: first, end: first, seq };
-	cmp._drag = drag;
-	pdfDrawHighlights(st, 'L', pageNo, model, first, first, 'is-source');
-	const mv = (e) => {
-		if (cmp._drag !== drag) return;
-		const p = pt(e);
-		const i = pdfHitChar(model, p.x, p.y);
-		if (i < 0 || i === drag.end) return;
-		drag.end = i;
-		pdfDrawHighlights(st, 'L', pageNo, model, Math.min(drag.start, drag.end), Math.max(drag.start, drag.end), 'is-source');
-		pdfClearHighlights(st, 'R');
-	};
-	const up = () => {
-		try { st.doc.removeEventListener('mousemove', mv, true); } catch (e) {}
-		try { st.doc.removeEventListener('mouseup', up, true); } catch (e) {}
-		try { st.doc.removeEventListener('pointercancel', up, true); } catch (e) {}
-		if (cmp._drag !== drag) return;
-		cmp._drag = null;
-		if (drag.start < 0 || drag.end < 0) return;
-		const a = Math.min(drag.start, drag.end), b = Math.max(drag.start, drag.end);
-		pdfAlignSelection(st, pageNo, a, b, seq).catch(e => { try { logErr('pdf-align', e); } catch (e2) {} });
-	};
+function pdfNativePage(reader) {
+	const view = pdfNativeReaderView(reader);
+	const viewer = view && view.w.PDFViewerApplication && view.w.PDFViewerApplication.pdfViewer;
+	return viewer ? Number(viewer.currentPageNumber) || 0 : 0;
+}
+function pdfNativeGoToPage(reader, pageNo) {
+	const view = pdfNativeReaderView(reader);
+	if (!view) return false;
+	const app = view.w.PDFViewerApplication;
+	const viewer = app && app.pdfViewer;
+	const n = Number(pageNo) || 1;
 	try {
-		st.doc.addEventListener('mousemove', mv, true);
-		st.doc.addEventListener('mouseup', up, true);
+		if (viewer) {
+			const target = Math.max(1, Math.min(Number(viewer.pagesCount) || 1, n));
+			if (Number(viewer.currentPageNumber) !== target) viewer.currentPageNumber = target;
+			return true;
+		}
 	} catch (e) {}
+	try {
+		if (reader && typeof reader.navigate === 'function') {
+			reader.navigate({ pageIndex: Math.max(0, n - 1) });
+			return true;
+		}
+	} catch (e) {}
+	return false;
 }
-async function pdfAlignSelection(st, pageNo, start, end, seq) {
+async function pdfNativeEnsurePage(st, side, pageNo) {
 	const cmp = st && st._cmp;
-	if (!cmp || !cmp.transDoc) return;
-	const modelL = await pdfPageTextModel(st, 'L', pageNo);
-	const src = modelL.text.slice(start, end + 1).replace(/\s+/g, ' ').trim();
+	if (!cmp) return null;
+	const reader = side === 'L' ? cmp.origReader : cmp.transReader;
+	if (!reader) return null;
+	pdfNativeGoToPage(reader, pageNo);
+	const start = Date.now();
+	while (Date.now() - start < 2500) {
+		const el = pdfNativePageElement(reader, pageNo);
+		if (el) return el;
+		await Zotero.Promise.delay(40);
+	}
+	return pdfNativePageElement(reader, pageNo);
+}
+function pdfNativeOnPageChange(st, side, pageNo) {
+	const cmp = st && st._cmp;
+	if (!cmp || !pageNo) return;
+	const other = side === 'L' ? cmp.transReader : cmp.origReader;
+	if (!other) return;
+	const now = Date.now();
+	if (cmp._pageSync && cmp._pageSync.side !== side && now - cmp._pageSync.t < 450) return;
+	cmp._pageSync = { side, page: pageNo, t: now };
+	if (pdfNativePage(other) !== pageNo) pdfNativeGoToPage(other, pageNo);
+}
+async function pdfNativeHandleSelection(st, side, pageNo, text) {
+	const cmp = st && st._cmp;
+	if (!cmp || !cmp.transReader) return;
+	const now = Date.now();
+	const key = side + '\u0001' + pageNo + '\u0001' + text;
+	if (cmp._lastSelText === key && now - (cmp._lastSelAt || 0) < 600) return;
+	cmp._lastSelText = key;
+	cmp._lastSelAt = now;
+	const seq = ++cmp.selSeq;
+	const src = String(text || '').replace(/\s+/g, ' ').trim();
 	if (!src) return;
-	let modelR;
-	try { modelR = await pdfPageTextModel(st, 'R', pageNo); } catch (e) { return; }
-	const cfg = loadSettings();
-	if (!cfg.ai || !cfg.ai.base || !cfg.ai.model) return;
+	try {
+		const modelL = await pdfNativePageTextModel(st, 'L', pageNo);
+		const srcRange = pdfLocateMatch(modelL.text, src);
+		if (srcRange) pdfNativeDrawHighlights(st, 'L', pageNo, modelL, srcRange[0], srcRange[1], 'is-source');
+	} catch (e) {}
+	let cfg = null;
+	try { cfg = loadSettings(); } catch (e) {}
+	if (!cfg || !cfg.ai || !cfg.ai.base || !cfg.ai.model) return;
+	try { pdfNativeGoToPage(cmp.transReader, pageNo); } catch (e) {}
+	let modelR = null;
+	try { modelR = await pdfNativePageTextModel(st, 'R', pageNo); } catch (e) { return; }
 	let match = '';
-	try { match = await aiAlignSelection(src, modelR.text, cfg); } catch (e) {
-		if (st._cmp === cmp && cmp.selSeq === seq) flash(st, '对齐失败：' + ((e && e.message) || e));
+	try {
+		match = await aiAlignSelection(src, modelR.text, cfg);
+	} catch (e) {
+		if (st._cmp === cmp && cmp.selSeq === seq) {
+			try { flash(st, '对齐失败：' + ((e && e.message) || e)); } catch (e2) {}
+		}
 		return;
 	}
 	if (st._cmp !== cmp || cmp.selSeq !== seq) return;
-	if (!match) { flash(st, '未找到对应的译文片段'); return; }
+	if (!match) { try { flash(st, '未找到对应的译文片段'); } catch (e) {} return; }
 	const range = pdfLocateMatch(modelR.text, match);
-	if (!range) { flash(st, '未找到对应的译文片段'); return; }
-	pdfDrawHighlights(st, 'R', pageNo, modelR, range[0], range[1], 'is-target');
+	if (!range) { try { flash(st, '未找到对应的译文片段'); } catch (e) {} return; }
+	await pdfNativeEnsurePage(st, 'R', pageNo);
+	if (st._cmp !== cmp || cmp.selSeq !== seq) return;
+	pdfNativeDrawHighlights(st, 'R', pageNo, modelR, range[0], range[1], 'is-target');
 }
-
-function pdfNewCompareState(st) {
-	return {
-		itemId: Number(st.itemId) || 0, title: st.itemTitle || '', pdfPath: '', parentId: 0,
-		origDoc: null, transDoc: null, pageCount: 0, loading: null,
-		busy: false, stage: '', resultPath: '', error: '', attached: false, attachedItemID: 0,
-		localPath: '', builtL: false, builtR: false, buildSeqL: 0, buildSeqR: 0,
-		renderedL: new Set(), renderedR: new Set(), syncLock: false, scrollRafL: 0, scrollRafR: 0,
-		selSeq: 0, _drag: null, textCacheL: new Map(), textCacheR: new Map()
-	};
-}
-function pdfDisposeCompare(cmp) {
-	if (!cmp) return;
-	for (const k of ['scrollRafL', 'scrollRafR']) {
-		try { if (cmp[k]) cancelAnimationFrame(cmp[k]); } catch (e) {}
-		cmp[k] = 0;
+function pdfNativeAttachHooks(st, side, reader) {
+	const cmp = st && st._cmp;
+	if (!cmp || !reader) return;
+	const view = pdfNativeReaderView(reader);
+	if (!view) return;
+	const app = view.w.PDFViewerApplication;
+	const win = view.win;
+	const doc = win.document;
+	if (cmp.hookCleanup && cmp.hookCleanup[side]) {
+		for (const fn of cmp.hookCleanup[side].splice(0)) { try { fn(); } catch (e) {} }
 	}
-	for (const k of ['origDoc', 'transDoc']) {
-		try { if (cmp[k]) cmp[k].destroy(); } catch (e) {}
-		cmp[k] = null;
+	if (!cmp.hookCleanup) cmp.hookCleanup = { L: [], R: [] };
+	if (!cmp.hookCleanup[side]) cmp.hookCleanup[side] = [];
+	if (side === 'L') {
+		const checkSelection = () => {
+			if (st._cmp !== cmp || !st.ovVisible || st.tab !== 'compare') return;
+			if (!cmp.transReader) return;
+			let sel = null;
+			try { sel = win.getSelection(); } catch (e) { return; }
+			if (!sel || sel.isCollapsed || !sel.rangeCount) return;
+			let range = null;
+			try { range = sel.getRangeAt(0); } catch (e) { return; }
+			let node = range.startContainer;
+			if (node && node.nodeType === 3) node = node.parentElement;
+			if (!node || !node.closest || !node.closest('.textLayer')) return;
+			const text = String(sel).replace(/\s+/g, ' ').trim();
+			if (!text) return;
+			try {
+				const tool = reader._internalReader && reader._internalReader._state && reader._internalReader._state.tool;
+				const tt = tool && (tool.type || tool);
+				if (tt && tt !== 'pointer' && tt !== 'hand') return;
+			} catch (e) {}
+			const pageEl = node.closest('.page');
+			const pageNo = Number(pageEl && (pageEl.getAttribute('data-page-number') || (pageEl.dataset && pageEl.dataset.pageNumber))) || 1;
+			pdfNativeHandleSelection(st, side, pageNo, text).catch(e => { try { logErr('pdf-align', e); } catch (e2) {} });
+		};
+		const schedule = (ev) => {
+			if (ev && ev.type === 'mouseup' && ev.button !== 0) return;
+			if (ev && ev.target && ev.target.closest && !ev.target.closest('.textLayer')) return;
+			if (cmp._selTimer) clearTimeout(cmp._selTimer);
+			cmp._selTimer = setTimeout(checkSelection, 80);
+		};
+		doc.addEventListener('mouseup', schedule, true);
+		doc.addEventListener('keyup', schedule, true);
+		cmp.hookCleanup[side].push(() => {
+			try { doc.removeEventListener('mouseup', schedule, true); } catch (e) {}
+			try { doc.removeEventListener('keyup', schedule, true); } catch (e) {}
+			if (cmp._selTimer) { clearTimeout(cmp._selTimer); cmp._selTimer = 0; }
+		});
 	}
-	cmp.renderedL = new Set();
-	cmp.renderedR = new Set();
-	cmp.builtL = false;
-	cmp.builtR = false;
-	cmp.selSeq = (cmp.selSeq || 0) + 1;
-	cmp._drag = null;
-	cmp.textCacheL = new Map();
-	cmp.textCacheR = new Map();
-}
-function pdfClearCompareStack(st, side) {
-	const cmp = st && st._cmp;
-	if (!cmp) return;
-	const stack = side === 'L' ? st.cmpLeft : st.cmpRight;
-	cmp['buildSeq' + side] = (cmp['buildSeq' + side] || 0) + 1;
-	cmp['built' + side] = false;
-	cmp['rendered' + side] = new Set();
-	cmp['textCache' + side] = new Map();
-	try { if (stack) stack.replaceChildren(); } catch (e) {}
-}
-async function pdfBuildCompareStack(st, side) {
-	const cmp = st && st._cmp;
-	if (!cmp) return;
-	const doc = side === 'L' ? cmp.origDoc : cmp.transDoc;
-	const stack = side === 'L' ? st.cmpLeft : st.cmpRight;
-	const wrap = side === 'L' ? st.cmpWrapL : st.cmpWrapR;
-	if (!stack || !wrap) return;
-	pdfClearCompareStack(st, side);
-	if (!doc) return;
-	const seq = cmp['buildSeq' + side];
-	const n = doc.numPages || 0;
-	for (let i = 1; i <= n; i++) {
-		if (cmp['buildSeq' + side] !== seq || !stack.isConnected) return;
-		const pageEl = st.doc.createElement('div');
-		pageEl.className = 'tpz-cmp-page';
-		pageEl.dataset.page = String(i);
-		const cv = st.doc.createElement('canvas');
-		cv.className = 'tpz-cmppage';
-		cv.dataset.page = String(i);
-		cv.dataset.side = side;
-		// 先用纸张比例占位，渲染后由 PDF.js 更新为真实尺寸；避免空白内容造成高度跳动
-		cv.width = 700;
-		cv.height = 990;
-		const annot = st.doc.createElement('div');
-		annot.className = 'tpz-cmp-annot';
-		pageEl.appendChild(cv);
-		pageEl.appendChild(annot);
-		stack.appendChild(pageEl);
-	}
-	if (cmp['buildSeq' + side] !== seq) return;
-	cmp['built' + side] = true;
-	pdfSyncCompareScroll(st, 'L');
-	pdfUpdateVisiblePages(st, side);
-}
-function pdfSyncCompareScroll(st, fromSide) {
-	const cmp = st && st._cmp;
-	if (!cmp || !cmp.builtL || !cmp.builtR || cmp.syncLock) return;
-	const from = fromSide === 'L' ? st.cmpWrapL : st.cmpWrapR;
-	const to = fromSide === 'L' ? st.cmpWrapR : st.cmpWrapL;
-	if (!from || !to) return;
-	const maxF = from.scrollHeight - from.clientHeight;
-	const maxT = to.scrollHeight - to.clientHeight;
-	const ratio = maxF > 0 ? from.scrollTop / maxF : 0;
-	cmp.syncLock = true;
-	try { to.scrollTop = Math.max(0, Math.min(maxT, Math.round(ratio * maxT))); } catch (e) {}
-	cmp.syncLock = false;
-}
-function pdfOnCompareScroll(st, side) {
-	const cmp = st && st._cmp;
-	if (!cmp) return;
-	if (!cmp.syncLock) pdfSyncCompareScroll(st, side);
-	const key = 'scrollRaf' + side;
-	if (cmp[key]) return;
-	const win = st.win || (st.doc && st.doc.defaultView);
-	const raf = (win && win.requestAnimationFrame)
-		? win.requestAnimationFrame.bind(win)
-		: (fn) => setTimeout(fn, 16);
-	cmp[key] = raf(() => {
-		cmp[key] = 0;
-		try { pdfUpdateVisiblePages(st, side); } catch (e) {}
-	});
-}
-function pdfUpdateVisiblePages(st, side) {
-	const cmp = st && st._cmp;
-	if (!cmp) return;
-	const doc = side === 'L' ? cmp.origDoc : cmp.transDoc;
-	const stack = side === 'L' ? st.cmpLeft : st.cmpRight;
-	const wrap = side === 'L' ? st.cmpWrapL : st.cmpWrapR;
-	if (!doc || !stack || !wrap || !cmp['built' + side]) return;
-	const wr = wrap.getBoundingClientRect();
-	if (wr.height <= 0) return;
-	const margin = wr.height * 0.9;
-	const rendered = cmp['rendered' + side];
-	const pages = stack.children;
-	for (let i = 0; i < pages.length; i++) {
-		const pageEl = pages[i];
-		const cv = pageEl.querySelector ? pageEl.querySelector('canvas') : pageEl;
-		const r = (cv || pageEl).getBoundingClientRect();
-		if (r.bottom < wr.top - margin || r.top > wr.bottom + margin) continue;
-		const pageNo = i + 1;
-		if (rendered.has(pageNo)) continue;
-		rendered.add(pageNo);
-		pdfRenderStackPage(st, side, pageNo).catch(e => {
-			rendered.delete(pageNo);
-			try { logErr('pdf-render', e); } catch (e2) {}
+	if (app && app.eventBus) {
+		const onView = (ev) => {
+			try {
+				const p = (ev && ev.location && ev.location.pageNumber) || Number(app.pdfViewer.currentPageNumber) || 0;
+				if (p) pdfNativeOnPageChange(st, side, p);
+			} catch (e) {}
+		};
+		const onRendered = (ev) => {
+			const p = Number(ev && ev.pageNumber) || 0;
+			if (!p) return;
+			const spec = cmp['hl' + side];
+			if (spec && spec.pageNo === p) {
+				pdfNativeDrawHighlights(st, side, p, spec.model, spec.start, spec.end, spec.cls);
+			}
+		};
+		app.eventBus.on('updateviewarea', onView);
+		app.eventBus.on('pagerendered', onRendered);
+		cmp.hookCleanup[side].push(() => {
+			try { app.eventBus.off('updateviewarea', onView); } catch (e) {}
+			try { app.eventBus.off('pagerendered', onRendered); } catch (e) {}
 		});
 	}
 }
-async function pdfRenderStackPage(st, side, pageNo) {
+function pdfNativeDestroyReader(reader, frame) {
+	try {
+		const view = pdfNativeReaderView(reader);
+		const inst = view && view.inst;
+		if (inst && typeof inst.destroy === 'function') inst.destroy();
+	} catch (e) {}
+	try { if (reader && typeof reader.uninit === 'function') reader.uninit(); } catch (e) {}
+	try { if (frame && frame.remove) frame.remove(); } catch (e) {}
+}
+function pdfDisposeCompare(cmp) {
+	if (!cmp) return;
+	if (cmp._selTimer) { try { clearTimeout(cmp._selTimer); } catch (e) {} cmp._selTimer = 0; }
+	if (cmp.hookCleanup) {
+		for (const side of ['L', 'R']) {
+			for (const fn of (cmp.hookCleanup[side] || []).splice(0)) { try { fn(); } catch (e) {} }
+		}
+	}
+	for (const side of ['L', 'R']) {
+		cmp['mountSeq' + side] = (cmp['mountSeq' + side] || 0) + 1;
+		const camel = side === 'L' ? 'orig' : 'trans';
+		pdfNativeDestroyReader(cmp[camel + 'Reader'], cmp[camel + 'Frame']);
+		cmp[camel + 'Reader'] = null;
+		cmp[camel + 'Frame'] = null;
+		cmp['textCache' + side] = new Map();
+		cmp['hl' + side] = null;
+	}
+	cmp.hookCleanup = { L: [], R: [] };
+	cmp._pageSync = null;
+	cmp._mountingL = null;
+	cmp._mountingR = null;
+	cmp.selSeq = (cmp.selSeq || 0) + 1;
+}
+function pdfNewCompareState(st) {
+	return {
+		itemId: Number(st.itemId) || 0, title: st.itemTitle || '', pdfPath: '', parentId: 0,
+		loading: null, _discovering: false, busy: false, stage: '', resultPath: '', error: '',
+		attached: false, attachedItemID: 0, transAttachmentID: 0,
+		origReader: null, transReader: null, origFrame: null, transFrame: null,
+		mountSeqL: 0, mountSeqR: 0, hookCleanup: { L: [], R: [] },
+		textCacheL: new Map(), textCacheR: new Map(), hlL: null, hlR: null,
+		_pageSync: null, _lastSelText: '', _lastSelAt: 0, _selTimer: 0, selSeq: 0,
+		_mountingL: null, _mountingR: null
+	};
+}
+function pdfUnmountNativeReader(st, side) {
 	const cmp = st && st._cmp;
 	if (!cmp) return;
-	const doc = side === 'L' ? cmp.origDoc : cmp.transDoc;
-	const stack = side === 'L' ? st.cmpLeft : st.cmpRight;
-	if (!doc || !stack) return;
-	const seq = cmp['buildSeq' + side];
-	const pageEl = stack.children[pageNo - 1];
-	const canvas = pageEl && pageEl.querySelector ? pageEl.querySelector('canvas') : null;
-	if (!canvas || !cmp['built' + side]) return;
-	const rawPage = await doc.getPage(pageNo);
-	const page = (rawPage && rawPage.wrappedJSObject) ? rawPage.wrappedJSObject : rawPage;
-	if (st._cmp !== cmp || cmp['buildSeq' + side] !== seq || !canvas.isConnected) return;
-	if (!canvas.parentElement || canvas.parentElement.clientWidth <= 0) {
-		cmp['rendered' + side].delete(pageNo);
-		return;
+	cmp['mountSeq' + side] = (cmp['mountSeq' + side] || 0) + 1;
+	if (cmp._selTimer) { try { clearTimeout(cmp._selTimer); } catch (e) {} cmp._selTimer = 0; }
+	if (cmp.hookCleanup && cmp.hookCleanup[side]) {
+		for (const fn of cmp.hookCleanup[side].splice(0)) { try { fn(); } catch (e) {} }
 	}
-	const helper = pdfRenderHelperForState(st);
-	await helper(page, canvas, side + pageNo);
+	const camel = side === 'L' ? 'orig' : 'trans';
+	pdfNativeDestroyReader(cmp[camel + 'Reader'], cmp[camel + 'Frame']);
+	cmp[camel + 'Reader'] = null;
+	cmp[camel + 'Frame'] = null;
+	cmp['textCache' + side] = new Map();
+	cmp['hl' + side] = null;
+	cmp._pageSync = null;
+	try { pdfPositionNativeReaders(st); } catch (e) {}
+}
+function pdfUnmountNativeReaders(st) {
+	if (!st || !st._cmp) return;
+	pdfUnmountNativeReader(st, 'L');
+	pdfUnmountNativeReader(st, 'R');
+}
+function pdfDisposeNativeReader(st, side) { pdfUnmountNativeReader(st, side); }
+async function pdfMountNativeReader(st, side, itemID) {
+	const cmp = st && st._cmp;
+	if (!cmp) throw new Error('对照页未初始化');
+	const seqKey = 'mountSeq' + side;
+	pdfUnmountNativeReader(st, side);
+	const seq = (cmp[seqKey] || 0) + 1;
+	cmp[seqKey] = seq;
+	const camel = side === 'L' ? 'orig' : 'trans';
+	const mw = pdfNativeMainWindow(st);
+	const frame = mw.document.createXULElement('browser');
+	frame.setAttribute('type', 'content');
+	frame.setAttribute('primary', 'true');
+	frame.setAttribute('transparent', 'transparent');
+	frame.setAttribute('tooltip', 'iframeTooltip');
+	frame.setAttribute('src', 'resource://zotero/reader/reader.html');
+	frame.style.cssText = 'position:fixed;left:-20000px;top:-20000px;width:900px;height:700px;border:0;z-index:2147483000;background:#fff;';
+	cmp[camel + 'Frame'] = frame;
+	mw.document.documentElement.appendChild(frame);
+	let reader = null;
+	try {
+		await pdfWaitNativeFrame(frame);
+		if (st._cmp !== cmp || cmp[seqKey] !== seq) { try { frame.remove(); } catch (e) {} return null; }
+		reader = await Zotero.Reader.openPreview(itemID, frame);
+		reader._tpzCompareEmbedded = true;
+		reader._sidebarOpen = false;
+		reader._sidebarWidth = 240;
+		reader._contextPaneOpen = false;
+		reader._bottomPlaceholderHeight = 0;
+		reader._showContextPaneToggle = false;
+		const baseProto = Object.getPrototypeOf(Object.getPrototypeOf(reader));
+		reader._isReadOnly = () => false;
+		reader._open = async function (opts) {
+			const ok = await baseProto._open.call(this, Object.assign({}, opts || {}, { preview: false }));
+			if (!ok) return ok;
+			let n = 0;
+			while (!(this._internalReader && this._internalReader._primaryView && this._internalReader._primaryView._iframeWindow) && n < 500) {
+				await Zotero.Promise.delay(10);
+				n++;
+			}
+			await this._internalReader._primaryView.initializedPromise;
+			return ok;
+		};
+		const ok = await reader._open({});
+		if (!ok) throw new Error('无法打开 PDF 附件');
+		const view = pdfNativeReaderView(reader);
+		if (view && view.w.PDFViewerApplication && view.w.PDFViewerApplication.firstPagePromise) {
+			try { await view.w.PDFViewerApplication.firstPagePromise; } catch (e) {}
+		}
+		try { reader._internalReader.toggleSidebar(false); } catch (e) {}
+		if (st._cmp !== cmp || cmp[seqKey] !== seq) {
+			pdfNativeDestroyReader(reader, frame);
+			return null;
+		}
+		cmp[camel + 'Reader'] = reader;
+		pdfNativeAttachHooks(st, side, reader);
+		if (side === 'R' && cmp.origReader) {
+			pdfNativeOnPageChange(st, 'L', pdfNativePage(cmp.origReader) || 1);
+		} else if (side === 'L' && cmp.transReader) {
+			pdfNativeOnPageChange(st, 'R', pdfNativePage(cmp.transReader) || 1);
+		}
+		pdfPositionNativeReaders(st);
+		setTimeout(() => {
+			try {
+				if (st._cmp !== cmp || cmp[camel + 'Reader'] !== reader) return;
+				const live = pdfNativeReaderView(reader);
+				const viewer = live && live.w.PDFViewerApplication && live.w.PDFViewerApplication.pdfViewer;
+				if (viewer) viewer.currentScaleValue = 'page-height';
+			} catch (e) {}
+		}, 120);
+		return reader;
+	} catch (e) {
+		if (cmp[camel + 'Reader'] === reader) cmp[camel + 'Reader'] = null;
+		if (cmp[camel + 'Frame'] === frame) cmp[camel + 'Frame'] = null;
+		pdfNativeDestroyReader(reader, frame);
+		throw e;
+	}
+}
+function pdfPositionNativeReaders(st) {
+	const cmp = st && st._cmp;
+	if (!cmp) return;
+	const show = !!(st.ovEl && st.ovVisible && st.tab === 'compare');
+	for (const side of ['L', 'R']) {
+		const camel = side === 'L' ? 'orig' : 'trans';
+		const frame = cmp[camel + 'Frame'];
+		if (!frame) continue;
+		const host = side === 'L' ? st.cmpWrapL : st.cmpWrapR;
+		if (!show || !host) { try { frame.hidden = true; } catch (e) {} continue; }
+		let hr = null;
+		try { hr = host.getBoundingClientRect(); } catch (e) {}
+		if (!hr || hr.width < 10 || hr.height < 10) { try { frame.hidden = true; } catch (e) {} continue; }
+		let ox = 0, oy = 0;
+		try {
+			const mw = frame.ownerDocument.defaultView;
+			let outer = null;
+			try {
+				const w = st.doc && st.doc.defaultView;
+				if (w && w.frameElement) outer = w.frameElement;
+			} catch (e) {}
+			if (!outer) {
+				try {
+					const list = mw.document.querySelectorAll('browser');
+					for (const b of list) {
+						try { if (b.contentWindow === (st.doc && st.doc.defaultView)) { outer = b; break; } } catch (e) {}
+					}
+				} catch (e) {}
+			}
+			if (outer) {
+				const r = outer.getBoundingClientRect();
+				ox = r.left; oy = r.top;
+			} else {
+				try {
+					const rw = st.doc && st.doc.defaultView;
+					if (rw) {
+						ox = Number(rw.mozInnerScreenX) - Number(mw.mozInnerScreenX || mw.screenX) || 0;
+						oy = Number(rw.mozInnerScreenY) - Number(mw.mozInnerScreenY || mw.screenY) || 0;
+					}
+				} catch (e) {}
+			}
+		} catch (e) {}
+		try {
+			frame.hidden = false;
+			frame.style.left = Math.round(ox + hr.left) + 'px';
+			frame.style.top = Math.round(oy + hr.top) + 'px';
+			frame.style.width = Math.round(hr.width) + 'px';
+			frame.style.height = Math.round(hr.height) + 'px';
+		} catch (e) {}
+	}
+}
+async function pdfFindTranslationAttachment(origItem, title) {
+	if (!origItem) return null;
+	let candidates = [];
+	let parentID = origItem.parentItemID || (origItem.parentItem && origItem.parentItem.id) || 0;
+	if (parentID) {
+		try {
+			const parent = await Zotero.Items.getAsync(parentID);
+			const ids = parent && typeof parent.getAttachments === 'function' ? parent.getAttachments() : [];
+			for (const id of ids) {
+				try { const it = Zotero.Items.get(id); if (it) candidates.push(it); } catch (e) {}
+			}
+		} catch (e) {}
+	} else {
+		try {
+			const all = await Zotero.Items.getAll(origItem.libraryID, false, false);
+			if (Array.isArray(all)) candidates = all;
+		} catch (e) {}
+	}
+	const clean = (s) => String(s || '').trim().replace(/\.pdf$/i, '');
+	const base = clean(title || origItem.getField('title') || '');
+	const list = [];
+	for (const it of candidates) {
+		if (!it || it.id === origItem.id || it.deleted) continue;
+		let isPdf = false;
+		try { isPdf = typeof it.isPDFAttachment === 'function' && it.isPDFAttachment(); } catch (e) {}
+		if (!isPdf) continue;
+		let t = '';
+		try { t = clean(it.getField('title') || ''); } catch (e) {}
+		if (!t) continue;
+		const matches = (base && t === base + '（译文）') ||
+			(base && t.startsWith(base) && /（译文）$/.test(t)) ||
+			(!base && /（译文）$/.test(t));
+		if (matches) list.push(it);
+	}
+	list.sort((a, b) => {
+		const ta = String(a.dateModified || ''), tb = String(b.dateModified || '');
+		return tb.localeCompare(ta) || (b.id || 0) - (a.id || 0);
+	});
+	return list[0] || null;
+}
+async function pdfImportTranslationAttachment(st, resultPath) {
+	const cmp = st && st._cmp;
+	if (!cmp || !resultPath) throw new Error('译文 PDF 未生成');
+	let att = null;
+	try { att = await Zotero.Items.getAsync(cmp.itemId); } catch (e) { att = Zotero.Items.get(cmp.itemId); }
+	const parentId = cmp.parentId || (att && (att.parentItemID || (att.parentItem && att.parentItem.id))) || 0;
+	const title = String(cmp.title || (att && att.getField('title')) || '文献') + '（译文）';
+	const opts = { file: resultPath, title, contentType: 'application/pdf' };
+	if (parentId) opts.parentItemID = parentId;
+	else if (att) opts.libraryID = att.libraryID;
+	return await Zotero.Attachments.importFromFile(opts);
+}
+function pdfUpdateCompareUI(st) {
+	const cmp = st && st._cmp;
+	if (!cmp || !st.ovEl) return;
+	const busy = !!cmp.busy;
+	const result = !!cmp.resultPath || !!cmp.transAttachmentID;
+	if (st.cmpGen) {
+		st.cmpGen.disabled = !cmp.itemId || busy || !!cmp.loading || !!cmp._discovering;
+		st.cmpGen.textContent = busy ? '生成中…' : (result ? '重新生成' : '生成译文');
+		st.cmpGen.title = busy ? (cmp.stage || '正在生成译文…') : '使用当前 AI 服务翻译整篇 PDF，保留原版式';
+	}
+	if (st.cmpAttach) {
+		const saved = !!cmp.transAttachmentID;
+		st.cmpAttach.disabled = !cmp.resultPath || busy || saved;
+		st.cmpAttach.textContent = saved ? '已保存为附件' : '保存为附件';
+		st.cmpAttach.title = saved ? '译文已自动保存为 Zotero 附件，可直接缩放、选择和批注' : '保存译文 PDF 到 Zotero 本地存储，并添加为当前文献的附件';
+	}
 }
 function pdfEnsureCompareView(st) {
 	if (!st || !st.ovEl) return;
 	const itemID = Number(st.itemId) || 0;
 	if (!st._cmp || st._cmp.itemId !== itemID) {
-		pdfClearCompareStack(st, 'L');
-		pdfClearCompareStack(st, 'R');
-		pdfDisposeCompare(st._cmp);
+		if (st._cmp) pdfDisposeCompare(st._cmp);
 		st._cmp = pdfNewCompareState(st);
 	}
 	const cmp = st._cmp;
@@ -4257,7 +4484,8 @@ function pdfEnsureCompareView(st) {
 		pdfUpdateCompareUI(st);
 		return;
 	}
-	if (!cmp.origDoc && !cmp.loading && !cmp.busy) {
+	if (!cmp.pdfPath && !cmp.loading) {
+		cmp._discovering = true;
 		cmp.loading = (async () => {
 			const id = itemID;
 			let it = null;
@@ -4268,70 +4496,72 @@ function pdfEnsureCompareView(st) {
 			if (cmp.itemId !== id) return;
 			cmp.pdfPath = path;
 			cmp.parentId = it.parentItemID || (it.parentItem && it.parentItem.id) || 0;
-			const doc = await pdfLoadDocument(st, path);
-			if (cmp.itemId !== id) { try { doc.destroy(); } catch (e) {} return; }
-			cmp.origDoc = doc;
-			cmp.pageCount = doc.numPages || 0;
+			let trans = null;
+			try { trans = await pdfFindTranslationAttachment(it, cmp.title); } catch (e) {}
+			if (cmp.itemId !== id) return;
+			if (trans) {
+				try {
+					const tp = await trans.getFilePathAsync();
+					if (tp) {
+						cmp.transAttachmentID = trans.id;
+						cmp.attached = true;
+						cmp.attachedItemID = trans.id;
+						cmp.resultPath = tp;
+					}
+				} catch (e) {}
+			}
 			cmp.error = '';
-			try { await pdfBuildCompareStack(st, 'L'); } catch (e) {}
 		})().catch(e => {
 			if (cmp.itemId === itemID) {
 				cmp.error = String((e && e.message) || e);
 				try { flash(st, '打开原文 PDF 失败：' + cmp.error); } catch (e2) {}
 			}
 		}).finally(() => {
-			if (cmp.itemId === itemID) {
-				cmp.loading = null;
+			cmp._discovering = false;
+			cmp.loading = null;
+			if (st._cmp === cmp) {
 				pdfUpdateCompareUI(st);
-				try {
-					if (st.tab === 'compare') {
-						pdfUpdateVisiblePages(st, 'L');
-						pdfUpdateVisiblePages(st, 'R');
-					}
-				} catch (e) {}
+				if (cmp.pdfPath) pdfEnsureCompareView(st);
 			}
 		});
 	}
+	const canMount = !!(st.ovVisible && st.tab === 'compare');
+	if (cmp.pdfPath && canMount) {
+		if (!cmp.origReader && !cmp._mountingL) {
+			cmp._mountingL = (async () => {
+				try {
+					await pdfMountNativeReader(st, 'L', itemID);
+					if (st._cmp === cmp) cmp.error = '';
+				} catch (e) {
+					if (st._cmp === cmp) {
+						cmp.error = String((e && e.message) || e);
+						try { flash(st, '打开原文 PDF 失败：' + cmp.error); } catch (e2) {}
+					}
+				} finally {
+					cmp._mountingL = null;
+					if (st._cmp === cmp) pdfUpdateCompareUI(st);
+				}
+			})();
+		}
+		if (cmp.transAttachmentID && !cmp.transReader && !cmp._mountingR && !cmp.busy) {
+			const tid = cmp.transAttachmentID;
+			cmp._mountingR = (async () => {
+				try {
+					await pdfMountNativeReader(st, 'R', tid);
+					if (st._cmp === cmp) cmp.error = '';
+				} catch (e) {
+					if (st._cmp === cmp) {
+						cmp.error = String((e && e.message) || e);
+						try { flash(st, '打开译文 PDF 失败：' + cmp.error); } catch (e2) {}
+					}
+				} finally {
+					cmp._mountingR = null;
+					if (st._cmp === cmp) pdfUpdateCompareUI(st);
+				}
+			})();
+		}
+	}
 	pdfUpdateCompareUI(st);
-}
-function pdfUpdateCompareUI(st) {
-	const cmp = st && st._cmp;
-	if (!cmp || !st.ovEl) return;
-	const busy = !!cmp.busy, result = !!cmp.resultPath;
-	if (st.cmpGen) {
-		st.cmpGen.disabled = !cmp.itemId || busy || !!cmp.loading;
-		st.cmpGen.textContent = busy ? '生成中…' : (result ? '重新生成' : '生成译文');
-		st.cmpGen.title = busy ? (cmp.stage || '正在生成译文…') : '使用当前 AI 服务翻译整篇 PDF，保留原版式';
-	}
-	if (st.cmpAttach) {
-		st.cmpAttach.disabled = !result || busy || !!cmp.attached;
-		st.cmpAttach.textContent = cmp.attached ? '已保存为附件' : '保存为附件';
-	}
-}
-function pdfRenderHelperForState(st) {
-	const ctx = pdfjsContextForState(st);
-	const w = ctx.win.wrappedJSObject || ctx.win;
-	if (!w.__zbtPdfRender) {
-		const code = '(function(page, canvas, key) {' +
-			'window.__zbtPdfTasks = window.__zbtPdfTasks || {};' +
-			'var old = window.__zbtPdfTasks[key];' +
-			'if (old) { try { old.cancel(); } catch (e) {} }' +
-			'var base = page.getViewport({scale: 1});' +
-			'var wrap = canvas.parentElement;' +
-			'var cssW = Math.max(160, Math.floor((wrap && wrap.clientWidth ? wrap.clientWidth : 320)));' +
-			'var dpr = Math.min(1.5, window.devicePixelRatio || 1);' +
-			'var vp = page.getViewport({scale: (cssW / base.width) * dpr});' +
-			'canvas.width = Math.max(1, Math.floor(vp.width));' +
-			'canvas.height = Math.max(1, Math.floor(vp.height));' +
-			'canvas.style.width = "100%";' +
-			'canvas.hidden = false;' +
-			'var task = page.render({canvas: canvas, viewport: vp});' +
-			'window.__zbtPdfTasks[key] = task;' +
-			'return task.promise.then(function () { if (window.__zbtPdfTasks[key] === task) delete window.__zbtPdfTasks[key]; });' +
-			'})';
-		w.__zbtPdfRender = w.eval(code);
-	}
-	return w.__zbtPdfRender;
 }
 async function pdfStartCompareGeneration(st) {
 	if (!st || !st.ovEl) return;
@@ -4345,9 +4575,16 @@ async function pdfStartCompareGeneration(st) {
 		flash(st, cmp.error);
 		return;
 	}
-	cmp.busy = true; cmp.error = ''; cmp.stage = '正在准备 PDF 排版翻译…'; cmp.resultPath = ''; cmp.attached = false; cmp.attachedItemID = 0;
-	pdfClearCompareStack(st, 'R');
-	if (cmp.transDoc) { try { cmp.transDoc.destroy(); } catch (e) {} cmp.transDoc = null; }
+	const oldTransID = cmp.transAttachmentID || 0;
+	const oldResultPath = cmp.resultPath || '';
+	cmp.busy = true;
+	cmp.error = '';
+	cmp.stage = '正在准备 PDF 排版翻译…';
+	cmp.resultPath = '';
+	cmp.transAttachmentID = 0;
+	cmp.attached = false;
+	cmp.attachedItemID = 0;
+	pdfUnmountNativeReader(st, 'R');
 	pdfUpdateCompareUI(st);
 	let procDone = false;
 	let procErr = '';
@@ -4414,44 +4651,69 @@ async function pdfStartCompareGeneration(st) {
 		if (!status || status.state !== 'done') throw new Error('PDF 排版翻译超时');
 		if (!status.result || !(await IOUtils.exists(status.result))) throw new Error('译文 PDF 未生成');
 		cmp.resultPath = status.result;
+		cmp.stage = '正在保存译文附件…';
+		pdfUpdateCompareUI(st);
+		const att = await pdfImportTranslationAttachment(st, status.result);
+		let oldHadAnnotations = false;
+		if (oldTransID) {
+			try {
+				const oldItem = await Zotero.Items.getAsync(oldTransID);
+				if (oldItem && !oldItem.deleted) {
+					const anns = typeof oldItem.getAnnotations === 'function' ? oldItem.getAnnotations() : [];
+					oldHadAnnotations = anns.length > 0;
+					if (!oldHadAnnotations && oldItem.isEditable()) {
+						try { await oldItem.eraseTx(); } catch (e) {}
+					}
+				}
+			} catch (e) {}
+		}
+		cmp.transAttachmentID = att.id;
+		cmp.attached = true;
+		cmp.attachedItemID = att.id;
+		try { cmp.resultPath = (await att.getFilePathAsync()) || status.result; } catch (e) { cmp.resultPath = status.result; }
 		cmp.stage = '正在载入译文…';
 		pdfUpdateCompareUI(st);
-		const doc = await pdfLoadDocument(st, status.result);
-		cmp.transDoc = doc;
-		cmp.attached = false;
+		if (st.ovVisible && st.tab === 'compare' && st._cmp === cmp) {
+			await pdfMountNativeReader(st, 'R', att.id);
+		}
 		cmp.error = '';
-		await pdfBuildCompareStack(st, 'R');
-		pdfSyncCompareScroll(st, 'L');
+		flash(st, oldHadAnnotations ? '译文已生成；旧译文有批注，已保留' : '译文已生成并保存为附件');
 	} catch (e) {
 		cmp.error = String((e && e.message) || e);
 		try { logErr('pdf-compare', e); } catch (e2) {}
+		if (oldTransID) {
+			try {
+				const oldItem = await Zotero.Items.getAsync(oldTransID);
+				if (oldItem && !oldItem.deleted) {
+					cmp.transAttachmentID = oldTransID;
+					cmp.attached = true;
+					cmp.attachedItemID = oldTransID;
+					cmp.resultPath = oldResultPath || (await oldItem.getFilePathAsync()) || '';
+					if (st.ovVisible && st.tab === 'compare' && st._cmp === cmp) {
+						await pdfMountNativeReader(st, 'R', oldTransID);
+					}
+				}
+			} catch (e2) {}
+		}
 		flash(st, '生成译文失败：' + cmp.error);
 	} finally {
-		cmp.busy = false; cmp.stage = '';
+		cmp.busy = false;
+		cmp.stage = '';
 		pdfUpdateCompareUI(st);
-		try {
-			if (st.tab === 'compare') {
-				pdfUpdateVisiblePages(st, 'L');
-				pdfUpdateVisiblePages(st, 'R');
-			}
-		} catch (e) {}
+		try { pdfPositionNativeReaders(st); } catch (e) {}
 	}
 }
 async function pdfAttachCompareTranslation(st) {
 	const cmp = st && st._cmp;
-	if (!cmp || !cmp.resultPath || cmp.attached) return;
+	if (!cmp || !cmp.resultPath || cmp.transAttachmentID) return;
 	try {
-		let att = null;
-		try { att = await Zotero.Items.getAsync(cmp.itemId); } catch (e) { att = Zotero.Items.get(cmp.itemId); }
-		const parentId = cmp.parentId || (att && (att.parentItemID || (att.parentItem && att.parentItem.id))) || 0;
-		const title = String(cmp.title || '文献') + '（译文）';
-		const opts = { file: cmp.resultPath, title, contentType: 'application/pdf' };
-		if (parentId) opts.parentItemID = parentId;
-		else if (att) opts.libraryID = att.libraryID;
-		const item = await Zotero.Attachments.importFromFile(opts);
+		const att = await pdfImportTranslationAttachment(st, cmp.resultPath);
+		cmp.transAttachmentID = att.id;
 		cmp.attached = true;
-		cmp.attachedItemID = item && item.id ? item.id : 0;
+		cmp.attachedItemID = att.id;
+		try { cmp.resultPath = (await att.getFilePathAsync()) || cmp.resultPath; } catch (e) {}
 		pdfUpdateCompareUI(st);
+		if (st.ovVisible && st.tab === 'compare') await pdfMountNativeReader(st, 'R', att.id);
 		flash(st, '已保存为附件');
 	} catch (e) {
 		cmp.error = String((e && e.message) || e);
@@ -4534,6 +4796,7 @@ function closeOverlay(st) {
 		st.ovEl.style.opacity = '0';
 		st.ovEl.style.pointerEvents = 'none';
 		st.ovVisible = false;
+		try { pdfUnmountNativeReaders(st); } catch (e) {}
 		try { if (st.favCloseSort) st.favCloseSort(); } catch (e) {}
 		try { if (st.favExitDel) st.favExitDel(); } catch (e) {}
 	} catch (e) {}
@@ -4622,9 +4885,9 @@ function ensureOverlay(st) {
 		<div class="tpz-head">
 			<div class="tpz-tabs">
 				<button type="button" class="tpz-tab is-on" data-e="tab-trans">翻译</button>
-				<button type="button" class="tpz-tab" data-e="tab-fav">收藏</button>
-				<button type="button" class="tpz-tab" data-e="tab-read">提炼</button>
 				<button type="button" class="tpz-tab" data-e="tab-compare" title="PDF 原文与译文左右对照">对照</button>
+				<button type="button" class="tpz-tab" data-e="tab-read">提炼</button>
+				<button type="button" class="tpz-tab" data-e="tab-fav">收藏</button>
 			</div>
 			<div class="tpz-headtools">
 				<button type="button" class="tpz-ibtn" data-e="max" title="最大化">${svgMax}</button>
@@ -4747,11 +5010,6 @@ function ensureOverlay(st) {
 		pdfStartCompareGeneration(st).catch((e) => flash(st, '生成译文失败：' + ((e && e.message) || e)));
 	});
 	if (st.cmpAttach) st.cmpAttach.addEventListener('click', () => pdfAttachCompareTranslation(st));
-	if (st.cmpWrapL) st.cmpWrapL.addEventListener('scroll', () => pdfOnCompareScroll(st, 'L'));
-	if (st.cmpWrapR) st.cmpWrapR.addEventListener('scroll', () => pdfOnCompareScroll(st, 'R'));
-	if (st.cmpLeft) st.cmpLeft.addEventListener('mousedown', (e) => {
-		pdfBeginSelection(st, e).catch((err) => { try { logErr('pdf-select', err); } catch (e2) {} });
-	});
 	if (st.openFavBtn) st.openFavBtn.addEventListener('click', () => { const r = revealFavFile(); flash(st, r ? ('已打开：' + r) : '无法定位收藏文件'); });
 
 	// 字号：全局记忆
@@ -4821,9 +5079,11 @@ function ensureOverlay(st) {
 			const vw = W.innerWidth, vh = W.innerHeight;
 			ov.style.left = Math.max(4, Math.min(cx - dx, vw - 80)) + 'px';
 			ov.style.top = Math.max(4, Math.min(cy - dy, vh - 50)) + 'px';
+			try { pdfPositionNativeReaders(st); } catch (e) {}
 		};
 		const up = (ev) => {
 			try { ev.stopPropagation(); } catch (e) {}
+			try { pdfPositionNativeReaders(st); } catch (e) {}
 			W.removeEventListener('mousemove', mv, true); W.removeEventListener('mouseup', up, true);
 			W.removeEventListener('pointermove', mv, true); W.removeEventListener('pointerup', up, true);
 		};
@@ -4856,12 +5116,11 @@ function setTab(st, name) {
 		pdfEnsureCompareView(st);
 		try {
 			st.doc.defaultView.setTimeout(() => {
-				try {
-					if (st._cmp) { pdfUpdateVisiblePages(st, 'L'); pdfUpdateVisiblePages(st, 'R'); }
-				} catch (e) {}
+				try { pdfPositionNativeReaders(st); } catch (e) {}
 			}, 80);
 		} catch (e) {}
 	}
+	try { pdfPositionNativeReaders(st); } catch (e) {}
 	fitOverlay(st);
 }
 function refreshReadMetrics(st) {
@@ -4885,7 +5144,7 @@ function toggleMax(st) {
 		fitOverlay(st);
 	}
 	try { refreshReadMetrics(st); } catch (e) {}
-	if (st.tab === 'compare') { try { pdfUpdateVisiblePages(st, 'L'); pdfUpdateVisiblePages(st, 'R'); } catch (e) {} }
+	try { pdfPositionNativeReaders(st); } catch (e) {}
 }
 function flash(st, msg) {
 	try {
@@ -6945,7 +7204,7 @@ function containOverlay(st) {
 function fitOverlay(st) {
 	try {
 		if (!st.ovEl) return;
-		if (st.maxed) return;
+		if (st.maxed) { try { pdfPositionNativeReaders(st); } catch (e) {} return; }
 		const vw = st.doc.defaultView.innerWidth;
 		// 固定宽度不可由用户缩放：约为阅读窗口 40%（原 50% 缩短 20%）
 		const w = Math.max(280, Math.round(vw * 0.4));
@@ -6961,9 +7220,13 @@ function fitOverlay(st) {
 		// 滚动交给外层 pair，译文框自身不再单独出现滚动条
 		if (st.outEl) { st.outEl.style.maxHeight = 'none'; st.outEl.style.overflow = 'visible'; }
 		containOverlay(st);
+		try { pdfPositionNativeReaders(st); } catch (e) {}
 		refreshReadMetrics(st);
 		// 内容渲染后再校准一次边界
-		st.doc.defaultView.setTimeout(() => { containOverlay(st); refreshReadMetrics(st); }, 120);
+		st.doc.defaultView.setTimeout(() => {
+			containOverlay(st); refreshReadMetrics(st);
+			try { pdfPositionNativeReaders(st); } catch (e) {}
+		}, 120);
 	} catch (e) {}
 }
 
@@ -7169,6 +7432,7 @@ function onTextSelectionPopup(event) {
 	try {
 		const { reader, doc, params } = event;
 		if (!doc || !doc.defaultView) return;
+		if (reader && reader._tpzCompareEmbedded) return;
 		hideZoteroSelectionPopup(doc);
 		try { if (reader && reader._iframeWindow && reader._iframeWindow.document) hideZoteroSelectionPopup(reader._iframeWindow.document); } catch (e) {}
 		const ann = (params && params.annotation) || (params && params.params && params.params.annotation) || {};
@@ -7991,7 +8255,7 @@ function renderFavSection(body, item) {
 		let activeTab = initialSidePages.indexOf(sideTab) >= 0 ? sideTab : (initialSidePages.indexOf('trans') >= 0 ? 'trans' : initialSidePages[0]);
 		const tabs = el('div', 'tpz-sec-tabs'); tabs.setAttribute('role', 'tablist');
 		const tabBtns = {};
-		for (const [k, label] of [['trans', '翻译'], ['fav', '收藏'], ['read', '提炼']]) {
+		for (const [k, label] of [['trans', '翻译'], ['read', '提炼'], ['fav', '收藏']]) {
 			const b = el('button', 'tpz-sec-tab' + (k === activeTab ? ' is-on' : ''));
 			b.type = 'button'; b.textContent = label; b.setAttribute('role', 'tab');
 			b.setAttribute('aria-selected', k === activeTab ? 'true' : 'false');

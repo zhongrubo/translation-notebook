@@ -231,7 +231,8 @@ for (const [f, size] of Object.entries(iconSizes)) {
 
 /* ---------- 全屏定位 ---------- */
 const fit = code.slice(code.indexOf('function fitOverlay(st) {'), code.indexOf('async function runTranslate'));
-ok('最大化时不改写宽度', fit.includes('if (st.maxed) return;'));
+ok('最大化时不改写宽度', fit.includes('if (st.maxed) {') && !/if \(st\.maxed\)[\s\S]{0,160}st\.ovEl\.style\.width/.test(fit)
+	&& /if \(st\.maxed\) \{ try \{ pdfPositionNativeReaders\(st\); \} catch \(e\) \{\} return; \}/.test(fit));
 ok('不再有全屏按钮', !/data-e="full"/.test(code));
 
 
