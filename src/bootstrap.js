@@ -11,7 +11,7 @@ try { Zotero.debug('[Translation-Notebook] EVALUATED'); } catch (e) {}
  * ============================================================ */
 
 const PLUGIN_ID = 'zotero-better-translate@zrb.local';
-let ZBT_VERSION = '1.6.56';
+let ZBT_VERSION = '1.6.57';
 const LOG_PREF = 'extensions.zotero.bettertranslate.log';
 const LOG_MAX = 60;
 
@@ -2187,6 +2187,50 @@ collapsible-section.tpz-sec-coll[open] > .tpz-sec-body { flex:1 1 auto !importan
 .tpz-sec .tpz-ov.tpz-sideview.tpz-dark .tpz-card .tpz-clabel > .tpz-rdel {
 	border-color:rgba(255,255,255,.10);
 	color:rgba(226,226,234,.62);
+}
+
+/* ===== 1.6.57 右侧阅读页：文本框去掉边框，使用极浅灰背景 ===== */
+.tpz-sec .tpz-ov.tpz-sideview {
+	--tpz-read-field-bg: #f9f9fa;
+	--tpz-read-field-hover: #f4f4f6;
+	--tpz-read-field-focus: #f0f0f3;
+}
+.tpz-sec .tpz-ov.tpz-sideview.tpz-dark {
+	--tpz-read-field-bg: rgba(255,255,255,.035);
+	--tpz-read-field-hover: rgba(255,255,255,.055);
+	--tpz-read-field-focus: rgba(255,255,255,.075);
+}
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rlab .tpz-vname,
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rval > .tpz-fv {
+	border-color:transparent !important;
+	background:var(--tpz-read-field-bg);
+}
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rlab .tpz-vname:hover,
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rval > .tpz-fv:hover {
+	border-color:transparent !important;
+	background:var(--tpz-read-field-hover);
+}
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rlab .tpz-vname:focus,
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-rval > .tpz-fv:focus {
+	border-color:transparent !important;
+	background:var(--tpz-read-field-focus) !important;
+	box-shadow:none !important; outline:none !important;
+}
+
+/* ===== 1.6.57 字段序号改为独立小标签，标题保持常规字重 ===== */
+.tpz-ov .tpz-clabel-text { gap:6px; }
+.tpz-ov .tpz-ftitle { display:inline-flex; align-items:center; gap:6px; min-width:0; }
+.tpz-ov .tpz-field-name { min-width:0; }
+.tpz-ov .tpz-field-no {
+	display:inline-flex; align-items:center; justify-content:center;
+	min-width:22px; height:18px; padding:0 5px; box-sizing:border-box;
+	border:1px solid rgba(128,128,128,.14); border-radius:5px;
+	background:rgba(128,128,128,.045); color:var(--sub);
+	font-size:10px; font-weight:400; line-height:1; letter-spacing:.2px;
+	font-variant-numeric:tabular-nums; white-space:nowrap; flex:none;
+}
+.tpz-ov.tpz-dark .tpz-field-no {
+	border-color:rgba(255,255,255,.12); background:rgba(255,255,255,.06);
 }
 
 `;
@@ -4654,11 +4698,14 @@ function renderReadPane(st) {
 		renderReadPane(st);
 	};
 
+	let fieldNo = 0;
 	const mkSection = (label, dot) => {
 		const sec = elOf(doc, 'div', 'tpz-csec');
 		const lb = elOf(doc, 'div', 'tpz-clabel');
 		const tx = elOf(doc, 'span', 'tpz-clabel-text');
-		tx.innerHTML = '<i class="tpz-dot ' + (dot || '') + '"></i>' + label;
+		tx.appendChild(elOf(doc, 'i', 'tpz-dot ' + (dot || '')));
+		tx.appendChild(elOf(doc, 'span', 'tpz-field-no', '#' + (++fieldNo)));
+		tx.appendChild(elOf(doc, 'span', 'tpz-field-name', label));
 		lb.appendChild(tx);
 		sec.appendChild(lb);
 		box.appendChild(sec);
@@ -4699,11 +4746,8 @@ function renderReadPane(st) {
 		const head = sec.querySelector('.tpz-clabel');
 		(head || sec).appendChild(b);
 	};
-	let fieldNo = 0;
-	const nextFieldLabel = (label) => '# ' + (++fieldNo) + ' ' + label;
-
 	const renderDesign = () => {
-		const sec = mkSection(nextFieldLabel('实验设计'), '');
+		const sec = mkSection('实验设计', '');
 		const titleRow = sec.querySelector('.tpz-clabel');
 		if (titleRow) titleRow.appendChild(readDelBtn(doc, () => { v.design = ''; dropField('design'); }));
 		const designEd = mkEd(v.design, t => { v.design = t; }, (el) => {
@@ -4713,7 +4757,7 @@ function renderReadPane(st) {
 		mkRow(sec, [], designEd);
 	};
 	const renderVars = (kind, label, dot, items, addText, makeNew) => {
-		const sec = mkSection(nextFieldLabel(label), dot);
+		const sec = mkSection(label, dot);
 		items.forEach((x, i) => varRow(st, kind, i, x, sec, () => { items.splice(i, 1); renderReadPane(st); }));
 		mkAdd(sec, addText, () => { items.push(makeNew()); renderReadPane(st); });
 	};
@@ -4723,7 +4767,10 @@ function renderReadPane(st) {
 	const renderGeneric = (g, sec) => {
 		let it = v.items.find(x => x && x.key === g.key);
 		if (!it) { it = { key: g.key, label: g.label, content: '' }; v.items.push(it); }
-		mkRow(sec, [elOf(doc, 'b', 'tpz-flabel', nextFieldLabel(g.label))], mkEd(it.content, t => { it.content = t; }),
+		const lab = elOf(doc, 'b', 'tpz-flabel tpz-ftitle');
+		lab.appendChild(elOf(doc, 'span', 'tpz-field-no', '#' + (++fieldNo)));
+		lab.appendChild(elOf(doc, 'span', 'tpz-field-name', g.label));
+		mkRow(sec, [lab], mkEd(it.content, t => { it.content = t; }),
 			() => { v.items = v.items.filter(x => x !== it); if (g.custom) dropCustom(g.label); else dropField(g.key); });
 	};
 	let order = Array.isArray(schema.order) ? schema.order.slice() : [];
