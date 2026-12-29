@@ -23,7 +23,7 @@ function load() {
 		console, XMLHttpRequest: function () {}, PathUtils: {}, IOUtils: {}, Components: {}
 	};
 	sandbox.globalThis = sandbox;
-	return vm.runInNewContext(code + '\n;({ pdfLangCode, pdfEngineBaseUrl, pdfSourceLang, pdfSafeFilename })', sandbox, { filename: 'bootstrap.js' });
+	return vm.runInNewContext(code + '\n;({ pdfLangCode, pdfEngineBaseUrl, pdfSourceLang, pdfSafeFilename, pdfTextModelFromData, pdfHitChar, pdfLocateMatch })', sandbox, { filename: 'bootstrap.js' });
 }
 let pass = 0, fail = 0;
 function check(name, actual, expected) {
@@ -53,6 +53,22 @@ check('自动识别中文原文', M.pdfSourceLang('这是一篇关于儿童模�
 check('自动识别英文原文', M.pdfSourceLang('Children imitate irrelevant actions in social contexts. '.repeat(10), 'auto'), 'en');
 check('配置的原语言优先', M.pdfSourceLang('English text only here. '.repeat(10), '日本語'), 'ja');
 check('文件名过滤非法字符', M.pdfSafeFilename('A/B: C?｜译文.pdf'), 'A_B_ C_｜译文.pdf');
+
+/* ---------- 原文选区与译文对齐 ---------- */
+const textModel = M.pdfTextModelFromData({ items: [
+	{ t: 'Hello', x: 0.1, y: 0.2, w: 0.2, h: 0.02, eol: true },
+	{ t: '世界', x: 0.1, y: 0.25, w: 0.1, h: 0.02, eol: false }
+] });
+check('文本模型保留换行与字符坐标', [textModel.text, textModel.chars.filter(c => c.box).length], ['Hello\n世界', 7]);
+check('鼠标命中原文单词', M.pdfHitChar(textModel, 0.11, 0.205), 0);
+check('鼠标命中原文汉字', M.pdfHitChar(textModel, 0.11, 0.255), 6);
+check('对齐片段定位忽略换行与空格差异', JSON.stringify(M.pdfLocateMatch('Hello\n世界 peace', 'Hello世界')), JSON.stringify([0, 7]));
+ok('原文拖选触发 AI 对齐并在译文显示蓝色强调',
+	/pdfBeginSelection/.test(code) && /pdfAlignSelection/.test(code) && /aiAlignSelection/.test(code)
+	&& /addEventListener\('mousedown'/.test(code) && /addEventListener\('mousemove'/.test(code) && /addEventListener\('mouseup'/.test(code) && /pdfDrawHighlights/.test(code)
+	&& /pdfTextHelperForState/.test(code) && /page\.getTextContent\(\)/.test(code)
+	&& /\.tpz-cmp-hl \{[^}]*background:rgba\(64,114,229,\.26\)/.test(code)
+	&& /\.tpz-cmp-hl\.is-target \{[^}]*background:rgba\(64,114,229,\.4\)/.test(code));
 
 /* ---------- 弹窗界面与链路 ---------- */
 ok('弹窗包含「对照」页签与左右对照面板',

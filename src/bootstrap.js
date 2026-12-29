@@ -11,7 +11,7 @@ try { Zotero.debug('[TransRead-Notebook] EVALUATED'); } catch (e) {}
  * ============================================================ */
 
 const PLUGIN_ID = 'zotero-better-translate@zrb.local';
-let ZBT_VERSION = '1.6.76';
+let ZBT_VERSION = '1.6.77';
 const LOG_PREF = 'extensions.zotero.bettertranslate.log';
 const LOG_MAX = 60;
 
@@ -2983,8 +2983,12 @@ collapsible-section.tpz-sec-coll[open] > .tpz-sec-body { flex:1 1 auto !importan
 	padding:0 8px; font-size:calc(var(--tpz-fs, 13.5px) * 0.82); }
 .tpz-ov .tpz-cmpcanvas { flex:1 1 auto; min-height:0; overflow:auto; padding:8px; display:block;
 	background:#f1f1f3; overscroll-behavior:contain; scrollbar-gutter:stable; }
-.tpz-ov .tpz-cmpstack { display:flex; flex-direction:column; gap:10px; align-items:stretch; }
+.tpz-ov .tpz-cmpstack { display:flex; flex-direction:column; gap:10px; align-items:stretch; cursor:text; }
+.tpz-ov .tpz-cmp-page { position:relative; width:100%; }
 .tpz-ov .tpz-cmppage { display:block; width:100%; height:auto; background:#fff; box-shadow:0 1px 4px rgba(0,0,0,.14); }
+.tpz-ov .tpz-cmp-annot { position:absolute; inset:0; pointer-events:none; overflow:hidden; }
+.tpz-ov .tpz-cmp-hl { position:absolute; background:rgba(64,114,229,.26); border-radius:2px; pointer-events:none; }
+.tpz-ov .tpz-cmp-hl.is-target { background:rgba(64,114,229,.4); }
 .tpz-ov.tpz-dark .tpz-cmpcanvas { background:#16161a; }
 .tpz-ov.tpz-dark .tpz-cmpcolh { background:rgba(255,255,255,.05); }
 @media (max-width:640px) {
@@ -3603,6 +3607,27 @@ function parseAlignMatch(text, translation) {
 	}
 	return match;
 }
+async function aiAlignSelection(srcText, transText, cfg) {
+	const ep = resolveAiEndpoint(cfg.ai.base);
+	if (!cfg.ai.model) throw new Error('未填写 AI 模型名');
+	const cacheKey = alignCacheKey(srcText, transText, '__selection__');
+	const cached = alignCacheGet(cacheKey);
+	if (cached !== undefined) return cached;
+	const key = String(cfg.ai.key || '').replace(/[^\x20-\x7E]/g, '').trim();
+	const headers = { 'Content-Type': 'application/json' };
+	if (key) headers['Authorization'] = 'Bearer ' + key;
+	const prompt = '原文片段：\n' + srcText + '\n\n译文页面全文：\n' + transText
+		+ '\n\n请找出译文页面中与原文片段语义对应的最短连续片段。必须原样复制译文页面中的字符和标点，不要改写；只返回 JSON：{"match":"译文片段"}；没有对应时返回 {"match":""}。';
+	const body = buildAiBody(ep.mode, cfg.ai.model, prompt, 'auto', AI_ALIGN_SYSTEM_PROMPT);
+	const res = await httpRequest('POST', ep.url, { headers, body: JSON.stringify(body), timeout: 30000 });
+	if (res.status >= 400) throw aiHttpError(res, ep.url);
+	let obj = null;
+	try { obj = JSON.parse(res.text); } catch (e) {}
+	if (!obj) throw new Error('对齐返回无法解析');
+	const match = parseAlignMatch(extractAiText(ep.mode, obj), transText);
+	alignCacheSet(cacheKey, match);
+	return match;
+}
 async function aiAlignWord(srcText, transText, word, cfg) {
 	const ep = resolveAiEndpoint(cfg.ai.base);
 	if (!cfg.ai.model) throw new Error('未填写 AI 模型名');
@@ -3849,13 +3874,233 @@ async function pdfLoadDocument(st, path) {
 	try { if (doc._transport && doc._transport.fontLoader) doc._transport.fontLoader._document = st.doc; } catch (e) {}
 	return doc;
 }
+function pdfTextHelperForState(st) {
+	const ctx = pdfjsContextForState(st);
+	const w = ctx.win.wrappedJSObject || ctx.win;
+	if (!w.__zbtPdfText) {
+		const code = '(function(page) {' +
+			'return page.getTextContent().then(function(tc) {' +
+			'var lib = window.pdfjsLib;' +
+			'var vp = page.getViewport({scale: 1});' +
+			'var items = [];' +
+			'for (var i = 0; i < tc.items.length; i++) {' +
+			'var it = tc.items[i];' +
+			'var str = (typeof it.str === "string") ? it.str : "";' +
+			'if (!str.length) { if (it.hasEOL) items.push({t:"",x:0,y:0,w:0,h:0,eol:true}); continue; }' +
+			'var tx = lib.Util.transform(vp.transform, it.transform);' +
+			'var fh = Math.hypot(tx[2], tx[3]);' +
+			'var left = tx[4];' +
+			'var top = tx[5] - fh;' +
+			'var wdt = it.width || 0;' +
+			'items.push({t:str, x:left / vp.width, y:top / vp.height, w:wdt / vp.width, h:fh / vp.height, eol:!!it.hasEOL});' +
+			'}' +
+			'return JSON.stringify({width: vp.width, height: vp.height, items: items});' +
+			'});' +
+			'})';
+		w.__zbtPdfText = w.eval(code);
+	}
+	return w.__zbtPdfText;
+}
+function pdfTextModelFromData(data) {
+	let text = '';
+	const chars = [];
+	const items = (data && Array.isArray(data.items)) ? data.items : [];
+	for (const it of items) {
+		const str = String((it && it.t) || '');
+		const x = Number(it && it.x) || 0;
+		const y = Number(it && it.y) || 0;
+		const w = Number(it && it.w) || 0;
+		const h = Number(it && it.h) || 0;
+		const n = str.length;
+		for (let k = 0; k < n; k++) {
+			const cw = n ? w / n : 0;
+			chars.push({ ch: str[k], box: { x: x + cw * k, y, w: cw, h } });
+			text += str[k];
+		}
+		if (it && it.eol) {
+			chars.push({ ch: '\n', box: null });
+			text += '\n';
+		}
+	}
+	return { text, chars };
+}
+async function pdfPageTextModel(st, side, pageNo) {
+	const cmp = st && st._cmp;
+	if (!cmp) throw new Error('对照页未初始化');
+	const doc = side === 'L' ? cmp.origDoc : cmp.transDoc;
+	if (!doc) throw new Error('PDF 文本尚未加载');
+	const cacheKey = side === 'L' ? 'textCacheL' : 'textCacheR';
+	if (!cmp[cacheKey]) cmp[cacheKey] = new Map();
+	if (cmp[cacheKey].has(pageNo)) return cmp[cacheKey].get(pageNo);
+	const seq = cmp['buildSeq' + side];
+	const p = (async () => {
+		const rawPage = await doc.getPage(pageNo);
+		const page = (rawPage && rawPage.wrappedJSObject) ? rawPage.wrappedJSObject : rawPage;
+		const helper = pdfTextHelperForState(st);
+		const json = await helper(page);
+		if (st._cmp !== cmp || cmp['buildSeq' + side] !== seq) throw new Error('PDF 已更新');
+		return pdfTextModelFromData(JSON.parse(json));
+	})();
+	cmp[cacheKey].set(pageNo, p);
+	try { return await p; } catch (e) { cmp[cacheKey].delete(pageNo); throw e; }
+}
+function pdfHitChar(model, rx, ry) {
+	if (!model || !model.chars) return -1;
+	let best = -1, bestD = Infinity;
+	for (let i = 0; i < model.chars.length; i++) {
+		const b = model.chars[i].box;
+		if (!b) continue;
+		const dx = rx < b.x ? b.x - rx : (rx > b.x + b.w ? rx - (b.x + b.w) : 0);
+		const dy = ry < b.y ? b.y - ry : (ry > b.y + b.h ? ry - (b.y + b.h) : 0);
+		if (dx === 0 && dy === 0) return i;
+		const d = dx * dx + dy * dy;
+		if (d < bestD) { bestD = d; best = i; }
+	}
+	return bestD <= 0.0016 ? best : -1;
+}
+function pdfLocateMatch(text, match) {
+	const full = String(text || '');
+	const needle = String(match || '').trim();
+	if (!needle) return null;
+	const norm = (s, stripSpaces) => {
+		let out = '', map = [];
+		for (let i = 0; i < s.length; i++) {
+			const ch = s[i];
+			if (/\s/.test(ch)) {
+				if (!stripSpaces && !out.endsWith(' ')) { out += ' '; map.push(i); }
+				continue;
+			}
+			out += ch;
+			map.push(i);
+		}
+		return { out, map };
+	};
+	let a = norm(full, false), b = norm(needle, false);
+	let idx = a.out.indexOf(b.out);
+	if (idx < 0) { a = norm(full, true); b = norm(needle, true); idx = a.out.indexOf(b.out); }
+	if (idx < 0 || !b.out.length) return null;
+	return [a.map[idx], a.map[idx + b.out.length - 1]];
+}
+function pdfClearHighlights(st, side) {
+	const stack = side === 'L' ? st.cmpLeft : st.cmpRight;
+	if (!stack) return;
+	try { stack.querySelectorAll('.tpz-cmp-hl').forEach(el => el.remove()); } catch (e) {}
+}
+function pdfDrawHighlights(st, side, pageNo, model, start, end, cls) {
+	if (!model || start < 0 || end < 0) return;
+	if (start > end) { const t = start; start = end; end = t; }
+	const stack = side === 'L' ? st.cmpLeft : st.cmpRight;
+	const pageEl = stack && stack.children[pageNo - 1];
+	const annot = pageEl && pageEl.querySelector('.tpz-cmp-annot');
+	if (!annot) return;
+	try { annot.querySelectorAll('.tpz-cmp-hl').forEach(el => el.remove()); } catch (e) {}
+	const blocks = [];
+	let cur = null;
+	const flush = () => { if (cur) { blocks.push(cur); cur = null; } };
+	for (let i = start; i <= end; i++) {
+		const ch = model.chars[i];
+		const b = ch && ch.box;
+		if (!b) { flush(); continue; }
+		if (cur && Math.abs(cur.y - b.y) < 0.006 && b.x <= cur.x + cur.w + 0.03 && b.x >= cur.x - 0.005) {
+			cur.w = Math.max(cur.w, b.x + b.w - cur.x);
+			cur.h = Math.max(cur.h, b.h);
+		} else {
+			flush();
+			cur = { x: b.x, y: b.y, w: b.w, h: b.h };
+		}
+	}
+	flush();
+	for (const b of blocks) {
+		const d = st.doc.createElement('div');
+		d.className = 'tpz-cmp-hl ' + (cls || 'is-source');
+		d.style.left = (b.x * 100) + '%';
+		d.style.top = (b.y * 100) + '%';
+		d.style.width = (b.w * 100) + '%';
+		d.style.height = (b.h * 100) + '%';
+		annot.appendChild(d);
+	}
+}
+async function pdfBeginSelection(st, ev) {
+	const cmp = st && st._cmp;
+	if (!cmp || st.tab !== 'compare' || !st.cmpLeft || !cmp.origDoc) return;
+	const pageEl = ev.target && ev.target.closest ? ev.target.closest('.tpz-cmp-page') : null;
+	if (!pageEl) return;
+	const pageNo = Number(pageEl.dataset.page) || 0;
+	const canvas = pageEl.querySelector('canvas');
+	if (!pageNo || !canvas) return;
+	ev.preventDefault();
+	cmp.selSeq = (cmp.selSeq || 0) + 1;
+	const seq = cmp.selSeq;
+	cmp._drag = null;
+	pdfClearHighlights(st, 'L');
+	pdfClearHighlights(st, 'R');
+	let model = null;
+	try { model = await pdfPageTextModel(st, 'L', pageNo); } catch (e) { return; }
+	if (cmp.selSeq !== seq || st.tab !== 'compare') return;
+	const pt = (e) => {
+		const r = canvas.getBoundingClientRect();
+		return { x: r.width ? (e.clientX - r.left) / r.width : 0, y: r.height ? (e.clientY - r.top) / r.height : 0 };
+	};
+	const p0 = pt(ev);
+	const first = pdfHitChar(model, p0.x, p0.y);
+	if (first < 0) return;
+	const drag = { pageNo, canvas, model, start: first, end: first, seq };
+	cmp._drag = drag;
+	pdfDrawHighlights(st, 'L', pageNo, model, first, first, 'is-source');
+	const mv = (e) => {
+		if (cmp._drag !== drag) return;
+		const p = pt(e);
+		const i = pdfHitChar(model, p.x, p.y);
+		if (i < 0 || i === drag.end) return;
+		drag.end = i;
+		pdfDrawHighlights(st, 'L', pageNo, model, Math.min(drag.start, drag.end), Math.max(drag.start, drag.end), 'is-source');
+		pdfClearHighlights(st, 'R');
+	};
+	const up = () => {
+		try { st.doc.removeEventListener('mousemove', mv, true); } catch (e) {}
+		try { st.doc.removeEventListener('mouseup', up, true); } catch (e) {}
+		try { st.doc.removeEventListener('pointercancel', up, true); } catch (e) {}
+		if (cmp._drag !== drag) return;
+		cmp._drag = null;
+		if (drag.start < 0 || drag.end < 0) return;
+		const a = Math.min(drag.start, drag.end), b = Math.max(drag.start, drag.end);
+		pdfAlignSelection(st, pageNo, a, b, seq).catch(e => { try { logErr('pdf-align', e); } catch (e2) {} });
+	};
+	try {
+		st.doc.addEventListener('mousemove', mv, true);
+		st.doc.addEventListener('mouseup', up, true);
+	} catch (e) {}
+}
+async function pdfAlignSelection(st, pageNo, start, end, seq) {
+	const cmp = st && st._cmp;
+	if (!cmp || !cmp.transDoc) return;
+	const modelL = await pdfPageTextModel(st, 'L', pageNo);
+	const src = modelL.text.slice(start, end + 1).replace(/\s+/g, ' ').trim();
+	if (!src) return;
+	let modelR;
+	try { modelR = await pdfPageTextModel(st, 'R', pageNo); } catch (e) { return; }
+	const cfg = loadSettings();
+	if (!cfg.ai || !cfg.ai.base || !cfg.ai.model) return;
+	let match = '';
+	try { match = await aiAlignSelection(src, modelR.text, cfg); } catch (e) {
+		if (st._cmp === cmp && cmp.selSeq === seq) flash(st, '对齐失败：' + ((e && e.message) || e));
+		return;
+	}
+	if (st._cmp !== cmp || cmp.selSeq !== seq) return;
+	if (!match) { flash(st, '未找到对应的译文片段'); return; }
+	const range = pdfLocateMatch(modelR.text, match);
+	if (!range) { flash(st, '未找到对应的译文片段'); return; }
+	pdfDrawHighlights(st, 'R', pageNo, modelR, range[0], range[1], 'is-target');
+}
+
 function pdfNewCompareState(st) {
 	return {
 		itemId: Number(st.itemId) || 0, title: st.itemTitle || '', pdfPath: '', parentId: 0,
 		origDoc: null, transDoc: null, pageCount: 0, loading: null,
 		busy: false, stage: '', resultPath: '', error: '', attached: false, attachedItemID: 0,
 		localPath: '', builtL: false, builtR: false, buildSeqL: 0, buildSeqR: 0,
-		renderedL: new Set(), renderedR: new Set(), syncLock: false, scrollRafL: 0, scrollRafR: 0
+		renderedL: new Set(), renderedR: new Set(), syncLock: false, scrollRafL: 0, scrollRafR: 0,
+		selSeq: 0, _drag: null, textCacheL: new Map(), textCacheR: new Map()
 	};
 }
 function pdfDisposeCompare(cmp) {
@@ -3872,6 +4117,10 @@ function pdfDisposeCompare(cmp) {
 	cmp.renderedR = new Set();
 	cmp.builtL = false;
 	cmp.builtR = false;
+	cmp.selSeq = (cmp.selSeq || 0) + 1;
+	cmp._drag = null;
+	cmp.textCacheL = new Map();
+	cmp.textCacheR = new Map();
 }
 function pdfClearCompareStack(st, side) {
 	const cmp = st && st._cmp;
@@ -3880,6 +4129,7 @@ function pdfClearCompareStack(st, side) {
 	cmp['buildSeq' + side] = (cmp['buildSeq' + side] || 0) + 1;
 	cmp['built' + side] = false;
 	cmp['rendered' + side] = new Set();
+	cmp['textCache' + side] = new Map();
 	try { if (stack) stack.replaceChildren(); } catch (e) {}
 }
 async function pdfBuildCompareStack(st, side) {
@@ -3895,6 +4145,9 @@ async function pdfBuildCompareStack(st, side) {
 	const n = doc.numPages || 0;
 	for (let i = 1; i <= n; i++) {
 		if (cmp['buildSeq' + side] !== seq || !stack.isConnected) return;
+		const pageEl = st.doc.createElement('div');
+		pageEl.className = 'tpz-cmp-page';
+		pageEl.dataset.page = String(i);
 		const cv = st.doc.createElement('canvas');
 		cv.className = 'tpz-cmppage';
 		cv.dataset.page = String(i);
@@ -3902,7 +4155,11 @@ async function pdfBuildCompareStack(st, side) {
 		// 先用纸张比例占位，渲染后由 PDF.js 更新为真实尺寸；避免空白内容造成高度跳动
 		cv.width = 700;
 		cv.height = 990;
-		stack.appendChild(cv);
+		const annot = st.doc.createElement('div');
+		annot.className = 'tpz-cmp-annot';
+		pageEl.appendChild(cv);
+		pageEl.appendChild(annot);
+		stack.appendChild(pageEl);
 	}
 	if (cmp['buildSeq' + side] !== seq) return;
 	cmp['built' + side] = true;
@@ -3950,8 +4207,9 @@ function pdfUpdateVisiblePages(st, side) {
 	const rendered = cmp['rendered' + side];
 	const pages = stack.children;
 	for (let i = 0; i < pages.length; i++) {
-		const cv = pages[i];
-		const r = cv.getBoundingClientRect();
+		const pageEl = pages[i];
+		const cv = pageEl.querySelector ? pageEl.querySelector('canvas') : pageEl;
+		const r = (cv || pageEl).getBoundingClientRect();
 		if (r.bottom < wr.top - margin || r.top > wr.bottom + margin) continue;
 		const pageNo = i + 1;
 		if (rendered.has(pageNo)) continue;
@@ -3969,7 +4227,8 @@ async function pdfRenderStackPage(st, side, pageNo) {
 	const stack = side === 'L' ? st.cmpLeft : st.cmpRight;
 	if (!doc || !stack) return;
 	const seq = cmp['buildSeq' + side];
-	const canvas = stack.children[pageNo - 1];
+	const pageEl = stack.children[pageNo - 1];
+	const canvas = pageEl && pageEl.querySelector ? pageEl.querySelector('canvas') : null;
 	if (!canvas || !cmp['built' + side]) return;
 	const rawPage = await doc.getPage(pageNo);
 	const page = (rawPage && rawPage.wrappedJSObject) ? rawPage.wrappedJSObject : rawPage;
@@ -4490,6 +4749,9 @@ function ensureOverlay(st) {
 	if (st.cmpAttach) st.cmpAttach.addEventListener('click', () => pdfAttachCompareTranslation(st));
 	if (st.cmpWrapL) st.cmpWrapL.addEventListener('scroll', () => pdfOnCompareScroll(st, 'L'));
 	if (st.cmpWrapR) st.cmpWrapR.addEventListener('scroll', () => pdfOnCompareScroll(st, 'R'));
+	if (st.cmpLeft) st.cmpLeft.addEventListener('mousedown', (e) => {
+		pdfBeginSelection(st, e).catch((err) => { try { logErr('pdf-select', err); } catch (e2) {} });
+	});
 	if (st.openFavBtn) st.openFavBtn.addEventListener('click', () => { const r = revealFavFile(); flash(st, r ? ('已打开：' + r) : '无法定位收藏文件'); });
 
 	// 字号：全局记忆
@@ -4546,7 +4808,7 @@ function ensureOverlay(st) {
 	const startDrag = (e) => {
 		if (st.maxed) return;
 		if (e.button !== undefined && e.button !== 0 && e.type === 'mousedown') return;
-		if (e.target.closest('button, input, select, textarea, .tpz-out, .tpz-vdef, .tpz-flist, [contenteditable="true"]')) return;
+		if (e.target.closest('button, input, select, textarea, .tpz-out, .tpz-vdef, .tpz-flist, .tpz-cmpview, .tpz-cmpstack, [contenteditable="true"]')) return;
 		e.preventDefault();
 		e.stopPropagation();
 		const r = ov.getBoundingClientRect();
