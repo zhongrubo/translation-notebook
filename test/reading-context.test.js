@@ -27,7 +27,7 @@ function load(zotero) {
 		Components: {},
 	};
 	sandbox.globalThis = sandbox;
-	return vm.runInNewContext(code + '\n;({ readingSectionCats, readingMajorTitle, readingBuildSections, readingNeededCategories, readingPickSections, readingExcerptFromStructure, readingExcerptFromPlainText, readingOpenReaderForItem, buildVarBody })', sandbox, { filename: 'bootstrap.js' });
+	return vm.runInNewContext(code + '\n;({ readingSectionCats, readingMajorTitle, readingBuildSections, readingNeededCategories, readingPickSections, readingExcerptFromStructure, readingExcerptFromPlainText, readingFullTextFromStructure, readingFullTextFromSource, readingOpenReaderForItem, buildVarBody })', sandbox, { filename: 'bootstrap.js' });
 }
 
 const M = load();
@@ -148,6 +148,14 @@ const plain = [
 ].join('\n');
 const plainEx = M.readingExcerptFromPlainText(plain, { keys: ['design'], customs: [] });
 ok('纯文本回退仍按标题选择摘要、方法、结果', plainEx.text.indexOf('PLAIN_ABSTRACT') >= 0 && plainEx.text.indexOf('PLAIN_METHODS') >= 0 && plainEx.text.indexOf('PLAIN_RESULTS') >= 0 && plainEx.text.indexOf('PLAIN_REFERENCES') < 0);
+
+/* ---------- 全文提取 ---------- */
+const fullStruct = M.readingFullTextFromStructure(structure());
+ok('全文提取包含引言、讨论与参考文献全文', fullStruct.indexOf('INTRODUCTION_ONLY') >= 0 && fullStruct.indexOf('DISCUSSION_ONLY') >= 0 && fullStruct.indexOf('REFERENCES_ONLY') >= 0);
+const fullPlain = M.readingFullTextFromSource({ mode: 'text', text: plain });
+ok('纯文本全文提取保留整篇正文', fullPlain.indexOf('PLAIN_ABSTRACT') >= 0 && fullPlain.indexOf('PLAIN_METHODS') >= 0 && fullPlain.indexOf('PLAIN_RESULTS') >= 0 && fullPlain.indexOf('PLAIN_REFERENCES') >= 0);
+ok('全文提取不受 16000 字符预算限制', M.readingFullTextFromStructure(longStructure()).length > 40000);
+ok('阅读页底部全文提取按钮与整篇读取链路', /class="tpz-tagbtn tpz-fullbtn" data-e="fulltext"[^>]*>全文提取/.test(code) && /const rFull = mkReadBtn\('全文提取', '全文提取：当前没有打开的文献'\); rFull\.classList\.add\('tpz-fullbtn'\); rFull\.disabled = true;/.test(code) && /function readingFullTextFromStructure/.test(code) && /function readingFullTextFromSource/.test(code) && /async function extractFullTextVars/.test(code) && /readingFullTextFromSource\(source\)/.test(code) && /aiVars\(fullText, cfg, st\.schema\)/.test(code));
 
 /* ---------- 自动触发链路 ---------- */
 ok('打开文献后自动读取并跳过选区依赖', /function readingOpenReaderForItem/.test(code) && /function readingAutoEntry/.test(code) && /if \(!src \|\| !src\.lastText\) \{ syncAutoRead\(reader\); return; \}/.test(code) && /if \(!reader\) return;/.test(code));

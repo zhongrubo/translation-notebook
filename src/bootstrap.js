@@ -11,7 +11,7 @@ try { Zotero.debug('[Translation-Notebook] EVALUATED'); } catch (e) {}
  * ============================================================ */
 
 const PLUGIN_ID = 'zotero-better-translate@zrb.local';
-let ZBT_VERSION = '1.6.66';
+let ZBT_VERSION = '1.6.67';
 const LOG_PREF = 'extensions.zotero.bettertranslate.log';
 const LOG_MAX = 60;
 
@@ -2940,6 +2940,24 @@ collapsible-section.tpz-sec-coll[open] > .tpz-sec-body { flex:1 1 auto !importan
 	.tpz-sec .tpz-sec-tab { color:#c4c4cd; }
 }
 
+/* ===== 1.6.67 阅读页：底部新增全文提取按钮，三按钮等宽 ===== */
+.tpz-ov:not(.tpz-sideview) .tpz-readpane .tpz-readbar {
+	grid-template-columns:repeat(3,minmax(0,1fr)) auto;
+}
+.tpz-sec .tpz-ov.tpz-sideview .tpz-readbar {
+	grid-template-columns:repeat(3,minmax(0,1fr));
+}
+.tpz-ov .tpz-readbar .tpz-tagbtn {
+	display:block !important; min-width:0; overflow:hidden; text-align:center;
+	white-space:nowrap; text-overflow:ellipsis;
+	line-height:calc(max(22px, calc(var(--tpz-fs, 13.5px) * 1.63)) - 2px) !important;
+}
+.tpz-ov .tpz-fpick .tpz-fchip {
+	display:block !important; max-width:100%; min-width:0; text-align:center;
+	white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+	line-height:calc(max(22px, calc(var(--tpz-fs, 13.5px) * 1.63)) - 2px) !important;
+}
+
 `;
 
 /* ---------------- 基础 ---------------- */
@@ -3710,7 +3728,7 @@ function getState(doc, win) {
 			fbarEl: null, flistEl: null, fcountEl: null, fheadEl: null, openFavBtn: null,
 			fbarBuilt: false, fchips: null, fSearch: null, favRows: [], favKind: 'all', favQuery: '',
 			favSort: 'file', favDelMode: false, favDelSel: null, favDeleting: false,
-			rcardEl: null, tagAllBtn: null, copyNoteBtn: null, vars: null, varsText: '', varsBusy: false, addedTags: null,
+			rcardEl: null, tagAllBtn: null, copyNoteBtn: null, fullBtn: null, vars: null, varsText: '', varsBusy: false, varsBusyText: '', readText: '', _readMode: '', _fullItemId: 0, _fullSelText: '', _lastSelText: '', addedTags: null,
 			outDirty: false, forceOut: false, ovVisible: false, styleEl: null, ovCleanup: []
 		};
 		if (!doc.getElementById('tpz-style')) {
@@ -3885,8 +3903,9 @@ function ensureOverlay(st) {
 		<div class="tpz-pane tpz-readpane" data-e="pane-read" hidden>
 			<div class="tpz-card" data-e="rcard"></div>
 			<div class="tpz-readbar">
-				<button type="button" class="tpz-tagbtn" data-e="tagall">全部变量加入标签</button>
-				<button type="button" class="tpz-tagbtn" data-e="copynote">复制到笔记</button>
+				<button type="button" class="tpz-tagbtn tpz-fullbtn" data-e="fulltext" title="全文提取：根据整篇文献全文提取字段">全文提取</button>
+				<button type="button" class="tpz-tagbtn" data-e="tagall" title="变量转标签">变量转标签</button>
+				<button type="button" class="tpz-tagbtn" data-e="copynote" title="复制到笔记">复制到笔记</button>
 				${zoom}
 			</div>
 		</div>
@@ -3918,7 +3937,7 @@ function ensureOverlay(st) {
 	st.panes = { trans: q('pane-trans'), fav: q('pane-fav'), read: q('pane-read') };
 	try { applyPopupTabVisibility(st); } catch (e) {}
 	st.fbarEl = q('fbar'); st.flistEl = q('flist'); st.fcountEl = q('fcount');
-	st.openFavBtn = q('openfav'); st.rcardEl = q('rcard'); st.tagAllBtn = q('tagall'); st.copyNoteBtn = q('copynote');
+	st.openFavBtn = q('openfav'); st.rcardEl = q('rcard'); st.fullBtn = q('fulltext'); st.tagAllBtn = q('tagall'); st.copyNoteBtn = q('copynote');
 	st.toastEl = q('toast');
 
 	setActionBtn(st.copyBtn, 'copy', '复制译文');
@@ -3936,6 +3955,9 @@ function ensureOverlay(st) {
 	st.closeBtn.addEventListener('click', () => closeOverlay(st));
 	st.maxBtn.addEventListener('click', () => toggleMax(st));
 	for (const [k, b] of Object.entries(st.tabBtns)) if (b) b.addEventListener('click', () => setTab(st, k));
+	if (st.fullBtn) st.fullBtn.addEventListener('click', () => {
+		extractFullTextVars(st).catch((e) => flash(st, '全文提取失败：' + ((e && e.message) || e)));
+	});
 	if (st.tagAllBtn) st.tagAllBtn.addEventListener('click', () => addVarTags(st, 'all'));
 	if (st.copyNoteBtn) st.copyNoteBtn.addEventListener('click', () => {
 		copyVarsToNote(st).catch((e) => {
@@ -5038,6 +5060,22 @@ function readingExcerptFromPlainText(text, schema, opts) {
 	out.missing = pick.missing;
 	return out;
 }
+/* 全文提取：不按章节筛选、不应用 16000 字符预算，保留文献所有正文文本。 */
+function readingFullTextFromStructure(structure) {
+	const content = structure && Array.isArray(structure.content) ? structure.content : [];
+	const chunks = [];
+	for (const b of content) {
+		if (!b || b.type === 'image' || b.type === 'equation') continue;
+		const t = readingPlainText(b).replace(/\s+/g, ' ').trim();
+		if (t) chunks.push(t);
+	}
+	return chunks.join('\n').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+function readingFullTextFromSource(source) {
+	if (!source) return '';
+	if (source.mode === 'sdt') return readingFullTextFromStructure(source.structure);
+	return String(source.text || '').replace(/\r/g, '').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+}
 async function readingStructureForItem(itemID) {
 	const key = String(itemID);
 	if (READ_STRUCTURE_CACHE.has(key)) return READ_STRUCTURE_CACHE.get(key);
@@ -5235,10 +5273,10 @@ async function aiVars(text, cfg, schema) {
 }
 async function ensureVars(st) {
 	if (st.varsBusy) return;
-	const text = cleanText(st.lastText || '');
+	const text = cleanText(st.readText || st.lastText || '');
 	if (!text) { st.vars = null; renderReadPane(st); return; }
 	if (st.vars && st.varsText === text && !st.vars.error) { renderReadPane(st); return; }
-	st.varsBusy = true; st.varsText = text; st.vars = null;
+	st.varsBusy = true; st.varsBusyText = '正在分析…'; st.varsText = text; st.vars = null;
 	const token = (st._varsSeq = (st._varsSeq || 0) + 1);
 	renderReadPane(st);
 	try {
@@ -5252,7 +5290,54 @@ async function ensureVars(st) {
 		if (token !== st._varsSeq) return;
 		logErr('vars', e);
 		st.vars = { error: String((e && e.message) || e) };
-	} finally { if (token === st._varsSeq) st.varsBusy = false; }
+	} finally { if (token === st._varsSeq) { st.varsBusy = false; st.varsBusyText = ''; } }
+	if (token === st._varsSeq) renderReadPane(st);
+}
+async function extractFullTextVars(st) {
+	if (!st || st.varsBusy) return;
+	const itemID = Number(st.itemId) || 0;
+	if (!itemID) {
+		st.vars = { error: '当前没有打开的文献' };
+		renderReadPane(st);
+		return;
+	}
+	const token = (st._varsSeq = (st._varsSeq || 0) + 1);
+	st._readMode = 'full';
+	st._fullItemId = itemID;
+	st._fullSelText = String(st.lastText || '');
+	st.readText = '';
+	st.varsBusy = true;
+	st.varsBusyText = '正在读取全文…';
+	st.vars = null;
+	st.varsText = '';
+	renderReadPane(st);
+	try {
+		const cfg = loadSettings();
+		if (!cfg.ai || !cfg.ai.base || !cfg.ai.model) throw new Error('未配置 AI 服务');
+		st.schema = readSchema(cfg);
+		const source = await readingStructureForItem(itemID);
+		if (token !== st._varsSeq) return;
+		const fullText = readingFullTextFromSource(source);
+		if (!fullText) throw new Error('未能读取文献全文');
+		st.readText = fullText;
+		st.varsText = fullText;
+		st.varsBusyText = '正在分析全文…';
+		renderReadPane(st);
+		try {
+			Services.prefs.setCharPref('extensions.zotero.bettertranslate.readscope', JSON.stringify({ itemID, mode: 'fulltext', fallback: false, sections: [], totalSections: 0, chars: fullText.length }));
+			Services.prefs.setCharPref('extensions.zotero.bettertranslate.readsource', 'fulltext');
+		} catch (e) {}
+		const got = await aiVars(fullText, cfg, st.schema);
+		if (token !== st._varsSeq) return;
+		st.vars = normalizeReadVars(got, st.schema);
+		st.varsText = fullText;
+	} catch (e) {
+		if (token !== st._varsSeq) return;
+		logErr('vars-fulltext', e);
+		st.vars = { error: String((e && e.message) || e) };
+	} finally {
+		if (token === st._varsSeq) { st.varsBusy = false; st.varsBusyText = ''; }
+	}
 	if (token === st._varsSeq) renderReadPane(st);
 }
 function varRow(st, kind, idx, v, sec, onDel) {
@@ -5370,9 +5455,14 @@ function renderReadPane(st) {
 	const doc = st.doc;
 	box.replaceChildren();
 	const v = st.vars;
-	if (!st.lastText) return;
+	const readText = String(st.readText || st.lastText || '');
+	if (st.fullBtn) {
+		st.fullBtn.disabled = !st.itemId || !!st.varsBusy;
+		st.fullBtn.title = st.itemId ? '全文提取：根据整篇文献全文提取字段' : '全文提取：当前没有打开的文献';
+	}
+	if (!readText && !v && !st.varsBusy) return;
 	const noCopy = () => { if (st.copyNoteBtn) st.copyNoteBtn.disabled = true; };
-	if (st.varsBusy && !v) { box.appendChild(elOf(doc, 'div', 'tpz-empty', '正在分析…')); if (st.tagAllBtn) st.tagAllBtn.disabled = true; noCopy(); return; }
+	if (st.varsBusy && !v) { box.appendChild(elOf(doc, 'div', 'tpz-empty', st.varsBusyText || '正在分析…')); if (st.tagAllBtn) st.tagAllBtn.disabled = true; noCopy(); return; }
 	if (!v) { noCopy(); ensureVars(st); return; }
 	if (v.error) { box.appendChild(elOf(doc, 'div', 'tpz-empty', '未能抽取：' + v.error)); if (st.tagAllBtn) st.tagAllBtn.disabled = true; noCopy(); return; }
 
@@ -5522,7 +5612,7 @@ function renderReadPane(st) {
 		panel.style.display = 'none';
 		remaining.forEach(x => {
 			const c = elOf(doc, 'button', 'tpz-fchip', x.l);
-			c.type = 'button';
+			c.type = 'button'; c.title = x.l;
 			c.addEventListener('click', (ev) => {
 				ev.stopPropagation();
 				schema.keys.push(x.k);
@@ -6299,7 +6389,10 @@ function onTextSelectionPopup(event) {
 		} catch (e) {}
 		st.forceOut = true;
 		const same = text === st.lastText;
-		if (!same) { st.vars = null; st.varsText = ''; st.varsBusy = false; st._varsSeq = (st._varsSeq || 0) + 1; }
+		if (!same) {
+			st.vars = null; st.varsText = ''; st.varsBusy = false; st.varsBusyText = ''; st._varsSeq = (st._varsSeq || 0) + 1;
+			st.readText = ''; st._readMode = ''; st._fullItemId = 0; st._fullSelText = ''; st._lastSelText = '';
+		}
 		const hasRes = st.resultText && !st.resultText.startsWith('正在');
 		if (same && (st.busy || hasRes) && st.ovVisible) return;
 		let pos = null;
@@ -7120,9 +7213,14 @@ function renderFavSection(body, item) {
 		const readView = el('div', 'tpz-ov tpz-sideview');
 		const rCard = el('div', 'tpz-card');
 		const rBar = el('div', 'tpz-readbar');
-		const rTag = el('button', 'tpz-tagbtn'); rTag.type = 'button'; rTag.textContent = '全部变量加入标签';
-		const rNote = el('button', 'tpz-tagbtn'); rNote.type = 'button'; rNote.textContent = '复制到笔记';
-		rBar.appendChild(rTag); rBar.appendChild(rNote);
+		const mkReadBtn = (label, title) => {
+			const b = el('button', 'tpz-tagbtn'); b.type = 'button'; b.title = title || label; b.textContent = label;
+			return b;
+		};
+		const rFull = mkReadBtn('全文提取', '全文提取：当前没有打开的文献'); rFull.classList.add('tpz-fullbtn'); rFull.disabled = true;
+		const rTag = mkReadBtn('变量转标签');
+		const rNote = mkReadBtn('复制到笔记');
+		rBar.appendChild(rFull); rBar.appendChild(rTag); rBar.appendChild(rNote);
 		readView.appendChild(rCard); readView.appendChild(rBar);
 		readView.hidden = true; readEmpty.hidden = true;
 		readPane.appendChild(readEmpty); readPane.appendChild(readView);
@@ -7310,7 +7408,7 @@ function renderFavSection(body, item) {
 		sideTrans.tab = 'trans'; sideTrans.ovVisible = true; sideTrans.maxed = true;
 		transView.style.setProperty('--tpz-fs', sideTrans.fontSize + 'px');
 		const sideRead = makeSideState(doc, 'read');
-		sideRead.rcardEl = rCard; sideRead.tagAllBtn = rTag; sideRead.copyNoteBtn = rNote; sideRead.toastEl = sideToast;
+		sideRead.rcardEl = rCard; sideRead.fullBtn = rFull; sideRead.tagAllBtn = rTag; sideRead.copyNoteBtn = rNote; sideRead.toastEl = sideToast;
 		sideRead.tab = 'read'; sideRead.ovVisible = true; sideRead.maxed = true;
 		readView.style.setProperty('--tpz-fs', sideRead.fontSize + 'px');
 		root.style.setProperty('--tpz-fs', (sideTrans.fontSize || DEFAULT_FONT_SIZE) + 'px');
@@ -7359,6 +7457,8 @@ function renderFavSection(body, item) {
 					readView.hidden = true;
 					return;
 				}
+				if (sideRead._readMode === 'full' && sideRead._fullItemId === reader.itemID) return;
+				if (sideRead._readMode === 'full' && sideRead._fullItemId !== reader.itemID) sideRead._readMode = '';
 				const schema = readSchema(loadSettings());
 				const entry = readingAutoEntry(reader.itemID, schema);
 				const key = entry.key;
@@ -7373,6 +7473,12 @@ function renderFavSection(body, item) {
 					sideRead._autoToken = (sideRead._autoToken || 0) + 1;
 					sideRead._varsSeq = (sideRead._varsSeq || 0) + 1;
 					sideRead.lastText = '';
+					sideRead.readText = '';
+					sideRead.varsBusyText = '';
+					sideRead._readMode = '';
+					sideRead._fullItemId = 0;
+					sideRead._fullSelText = '';
+					sideRead._lastSelText = '';
 					sideRead.itemId = reader.itemID;
 					sideRead.itemTitle = getReaderItemTitle(reader) || '';
 					sideRead.vars = null;
@@ -7402,6 +7508,7 @@ function renderFavSection(body, item) {
 				if (sideRead._autoAppliedKey === key) return;
 				const text = entry.excerpt && entry.excerpt.text ? entry.excerpt.text : '';
 				sideRead.lastText = text || '（文献正文读取失败）';
+				sideRead.readText = '';
 				sideRead.itemId = reader.itemID;
 				sideRead.itemTitle = getReaderItemTitle(reader) || sideRead.itemTitle;
 				sideRead.varsText = text;
@@ -7440,10 +7547,46 @@ function renderFavSection(body, item) {
 			sideRead._autoWaitKey = '';
 			sideRead._autoAppliedKey = '';
 			syncSideTheme(src);
-			const needText = sideRead.lastText !== src.lastText;
+			if (src._readMode === 'full' && src.readText && !src.varsBusy && src.vars && !src.vars.error) {
+				const item = src.itemId || 0;
+				const sameFull = sideRead._readMode === 'full' && sideRead._fullItemId === item
+					&& sideRead._fullSelText === src.lastText && sideRead.readText === src.readText
+					&& sideRead.varsText === src.varsText;
+				sideRead.lastText = src.lastText;
+				sideRead._lastSelText = src.lastText;
+				sideRead.itemId = item;
+				sideRead.itemTitle = src.itemTitle || '';
+				if (!sameFull) {
+					sideRead._readMode = 'full';
+					sideRead._fullItemId = item;
+					sideRead._fullSelText = src.lastText;
+					sideRead.readText = src.readText;
+					sideRead.vars = cloneSide(src.vars);
+					sideRead.varsText = src.varsText || src.readText;
+					sideRead.schema = cloneSide(src.schema);
+					sideRead.varsBusy = false;
+					sideRead.varsBusyText = '';
+					sideRead._varsSeq = (sideRead._varsSeq || 0) + 1;
+					sideRead.addedTags = null;
+					renderReadPane(sideRead);
+				}
+				syncReadScrollbar(sideRead);
+				return;
+			}
+			if (sideRead._readMode === 'full' && sideRead._fullItemId === (src.itemId || (reader && reader.itemID) || 0)) {
+				if (src.lastText === sideRead._fullSelText) { syncReadScrollbar(sideRead); return; }
+				sideRead._readMode = '';
+				sideRead._fullItemId = 0;
+				sideRead._fullSelText = '';
+				sideRead.readText = '';
+			}
+			const needText = sideRead._lastSelText !== src.lastText;
 			let needRender = false;
 			if (needText) {
 				sideRead.lastText = src.lastText;
+				sideRead._lastSelText = src.lastText;
+				sideRead.readText = '';
+				sideRead.varsBusyText = '';
 				sideRead.itemId = src.itemId || 0;
 				sideRead.itemTitle = src.itemTitle || '';
 				sideRead.vars = null;
@@ -7513,6 +7656,7 @@ function renderFavSection(body, item) {
 			appendFavorite(sideTrans, true).catch((e) => flash(sideTrans, '收藏失败：' + ((e && e.message) || e)));
 		});
 		tOpen.addEventListener('click', () => switchSideTab('fav', true));
+		rFull.addEventListener('click', () => { extractFullTextVars(sideRead).catch((e) => flash(sideRead, '全文提取失败：' + ((e && e.message) || e))); });
 		rTag.addEventListener('click', () => { addVarTags(sideRead, 'all').catch((e) => flash(sideRead, '加入标签失败：' + ((e && e.message) || e))); });
 		rNote.addEventListener('click', () => { copyVarsToNote(sideRead).catch((e) => flash(sideRead, '复制到笔记失败：' + ((e && e.message) || e))); });
 		applySidePages();
