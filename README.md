@@ -2,7 +2,7 @@
 
 **划词翻译 · 词句摘录 · 文献解析**
 
-**最新版本：1.6.74** · [下载 XPI](https://github.com/zhongrubo/translation-notebook/releases/download/v1.6.74/translation-notebook-1.6.74.xpi) · [更新日志](CHANGELOG.md) · [源码](src/)
+**最新版本：1.6.75** · [下载 XPI](https://github.com/zhongrubo/translation-notebook/releases/download/v1.6.75/translation-notebook-1.6.75.xpi) · [更新日志](CHANGELOG.md) · [源码](src/)
 
 在 Zotero 阅读器中**选中文字即翻译**，结果直接显示在 **Zotero 自带的“文本选中”弹窗内**，不另生成任何窗口：
 - 选中**单个英文单词**（带引号、括号、逗号句号、连字符、所有格、缩写点均可）→ **单词模式**：先用**词典**，词典关闭或取词失败时改用 **AI 单词讲解**（释义/理解/用法/辨析）；
@@ -74,7 +74,7 @@
 
 ## PDF 译文对照
 
-翻译弹窗新增「对照」页签：左侧是原文 PDF，右侧是译文 PDF，整篇连续滚动浏览，左右两栏同步滚动。点击「生成译文」后，会调用 BabelDOC 本地排版引擎整篇翻译，保留原文的标题、段落、表格、图片与版式；生成完成后点击「保存为附件」，译文 PDF 会保存到 Zotero 本地存储，并作为当前文献的子附件挂到该文献下。
+翻译弹窗新增「对照」页签：左侧是原文 PDF，右侧是译文 PDF，整篇连续滚动浏览，左右两栏同步滚动。点击「生成译文」后，会调用 BabelDOC 本地排版引擎整篇翻译，保留原文的标题、段落、表格、图片与版式；生成完成后点击「保存为附件」，译文 PDF 会保存到 Zotero 本地存储，并作为当前文献的子附件挂到该文献下。「生成译文 / 重新生成」与「保存为附件」按钮位于「译文 PDF」标题行右侧；对照页不显示篇章名称。
 
 > 依赖：需要本机有可用的 BabelDOC 引擎。插件会自动查找 `~/Zotero/transread-pdf-engine/venv/bin/python`；也可以把 Python 可执行文件路径写入配置文件 `zotero-better-translate.json` 的 `pdf.enginePython`。
 >

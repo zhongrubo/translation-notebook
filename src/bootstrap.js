@@ -11,7 +11,7 @@ try { Zotero.debug('[TransRead-Notebook] EVALUATED'); } catch (e) {}
  * ============================================================ */
 
 const PLUGIN_ID = 'zotero-better-translate@zrb.local';
-let ZBT_VERSION = '1.6.74';
+let ZBT_VERSION = '1.6.75';
 const LOG_PREF = 'extensions.zotero.bettertranslate.log';
 const LOG_MAX = 60;
 
@@ -2963,10 +2963,6 @@ collapsible-section.tpz-sec-coll[open] > .tpz-sec-body { flex:1 1 auto !importan
 /* ===== 1.6.73 弹窗：PDF 原文 / 译文左右对照（连续滚动） ===== */
 .tpz-ov .tpz-cmppane { gap:8px; }
 .tpz-ov.tpz-max .tpz-cmppane { min-height:0; }
-.tpz-ov .tpz-cmpbar { display:flex; align-items:center; gap:8px; flex-wrap:wrap; flex:none; }
-.tpz-ov .tpz-cmpinfo { flex:1 1 160px; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
-	font-size:calc(var(--tpz-fs, 13.5px) * 0.889); color:var(--sub); }
-.tpz-ov .tpz-cmpactions { display:flex; align-items:center; gap:6px; flex-wrap:wrap; flex:none; }
 .tpz-ov .tpz-cmpbtn { display:inline-flex; align-items:center; justify-content:center;
 	height:max(22px, calc(var(--tpz-fs, 13.5px) * 1.63)); min-height:max(22px, calc(var(--tpz-fs, 13.5px) * 1.63));
 	padding:0 10px; border:1px solid var(--ctl-line, rgba(0,0,0,.08)); border-radius:var(--r-ctl, 6px);
@@ -2979,8 +2975,12 @@ collapsible-section.tpz-sec-coll[open] > .tpz-sec-body { flex:1 1 auto !importan
 .tpz-ov .tpz-cmpview { flex:1 1 auto; min-height:0; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:10px; }
 .tpz-ov .tpz-cmpcol { display:flex; flex-direction:column; min-width:0; min-height:0; overflow:hidden;
 	background:var(--z-bg, #fff); border:1px solid var(--line, rgba(0,0,0,.08)); border-radius:8px; }
-.tpz-ov .tpz-cmpcolh { flex:none; padding:5px 9px; background:rgba(127,127,127,.06); border-bottom:1px solid var(--line, rgba(0,0,0,.08));
+.tpz-ov .tpz-cmpcolh { flex:none; display:flex; align-items:center; justify-content:space-between; gap:8px; padding:4px 9px;
+	background:rgba(127,127,127,.06); border-bottom:1px solid var(--line, rgba(0,0,0,.08));
 	font-size:calc(var(--tpz-fs, 13.5px) * 0.852); color:var(--sub); white-space:nowrap; }
+.tpz-ov .tpz-cmpheadacts { display:inline-flex; align-items:center; gap:6px; flex:none; }
+.tpz-ov .tpz-cmpheadacts .tpz-cmpbtn { height:max(20px, calc(var(--tpz-fs, 13.5px) * 1.45)); min-height:max(20px, calc(var(--tpz-fs, 13.5px) * 1.45));
+	padding:0 8px; font-size:calc(var(--tpz-fs, 13.5px) * 0.82); }
 .tpz-ov .tpz-cmpcanvas { flex:1 1 auto; min-height:0; overflow:auto; padding:8px; display:block;
 	background:#f1f1f3; overscroll-behavior:contain; scrollbar-gutter:stable; }
 .tpz-ov .tpz-cmpstack { display:flex; flex-direction:column; gap:10px; align-items:stretch; }
@@ -4039,7 +4039,6 @@ function pdfUpdateCompareUI(st) {
 	const cmp = st && st._cmp;
 	if (!cmp || !st.ovEl) return;
 	const busy = !!cmp.busy, result = !!cmp.resultPath;
-	if (st.cmpInfo) st.cmpInfo.textContent = cmp.title || '';
 	if (st.cmpGen) {
 		st.cmpGen.disabled = !cmp.itemId || busy || !!cmp.loading;
 		st.cmpGen.textContent = busy ? '生成中…' : (result ? '重新生成' : '生成译文');
@@ -4222,7 +4221,7 @@ function getState(doc, win) {
 			fbarBuilt: false, fchips: null, fSearch: null, favRows: [], favKind: 'all', favQuery: '',
 			favSort: 'file', favDelMode: false, favDelSel: null, favDeleting: false,
 			rcardEl: null, tagAllBtn: null, copyNoteBtn: null, fullBtn: null, vars: null, varsText: '', varsBusy: false, varsBusyText: '', readText: '', _readMode: '', _fullItemId: 0, _fullSelText: '', _lastSelText: '', addedTags: null,
-			_cmp: null, cmpLeft: null, cmpRight: null, cmpWrapL: null, cmpWrapR: null, cmpInfo: null, cmpGen: null, cmpAttach: null,
+			_cmp: null, cmpLeft: null, cmpRight: null, cmpWrapL: null, cmpWrapR: null, cmpGen: null, cmpAttach: null,
 			outDirty: false, forceOut: false, ovVisible: false, styleEl: null, ovCleanup: []
 		};
 		if (!doc.getElementById('tpz-style')) {
@@ -4405,22 +4404,21 @@ function ensureOverlay(st) {
 			</div>
 		</div>
 		<div class="tpz-pane tpz-cmppane" data-e="pane-compare" hidden>
-			<div class="tpz-cmpbar">
-				<div class="tpz-cmpinfo" data-e="cmpinfo"></div>
-				<div class="tpz-cmpactions">
-					<button type="button" class="tpz-cmpbtn" data-e="cmpgen" title="使用当前 AI 服务翻译整篇 PDF，保留原版式">生成译文</button>
-					<button type="button" class="tpz-cmpbtn" data-e="cmpattach" disabled title="保存译文 PDF 到 Zotero 本地存储，并添加为当前文献的附件">保存为附件</button>
-				</div>
-			</div>
 			<div class="tpz-cmpview">
 				<div class="tpz-cmpcol">
-					<div class="tpz-cmpcolh">原文 PDF</div>
+					<div class="tpz-cmpcolh"><span>原文 PDF</span></div>
 					<div class="tpz-cmpcanvas" data-e="cmpwrapL">
 						<div class="tpz-cmpstack" data-e="cmpleft"></div>
 					</div>
 				</div>
 				<div class="tpz-cmpcol">
-					<div class="tpz-cmpcolh">译文 PDF</div>
+					<div class="tpz-cmpcolh">
+						<span>译文 PDF</span>
+						<span class="tpz-cmpheadacts" data-e="cmpheadacts">
+							<button type="button" class="tpz-cmpbtn" data-e="cmpgen" title="使用当前 AI 服务翻译整篇 PDF，保留原版式">生成译文</button>
+							<button type="button" class="tpz-cmpbtn" data-e="cmpattach" disabled title="保存译文 PDF 到 Zotero 本地存储，并添加为当前文献的附件">保存为附件</button>
+						</span>
+					</div>
 					<div class="tpz-cmpcanvas" data-e="cmpwrapR">
 						<div class="tpz-cmpstack" data-e="cmpright"></div>
 					</div>
@@ -4457,7 +4455,6 @@ function ensureOverlay(st) {
 	st.fbarEl = q('fbar'); st.flistEl = q('flist'); st.fcountEl = q('fcount');
 	st.openFavBtn = q('openfav'); st.rcardEl = q('rcard'); st.fullBtn = q('fulltext'); st.tagAllBtn = q('tagall'); st.copyNoteBtn = q('copynote');
 	st.cmpLeft = q('cmpleft'); st.cmpRight = q('cmpright'); st.cmpWrapL = q('cmpwrapL'); st.cmpWrapR = q('cmpwrapR');
-	st.cmpInfo = q('cmpinfo');
 	st.cmpGen = q('cmpgen'); st.cmpAttach = q('cmpattach');
 	st.toastEl = q('toast');
 

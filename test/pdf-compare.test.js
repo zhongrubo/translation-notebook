@@ -60,6 +60,11 @@ ok('弹窗包含「对照」页签与左右对照面板',
 	&& /data-e="pane-compare"/.test(code)
 	&& /data-e="cmpleft"/.test(code) && /data-e="cmpright"/.test(code)
 	&& /原文 PDF/.test(code) && /译文 PDF/.test(code));
+ok('对照操作按钮位于「译文 PDF」标题行右侧，对照页不显示篇章名称',
+	/<div class="tpz-cmpcolh">\s*<span>译文 PDF<\/span>[\s\S]{0,500}data-e="cmpheadacts"[\s\S]{0,500}data-e="cmpgen"[\s\S]{0,400}data-e="cmpattach"/.test(code)
+	&& /\.tpz-ov \.tpz-cmpcolh \{[^}]*display:flex; align-items:center; justify-content:space-between;/.test(code)
+	&& !/cmpHeadActs/.test(code)
+	&& !/data-e="cmpinfo"/.test(code) && !/class="tpz-cmpbar"/.test(code));
 ok('对照面板只保留生成与保存为附件按钮，已移除翻页和独立保存按钮',
 	['cmpgen', 'cmpattach', 'cmpwrapL', 'cmpwrapR', 'cmpleft', 'cmpright'].every(k => code.includes('data-e="' + k + '"'))
 	&& /data-e="cmpattach"[^>]*>保存为附件<\/button>/.test(code)
