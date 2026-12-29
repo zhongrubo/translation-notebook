@@ -11,7 +11,7 @@ try { Zotero.debug('[Translation-Notebook] EVALUATED'); } catch (e) {}
  * ============================================================ */
 
 const PLUGIN_ID = 'zotero-better-translate@zrb.local';
-let ZBT_VERSION = '1.6.53';
+let ZBT_VERSION = '1.6.54';
 const LOG_PREF = 'extensions.zotero.bettertranslate.log';
 const LOG_MAX = 60;
 
@@ -2124,6 +2124,19 @@ collapsible-section.tpz-sec-coll[open] > .tpz-sec-body { flex:1 1 auto !importan
 }
 .tpz-sec .tpz-ov.tpz-sideview.tpz-dark .tpz-card .tpz-rdel:hover {
 	box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 1px 2px rgba(0,0,0,.18);
+}
+
+/* ===== 1.6.54 阅读页：标题与序号取消加粗；底部添加入口增加「添加字段」标题 ===== */
+.tpz-ov .tpz-clabel,
+.tpz-ov .tpz-flabel,
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-clabel,
+.tpz-sec .tpz-ov.tpz-sideview .tpz-card .tpz-flabel { font-weight:400; }
+.tpz-ov .tpz-faddhead { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.tpz-ov .tpz-faddtitle { font-weight:400; }
+.tpz-sec .tpz-ov.tpz-sideview .tpz-fpickwrap { align-items:stretch; }
+.tpz-sec .tpz-ov.tpz-sideview .tpz-faddhead { min-height:20px; width:100%; }
+.tpz-sec .tpz-ov.tpz-sideview .tpz-faddtitle {
+	font-size:var(--tpz-read-fs); line-height:20px; color:inherit;
 }
 
 `;
@@ -4669,6 +4682,8 @@ function renderReadPane(st) {
 	const remaining = READ_PRESETS.filter(([k]) => keys.indexOf(k) < 0).map(([k, l]) => ({ k, l }));
 	if (remaining.length) {
 		const wrap = elOf(doc, 'div', 'tpz-fpickwrap');
+		const head = elOf(doc, 'div', 'tpz-faddhead');
+		const title = elOf(doc, 'span', 'tpz-faddtitle', '添加字段');
 		const b = elOf(doc, 'button', 'tpz-radd');
 		b.type = 'button';
 		fillAddButton(b, '添加字段');
@@ -4691,7 +4706,9 @@ function renderReadPane(st) {
 			ev.stopPropagation();
 			panel.style.display = panel.style.display === 'none' ? 'flex' : 'none';
 		});
-		wrap.appendChild(b);
+		head.appendChild(title);
+		head.appendChild(b);
+		wrap.appendChild(head);
 		wrap.appendChild(panel);
 		box.appendChild(wrap);
 	}
