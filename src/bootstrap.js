@@ -11,7 +11,7 @@ try { Zotero.debug('[TransRead-Notebook] EVALUATED'); } catch (e) {}
  * ============================================================ */
 
 const PLUGIN_ID = 'zotero-better-translate@zrb.local';
-let ZBT_VERSION = '1.6.78';
+let ZBT_VERSION = '1.6.79';
 const LOG_PREF = 'extensions.zotero.bettertranslate.log';
 const LOG_MAX = 60;
 
@@ -4205,6 +4205,237 @@ function pdfNativeAttachHooks(st, side, reader) {
 		});
 	}
 }
+function pdfNativeSetupToolGroup(st, side, reader) {
+	const cmp = st && st._cmp;
+	const uiWin = reader && reader._iframeWindow;
+	const doc = uiWin && uiWin.document;
+	if (!cmp || !doc || !doc.documentElement) return;
+	const viewer = pdfNativeReaderView(reader);
+	const viewerWin = viewer && viewer.win;
+	const viewerDoc = viewerWin && viewerWin.document;
+	if (!cmp.hookCleanup) cmp.hookCleanup = { L: [], R: [] };
+	if (!cmp.hookCleanup[side]) cmp.hookCleanup[side] = [];
+	const TOOLS = [
+		['highlight', '高亮'],
+		['underline', '下划线'],
+		['note', '笔记'],
+		['text', '文字'],
+		['area', '选择区域'],
+		['ink', '手写绘图']
+	];
+	const defaultIcon = '<svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+		'<path d="M4.2 13.8 12.9 5.1l2 2-8.7 8.7-2.7.7.7-2.7Z"/>' +
+		'<path d="M11.5 6.5 13.5 8.5"/><path d="M4.5 16.5h11"/></svg>';
+	const style = doc.createElement('style');
+	style.id = 'tpz-anno-group-style';
+	style.textContent = '.toolbar { height:28.7px !important; min-height:28.7px !important; padding-inline:5.6px 2.8px; }' +
+		'.toolbar .start, .toolbar .center, .toolbar .end { zoom:0.7; }' +
+		'#split-view, .split-view { top:28.7px !important; }' +
+		'#sidebarContainer { top:28.7px !important; }' +
+		'.sidebar-resizer { top:28.7px !important; }' +
+		'.center.tools .toolbar-button.highlight,' +
+		'.center.tools .toolbar-button.underline,' +
+		'.center.tools .toolbar-button.note,' +
+		'.center.tools .toolbar-button.text,' +
+		'.center.tools .toolbar-button.area,' +
+		'.center.tools .toolbar-button.ink { display:none !important; }' +
+		'.toolbar-button.tpz-anno-group { position:relative; }' +
+		'.toolbar-button.tpz-anno-group::after { content:""; position:absolute; right:2px; bottom:2px; width:0; height:0;' +
+		' border-left:3px solid transparent; border-right:3px solid transparent; border-top:4px solid currentColor; opacity:.55; pointer-events:none; }' +
+		'.toolbar-button.tpz-anno-group.is-open { background:var(--fill-quinary, rgba(0,0,0,.05)); }' +
+		'.tpz-anno-menu { position:fixed; z-index:2147483000; min-width:156px; padding:4px; box-sizing:border-box;' +
+		' background:var(--material-background, #fff); color:var(--fill-primary, #222);' +
+		' border:1px solid var(--fill-quarternary, rgba(0,0,0,.12)); border-radius:8px;' +
+		' box-shadow:0 6px 20px rgba(0,0,0,.18); font-family:inherit; font-size:13px; line-height:1; }' +
+		'.tpz-anno-menu[hidden] { display:none !important; }' +
+		'.tpz-anno-item { display:flex; align-items:center; gap:9px; width:100%; height:30px; padding:0 8px; box-sizing:border-box;' +
+		' border:0; border-radius:6px; background:transparent; color:inherit; font:inherit; text-align:left; cursor:pointer; }' +
+		'.tpz-anno-item:hover { background:var(--fill-quinary, rgba(0,0,0,.05)); }' +
+		'.tpz-anno-item svg { width:18px; height:18px; flex:none; }' +
+		'.tpz-anno-item.is-checked { background:var(--accent-blue10, rgba(64,114,229,.1)); color:var(--accent-blue, #4072e5); }';
+	(doc.head || doc.documentElement).appendChild(style);
+	const icons = {};
+	const nativeBtn = (key) => {
+		try { return doc.querySelector('.center.tools .toolbar-button.' + key) || doc.querySelector('.toolbar-button.' + key); } catch (e) { return null; }
+	};
+	const captureIcons = () => {
+		for (const [key] of TOOLS) {
+			if (icons[key]) continue;
+			const btn = nativeBtn(key);
+			const svg = btn && btn.querySelector('svg');
+			if (svg) icons[key] = svg.outerHTML;
+		}
+	};
+	let trigger = null;
+	let menu = null;
+	let closedByOutside = null;
+	const closeMenu = () => {
+		if (menu) menu.hidden = true;
+		if (trigger) {
+			trigger.setAttribute('aria-expanded', 'false');
+			trigger.classList.remove('is-open');
+		}
+	};
+	const activeKey = () => {
+		for (const [key] of TOOLS) {
+			const b = nativeBtn(key);
+			if (b && b.classList.contains('active')) return key;
+		}
+		return '';
+	};
+	const syncState = () => {
+		const key = activeKey();
+		if (trigger) {
+			trigger.classList.toggle('active', !!key);
+			const iconKey = key || '';
+			const icon = key ? (icons[key] || defaultIcon) : defaultIcon;
+			if (trigger.dataset.iconKey !== iconKey) {
+				trigger.innerHTML = icon;
+				trigger.dataset.iconKey = iconKey;
+			}
+		}
+		if (menu) {
+			for (const item of menu.querySelectorAll('.tpz-anno-item')) {
+				const on = item.dataset.tool === key;
+				item.classList.toggle('is-checked', on);
+				item.setAttribute('aria-checked', on ? 'true' : 'false');
+			}
+		}
+	};
+	const positionMenu = () => {
+		if (!menu || !trigger || menu.hidden) return;
+		const r = trigger.getBoundingClientRect();
+		const mw = menu.offsetWidth || 156;
+		const mh = menu.offsetHeight || 200;
+		const vw = doc.defaultView.innerWidth || 800;
+		const vh = doc.defaultView.innerHeight || 600;
+		const left = Math.max(8, Math.min(r.left, vw - mw - 8));
+		let top = r.bottom + 5;
+		if (top + mh > vh - 8) top = Math.max(8, r.top - mh - 5);
+		menu.style.left = Math.round(left) + 'px';
+		menu.style.top = Math.round(top) + 'px';
+	};
+	const openMenu = () => {
+		if (!menu || !trigger) return;
+		syncState();
+		menu.hidden = false;
+		trigger.setAttribute('aria-expanded', 'true');
+		trigger.classList.add('is-open');
+		positionMenu();
+	};
+	const createMenu = () => {
+		menu = doc.createElement('div');
+		menu.className = 'tpz-anno-menu';
+		menu.setAttribute('role', 'menu');
+		menu.setAttribute('aria-label', '批注工具');
+		menu.hidden = true;
+		for (const [key, label] of TOOLS) {
+			const item = doc.createElement('button');
+			item.type = 'button';
+			item.className = 'tpz-anno-item';
+			item.dataset.tool = key;
+			item.setAttribute('role', 'menuitemradio');
+			item.setAttribute('aria-checked', 'false');
+			item.innerHTML = (icons[key] || defaultIcon) + '<span>' + label + '</span>';
+			item.addEventListener('click', (e) => {
+				try { e.preventDefault(); e.stopPropagation(); } catch (err) {}
+				closeMenu();
+				const native = nativeBtn(key);
+				if (native) native.click();
+			});
+			menu.appendChild(item);
+		}
+		doc.body.appendChild(menu);
+	};
+	const createTrigger = () => {
+		trigger = doc.createElement('button');
+		trigger.type = 'button';
+		trigger.className = 'toolbar-button tpz-anno-group';
+		trigger.setAttribute('title', '批注工具');
+		trigger.setAttribute('aria-label', '批注工具');
+		trigger.setAttribute('aria-haspopup', 'menu');
+		trigger.setAttribute('aria-expanded', 'false');
+		trigger.setAttribute('tabindex', '-1');
+		trigger.innerHTML = defaultIcon;
+		trigger.dataset.iconKey = '';
+		trigger.addEventListener('click', (e) => {
+			try { e.preventDefault(); e.stopPropagation(); } catch (err) {}
+			if (menu && !menu.hidden) closeMenu();
+			else openMenu();
+		});
+		const tools = doc.querySelector('.center.tools');
+		const first = tools && (nativeBtn('highlight') || tools.firstChild);
+		if (tools) tools.insertBefore(trigger, first && first.parentNode === tools ? first : tools.firstChild);
+	};
+	const ensure = () => {
+		if (!doc.documentElement || !doc.body) return;
+		const tools = doc.querySelector('.center.tools');
+		if (!tools) return;
+		captureIcons();
+		if (!trigger) createTrigger();
+		else if (!trigger.isConnected) {
+			const first = nativeBtn('highlight') || tools.firstChild;
+			tools.insertBefore(trigger, first && first.parentNode === tools ? first : tools.firstChild);
+		}
+		if (!menu) createMenu();
+		else if (!menu.isConnected) doc.body.appendChild(menu);
+		syncState();
+	};
+	ensure();
+	closedByOutside = (e) => {
+		if (!menu || menu.hidden) return;
+		const t = e.target;
+		if ((menu && menu.contains(t)) || (trigger && trigger.contains(t))) return;
+		closeMenu();
+	};
+	doc.addEventListener('pointerdown', closedByOutside, true);
+	const onViewerInteract = () => {
+		if (menu && !menu.hidden) closeMenu();
+	};
+	if (viewerDoc) {
+		try { viewerDoc.addEventListener('pointerdown', onViewerInteract, true); } catch (e) {}
+		try { viewerDoc.addEventListener('wheel', onViewerInteract, { capture: true, passive: true }); } catch (e) {}
+	}
+	const onKey = (e) => {
+		if (e.key === 'Escape' && menu && !menu.hidden) {
+			try { e.preventDefault(); e.stopPropagation(); } catch (err) {}
+			closeMenu();
+		}
+	};
+	doc.addEventListener('keydown', onKey, true);
+	const onBlur = () => closeMenu();
+	try { doc.defaultView.addEventListener('blur', onBlur); } catch (e) {}
+	let scheduled = false;
+	let observer = null;
+	try {
+		const MO = doc.defaultView && doc.defaultView.MutationObserver;
+		if (MO) {
+			observer = new MO(() => {
+				if (scheduled) return;
+				scheduled = true;
+				const raf = doc.defaultView && doc.defaultView.requestAnimationFrame
+					? doc.defaultView.requestAnimationFrame.bind(doc.defaultView)
+					: (fn) => setTimeout(fn, 16);
+				raf(() => {
+					scheduled = false;
+					if (st._cmp === cmp) ensure();
+				});
+			});
+			observer.observe(doc.body || doc.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+		}
+	} catch (e) {}
+	cmp.hookCleanup[side].push(() => {
+		try { observer.disconnect(); } catch (e) {}
+		try { doc.removeEventListener('pointerdown', closedByOutside, true); } catch (e) {}
+		try { if (viewerDoc) viewerDoc.removeEventListener('pointerdown', onViewerInteract, true); } catch (e) {}
+		try { if (viewerDoc) viewerDoc.removeEventListener('wheel', onViewerInteract, { capture: true, passive: true }); } catch (e) {}
+		try { doc.removeEventListener('keydown', onKey, true); } catch (e) {}
+		try { doc.defaultView.removeEventListener('blur', onBlur); } catch (e) {}
+		try { if (menu) menu.remove(); } catch (e) {}
+		try { if (trigger) trigger.remove(); } catch (e) {}
+		try { style.remove(); } catch (e) {}
+	});
+}
 function pdfNativeDestroyReader(reader, frame) {
 	try {
 		const view = pdfNativeReaderView(reader);
@@ -4327,6 +4558,7 @@ async function pdfMountNativeReader(st, side, itemID) {
 		}
 		cmp[camel + 'Reader'] = reader;
 		pdfNativeAttachHooks(st, side, reader);
+		pdfNativeSetupToolGroup(st, side, reader);
 		if (side === 'R' && cmp.origReader) {
 			pdfNativeOnPageChange(st, 'L', pdfNativePage(cmp.origReader) || 1);
 		} else if (side === 'L' && cmp.transReader) {

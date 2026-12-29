@@ -96,6 +96,21 @@ ok('左右原生阅读器同步翻页',
 	/pdfNativeOnPageChange/.test(code) && /updateviewarea/.test(code) && /pdfNativeGoToPage/.test(code)
 	&& /pdfNativeEnsurePage/.test(code));
 ok('对照页不再限制 PDF 绘制像素比', !/Math\.min\(1\.5, window\.devicePixelRatio/.test(code) && /page\.getTextContent\(\)/.test(code));
+ok('原生阅读器把批注工具收拢为一个图标按钮并通过列表调用',
+	/function pdfNativeSetupToolGroup/.test(code)
+	&& /\.center\.tools \.toolbar-button\.highlight,/.test(code)
+	&& /display:none !important/.test(code)
+	&& /trigger\.setAttribute\('title', '批注工具'\)/.test(code)
+	&& /trigger\.setAttribute\('aria-haspopup', 'menu'\)/.test(code)
+	&& /menu\.setAttribute\('role', 'menu'\)/.test(code)
+	&& /TOOLS = \[[\s\S]{0,400}\['highlight', '高亮'\][\s\S]{0,500}\['ink', '手写绘图'\]/.test(code)
+	&& /const native = nativeBtn\(key\);\n\s*if \(native\) native\.click\(\);/.test(code)
+	&& /trigger\.innerHTML = defaultIcon;/.test(code)
+	&& /\.toolbar \{ height:28\.7px !important; min-height:28\.7px !important; padding-inline:5\.6px 2\.8px; \}/.test(code)
+	&& /\.toolbar \.start, \.toolbar \.center, \.toolbar \.end \{ zoom:0\.7; \}/.test(code)
+	&& /#split-view, \.split-view \{ top:28\.7px !important; \}/.test(code)
+	&& /viewerDoc\.addEventListener\('pointerdown', onViewerInteract, true\)/.test(code)
+	&& /pdfNativeSetupToolGroup\(st, side, reader\)/.test(code));
 ok('对照页移除常驻提示性文字',
 	!/点击「生成译文」按原版式翻译整篇 PDF/.test(code) && !/尚未生成译文/.test(code)
 	&& !/译文已生成，可保存或添加为附件/.test(code) && !/正在加载原文 PDF…/.test(code) && !/译文已生成 · 已添加附件/.test(code));
