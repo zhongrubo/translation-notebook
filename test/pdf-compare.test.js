@@ -238,6 +238,34 @@ ok('引擎只生成单语译文并跳过词表抽取',
 	/--no-dual/.test(helper) && /--no-auto-extract-glossary/.test(helper) && /openai-base-url = /.test(helper) && /--openai-model/.test(helper) && /--lang-out/.test(helper));
 ok('引擎读取后删除含密钥的请求文件', /req_path\.unlink\(\)/.test(helper) && /req\.get\("apiKey"\)/.test(helper) && !/"state": "running", "stage": "[^"]*apiKey/.test(helper));
 ok('引擎脚本写入进度与最终文件路径', /write_status\(status_path/.test(helper) && /"state": "done"/.test(helper) && /"state": "error"/.test(helper));
+ok('生成译文请求启用智能保留原文区域', /smartKeep:\s*true/.test(code) && /keptNote/.test(code));
+ok('引擎预解析版式并清理、回贴无需翻译的区域',
+	/def classify_protected_paragraphs/.test(helper)
+	&& /def build_region_plan/.test(helper)
+	&& /def remove_protected_text/.test(helper)
+	&& /def overlay_original_content/.test(helper)
+	&& /--skip-translation/.test(helper)
+	&& /--capture-stages/.test(helper)
+	&& /--debug/.test(helper)
+	&& /show_pdf_page/.test(helper));
+ok('预解析优先使用 zstd 压缩阶段产物并在不可用时降级',
+	/def find_zstd/.test(helper)
+	&& /def read_paragraph_pages_capture/.test(helper)
+	&& /def read_paragraph_pages_debug/.test(helper)
+	&& /using normal translation/.test(helper)
+	&& /\[zstd_bin, "-dc"/.test(helper));
+ok('保护规则覆盖作者、期刊、参考文献、页眉页脚与图表',
+	/def is_metadata_text/.test(helper)
+	&& /def is_author_line/.test(helper)
+	&& /def is_affiliation/.test(helper)
+	&& /REFERENCES_HEADINGS/.test(helper)
+	&& /table\/figure/.test(helper)
+	&& /JOURNAL_LINE/.test(helper)
+	&& /figure_rects/.test(helper));
+ok('回贴失败时不输出不完整译文', /无法恢复作者、期刊、参考文献与表格原文/.test(helper) && /已停止输出不完整译文/.test(helper));
+ok('PDF 对照页提示智能保留期刊、作者、参考文献与表格原文',
+	/自动保留作者、期刊、参考文献与表格原文并保持原版式/.test(code)
+	&& /已保留作者、期刊、参考文献与表格原文/.test(code));
 
 /* ---------- 打包 ---------- */
 ok('发布包包含 PDF 对照引擎脚本', /'pdf_compare_engine\.py'/.test(build) && /STATIC_FILES/.test(build) && /ZIP_FILES/.test(build));

@@ -11,7 +11,7 @@ try { Zotero.debug('[TransRead-Notebook] EVALUATED'); } catch (e) {}
  * ============================================================ */
 
 const PLUGIN_ID = 'zotero-better-translate@zrb.local';
-let ZBT_VERSION = '1.6.91';
+let ZBT_VERSION = '1.6.92';
 const LOG_PREF = 'extensions.zotero.bettertranslate.log';
 const LOG_MAX = 60;
 
@@ -5095,7 +5095,7 @@ function pdfUpdateCompareUI(st) {
 	if (st.cmpGen) {
 		st.cmpGen.disabled = !cmp.itemId || busy || !!cmp.loading || !!cmp._discovering;
 		st.cmpGen.textContent = busy ? '生成中…' : (result ? '重新生成' : '生成译文');
-		st.cmpGen.title = busy ? (cmp.stage || '正在生成译文…') : '使用当前 AI 服务翻译整篇 PDF，保留原版式';
+		st.cmpGen.title = busy ? (cmp.stage || '正在生成译文…') : '使用当前 AI 服务翻译整篇 PDF，自动保留作者、期刊、参考文献与表格原文并保持原版式';
 	}
 	if (st.cmpAttach) {
 		const saved = !!cmp.transAttachmentID;
@@ -5265,7 +5265,7 @@ async function pdfStartCompareGeneration(st) {
 		const thinking = ai.thinking === 'on' ? 'enabled' : (ai.thinking === 'off' ? 'disabled' : '');
 		const request = {
 			input: cmp.pdfPath, outputDir: outDir, workDir: engineWork, statusPath,
-			langIn, langOut, baseUrl, model: ai.model, apiKey: apiKey || 'sk-no-key', thinking
+			langIn, langOut, baseUrl, model: ai.model, apiKey: apiKey || 'sk-no-key', thinking, smartKeep: true
 		};
 		await IOUtils.writeJSON(reqPath, request);
 		try { await IOUtils.setPermissions(reqPath, 0o600); } catch (e) {}
@@ -5328,7 +5328,8 @@ async function pdfStartCompareGeneration(st) {
 			await pdfMountNativeReader(st, 'R', att.id);
 		}
 		cmp.error = '';
-		flash(st, oldHadAnnotations ? '译文已生成；旧译文有批注，已保留' : '译文已生成并保存为附件');
+		const keptNote = status && Number(status.protectedRegions) > 0 ? '（已保留作者、期刊、参考文献与表格原文）' : '';
+		flash(st, (oldHadAnnotations ? '译文已生成；旧译文有批注，已保留' : '译文已生成并保存为附件') + keptNote);
 	} catch (e) {
 		cmp.error = String((e && e.message) || e);
 		try { logErr('pdf-compare', e); } catch (e2) {}
