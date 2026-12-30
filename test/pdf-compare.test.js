@@ -117,12 +117,13 @@ ok('弹窗包含「对照」页签与左右对照面板',
 	/class="tpz-tab" data-e="tab-compare"[^>]*>对照<\/button>/.test(code)
 	&& /data-e="pane-compare"/.test(code)
 	&& /data-e="cmpleft"/.test(code) && /data-e="cmpright"/.test(code)
-	&& /原文 PDF/.test(code) && /译文 PDF/.test(code));
-ok('对照操作按钮位于「译文 PDF」标题行右侧，对照页不显示篇章名称',
-	/<span>译文 PDF<\/span>[\s\S]{0,500}data-e="cmpheadacts"[\s\S]{0,500}data-e="cmpgen"[\s\S]{0,400}data-e="cmpattach"[\s\S]{0,400}data-e="cmphistory"/.test(code)
-	&& /\.tpz-ov \.tpz-cmpcolh \{[^}]*display:flex; align-items:center; justify-content:space-between;/.test(code)
-	&& !/cmpHeadActs/.test(code)
-	&& !/data-e="cmpinfo"/.test(code) && !/class="tpz-cmpbar"/.test(code));
+	&& /data-e="cmpgen"/.test(code) && /data-e="cmpattach"/.test(code) && /data-e="cmphistory"/.test(code));
+ok('对照操作按钮移到弹窗顶部工具栏，PDF 标题行与原生工具栏合并',
+	/<div class="tpz-headtools">[\s\S]{0,900}data-e="cmpheadacts"[\s\S]{0,500}data-e="cmpgen"[\s\S]{0,400}data-e="cmpattach"[\s\S]{0,400}data-e="cmphistory"/.test(code)
+	&& /if \(st\.cmpHeadActs\) st\.cmpHeadActs\.hidden = name !== 'compare';/.test(code)
+	&& !/data-e="cmpinfo"/.test(code) && !/class="tpz-cmpbar"/.test(code)
+	&& !/\.tpz-cmpcolh/.test(code) && !/data-e="cmpcloseL"/.test(code)
+	&& !/<span>原文 PDF<\/span>/.test(code) && !/<span>译文 PDF<\/span>/.test(code));
 ok('重新生成、已保存为附件、历史译文三个按钮尺寸一致',
 	/\.tpz-ov \.tpz-cmpheadacts \.tpz-cmpbtn \{[^}]*width:calc\(var\(--tpz-fs, 13\.5px\) \* 6\.25 - 0\.375px\); flex:0 0 auto;/.test(code));
 ok('对照面板保留生成、保存附件与历史译文按钮，已移除翻页和独立保存按钮',
@@ -152,10 +153,34 @@ ok('原生阅读器恢复独立批注按钮，仅保留 70% 工具栏尺寸',
 	/function pdfNativeCompactToolbar/.test(code)
 	&& !/pdfNativeSetupToolGroup/.test(code)
 	&& !/tpz-anno-group/.test(code)
-	&& /\.toolbar \{ height:28\.7px !important; min-height:28\.7px !important; padding-inline:5\.6px 2\.8px; \}/.test(code)
+	&& /\.toolbar \{ position:relative; height:28\.7px !important; min-height:28\.7px !important; padding-inline:5\.6px 52px; \}/.test(code)
 	&& /\.toolbar \.start, \.toolbar \.center, \.toolbar \.end \{ zoom:0\.7; \}/.test(code)
 	&& /#split-view, \.split-view \{ top:28\.7px !important; \}/.test(code)
-	&& /pdfNativeCompactToolbar\(reader\)/.test(code));
+	&& /pdfNativeCompactToolbar\(reader\)/.test(code)
+	&& /pdfNativeInjectCompareControls\(st, side, reader\)/.test(code));
+ok('关闭/最小化按钮直接注入原生工具栏右侧，与阅读器菜单共用一行',
+	/function pdfNativeInjectCompareControls/.test(code)
+	&& /const uiWin = reader && reader\._iframeWindow;/.test(code)
+	&& /const doc = uiWin && uiWin\.document;/.test(code)
+	&& /const toolbar = doc && doc\.querySelector\('\.toolbar'\);/.test(code)
+	&& /pdfNativeInjectCompareControls\(st, side, reader, \(attempt \|\| 0\) \+ 1\)/.test(code)
+	&& /toolbar\.appendChild\(box\)/.test(code)
+	&& /\.tpz-cmp-native-btns \{ position:absolute; right:5px; top:50%;/.test(code)
+	&& /\.tpz-cmp-native-btn \{[^}]*width:19\.6px; height:19\.6px;/.test(code)
+	&& /\.tpz-cmp-native-btn \{[^}]*border-radius:3\.5px/.test(code)
+	&& /box\.appendChild\(minBtn\);[\s\S]{0,80}box\.appendChild\(closeBtn\);/.test(code));
+ok('点击 Zotero 主窗口中的其它页面时关闭翻译弹窗',
+	/function addOutsideClosers/.test(code)
+	&& /const chromeCloser = \(e\) =>/.test(code)
+	&& /readerForDocument\(st\.doc\)/.test(code)
+	&& /const readerTabId = \(reader\._tabContainer && reader\._tabContainer\.id\) \|\| reader\.tabID;/.test(code)
+	&& /const readerHost = readerTabId \? mainDoc\.getElementById\(readerTabId\) : null;/.test(code)
+	&& /mainDoc\.addEventListener\('mousedown', chromeCloser, true\)/.test(code)
+	&& /mainDoc\.addEventListener\('pointerdown', chromeCloser, true\)/.test(code)
+	&& /if \(readerHost && path\.indexOf\(readerHost\) >= 0\) return;/.test(code)
+	&& /frame\.setAttribute\('data-tpz-compare', side === 'L' \? 'orig' : 'trans'\)/.test(code)
+	&& /node\.getAttribute\('data-tpz-compare'\)/.test(code)
+	&& !/target\.contentWindow/.test(code));
 ok('原文和译文 PDF 默认按页面宽度显示',
 	/reader\._open\(\{ state: \{ pageIndex: 0, scale: 'page-width'/.test(code)
 	&& /viewer\.currentScaleValue = 'page-width'/.test(code)
@@ -169,13 +194,14 @@ ok('历史译文按修改时间倒序排列，默认读取最新有效译文',
 	/dateModified/.test(code) && /list\.sort\(/.test(code)
 	&& /for \(const candidate of cmp\.translations\)/.test(code));
 ok('原文和译文页面左上角提供圆角关闭与最小化按钮',
-	/data-e="cmpcloseL"[\s\S]{0,200}data-e="cmpminL"/.test(code)
-	&& /data-e="cmpcloseR"[\s\S]{0,200}data-e="cmpminR"/.test(code)
-	&& /\.tpz-ov \.tpz-cmpwinbtn \{[^}]*border-radius:4px/.test(code)
+	/const closeBtn = make\('close', side === 'L' \? '关闭原文页面' : '关闭译文页面', '✕'\)/.test(code)
+	&& /const minBtn = make\('min', side === 'L' \? '最小化原文页面' : '最小化译文页面', '－'\)/.test(code)
+	&& /closeBtn\.addEventListener\('click', stop\(\(\) => pdfCloseCompareSide\(st, side\)\)\)/.test(code)
+	&& /minBtn\.addEventListener\('click', stop\(\(\) => pdfMinimizeCompareSide\(st, side\)\)\)/.test(code)
 	&& /\.tpz-ov \.tpz-cmpcol\[hidden\] \{ display:none !important; \}/.test(code)
 	&& /pdfCloseCompareSide/.test(code) && /pdfMinimizeCompareSide/.test(code));
 ok('顶部新增恢复按钮，可恢复最小化或关闭的页面',
-	/data-e="tab-fav"[^>]*>收藏<\/button>[\s\S]{0,400}data-e="cmprestore"[^>]*disabled hidden title="打开已最小化的对照窗口"[\s\S]{0,200}data-e="max"/.test(code)
+	/data-e="tab-fav"[^>]*>收藏<\/button>[\s\S]{0,400}data-e="cmprestore"[^>]*disabled hidden title="打开已最小化的对照窗口"[\s\S]{0,900}data-e="max"/.test(code)
 	&& /\.tpz-ov \.tpz-ibtn\[hidden\] \{ display:none !important; \}/.test(code)
 	&& /if \(st\.cmpRestoreBtn\) st\.cmpRestoreBtn\.hidden = name !== 'compare';/.test(code)
 	&& /pdfRestoreCompareSides/.test(code)

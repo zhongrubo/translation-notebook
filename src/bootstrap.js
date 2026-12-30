@@ -11,7 +11,7 @@ try { Zotero.debug('[TransRead-Notebook] EVALUATED'); } catch (e) {}
  * ============================================================ */
 
 const PLUGIN_ID = 'zotero-better-translate@zrb.local';
-let ZBT_VERSION = '1.6.92';
+let ZBT_VERSION = '1.6.93';
 const LOG_PREF = 'extensions.zotero.bettertranslate.log';
 const LOG_MAX = 60;
 
@@ -2978,21 +2978,12 @@ collapsible-section.tpz-sec-coll[open] > .tpz-sec-body { flex:1 1 auto !importan
 .tpz-ov .tpz-cmpview { flex:1 1 auto; min-height:0; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:10px; }
 .tpz-ov .tpz-cmpview.tpz-cmp-left-off,
 .tpz-ov .tpz-cmpview.tpz-cmp-right-off { grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(0,1fr); }
-.tpz-ov .tpz-cmpcol { display:flex; flex-direction:column; min-width:0; min-height:0; overflow:hidden;
+.tpz-ov .tpz-cmpcol { position:relative; display:flex; flex-direction:column; min-width:0; min-height:0; overflow:hidden;
 	background:var(--z-bg, #fff); border:1px solid var(--line, rgba(0,0,0,.08)); border-radius:8px; }
 .tpz-ov .tpz-cmpcol[hidden] { display:none !important; }
-.tpz-ov .tpz-cmpcolh { flex:none; display:flex; align-items:center; justify-content:space-between; gap:8px; padding:4px 9px;
-	background:rgba(127,127,127,.06); border-bottom:1px solid var(--line, rgba(0,0,0,.08));
-	font-size:calc(var(--tpz-fs, 13.5px) * 0.852); color:var(--sub); white-space:nowrap; }
-.tpz-ov .tpz-cmptitle { display:inline-flex; align-items:center; gap:6px; min-width:0; }
-.tpz-ov .tpz-cmpwinbtns { display:inline-flex; align-items:center; gap:4px; flex:none; }
-.tpz-ov .tpz-cmpwinbtn { display:inline-flex; align-items:center; justify-content:center; width:18px; height:18px; padding:0;
-	border:1px solid var(--line-strong, rgba(0,0,0,.11)); border-radius:4px; background:rgba(255,255,255,.55); color:var(--sub);
-	font:inherit; font-size:calc(var(--tpz-fs, 13.5px) * 0.78); line-height:1; cursor:pointer; }
-.tpz-ov .tpz-cmpwinbtn:hover { background:#fff; color:#2c2c33; }
-.tpz-ov.tpz-dark .tpz-cmpwinbtn { background:rgba(255,255,255,.06); color:#c8c8d0; border-color:var(--z-border-soft, rgba(255,255,255,.12)); }
-.tpz-ov.tpz-dark .tpz-cmpwinbtn:hover { background:rgba(255,255,255,.13); color:#fff; }
 .tpz-ov .tpz-cmpheadacts { display:inline-flex; align-items:center; gap:6px; flex:none; }
+.tpz-ov .tpz-cmpheadacts[hidden] { display:none !important; }
+.tpz-ov .tpz-headtools .tpz-cmpheadacts { margin-right:4px; }
 .tpz-ov .tpz-cmpheadacts .tpz-cmpbtn { height:max(20px, calc(var(--tpz-fs, 13.5px) * 1.45)); min-height:max(20px, calc(var(--tpz-fs, 13.5px) * 1.45));
 	width:calc(var(--tpz-fs, 13.5px) * 6.25 - 0.375px); flex:0 0 auto;
 	padding:0 8px; font-size:calc(var(--tpz-fs, 13.5px) * 0.82); }
@@ -3013,7 +3004,6 @@ collapsible-section.tpz-sec-coll[open] > .tpz-sec-body { flex:1 1 auto !importan
 	background:#f1f1f3; overscroll-behavior:contain; }
 .tpz-ov .tpz-cmpstack { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; }
 .tpz-ov.tpz-dark .tpz-cmpcanvas { background:#16161a; }
-.tpz-ov.tpz-dark .tpz-cmpcolh { background:rgba(255,255,255,.05); }
 @media (max-width:640px) {
 	.tpz-ov .tpz-cmpview { grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(0,1fr) minmax(0,1fr); }
 }
@@ -4574,12 +4564,64 @@ function pdfNativeCompactToolbar(reader) {
 	if (doc.getElementById('tpz-compact-toolbar-style')) return;
 	const style = doc.createElement('style');
 	style.id = 'tpz-compact-toolbar-style';
-	style.textContent = '.toolbar { height:28.7px !important; min-height:28.7px !important; padding-inline:5.6px 2.8px; }' +
+	// Right inset reserves space for the plugin's close/minimize buttons, which
+	// live on this same row so each PDF pane has a single header row.
+	style.textContent = '.toolbar { position:relative; height:28.7px !important; min-height:28.7px !important; padding-inline:5.6px 52px; }' +
 		'.toolbar .start, .toolbar .center, .toolbar .end { zoom:0.7; }' +
+		'.tpz-cmp-native-btns { position:absolute; right:5px; top:50%; transform:translateY(-50%); display:flex; align-items:center; gap:3px; z-index:5; }' +
+		// 原生工具栏按钮为 28px 并整体 zoom 0.7，实际渲染 19.6px；注入按钮在缩放外层，
+		// 因此直接用 19.6px，使关闭/最小化与同一行其它按钮尺寸一致。
+		'.tpz-cmp-native-btn { box-sizing:border-box; display:inline-flex; align-items:center; justify-content:center; width:19.6px; height:19.6px; padding:0;' +
+		' border:1px solid rgba(0,0,0,.11); border-radius:3.5px; background:rgba(255,255,255,.55); color:#666; cursor:pointer;' +
+		" font:12px/1 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; }" +
+		'.tpz-cmp-native-btn:hover { background:#fff; color:#2c2c33; }' +
 		'#split-view, .split-view { top:28.7px !important; }' +
 		'#sidebarContainer { top:28.7px !important; }' +
 		'.sidebar-resizer { top:28.7px !important; }';
 	(doc.head || doc.documentElement).appendChild(style);
+}
+function pdfNativeInjectCompareControls(st, side, reader, attempt) {
+	const activeReader = () => {
+		const cmp = st && st._cmp;
+		if (!cmp || (side === 'L' ? cmp.origReader : cmp.transReader) !== reader) return false;
+		return true;
+	};
+	// reader._iframeWindow 是 Zotero Reader 的 UI 文档（含 .toolbar）；
+	// pdfNativeReaderView(reader).win 是内层 PDF.js viewer，不含该工具栏。
+	const uiWin = reader && reader._iframeWindow;
+	const doc = uiWin && uiWin.document;
+	const toolbar = doc && doc.querySelector('.toolbar');
+	if (!toolbar) {
+		// reader.html 的工具栏可能晚于 reader._open 完成渲染；继续等工具栏出现，
+		// 避免关闭/最小化按钮丢失或退回独立标题行。
+		if (activeReader() && (attempt || 0) < 80) {
+			setTimeout(() => { try { pdfNativeInjectCompareControls(st, side, reader, (attempt || 0) + 1); } catch (e) {} }, 100);
+		}
+		return;
+	}
+	if (toolbar.querySelector('.tpz-cmp-native-btns')) return;
+	const box = doc.createElement('span');
+	box.className = 'tpz-cmp-native-btns';
+	const make = (label, title, glyph) => {
+		const btn = doc.createElement('button');
+		btn.type = 'button';
+		btn.className = 'tpz-cmp-native-btn';
+		btn.title = title;
+		btn.setAttribute('aria-label', title);
+		btn.textContent = glyph;
+		return btn;
+	};
+	const closeBtn = make('close', side === 'L' ? '关闭原文页面' : '关闭译文页面', '✕');
+	const minBtn = make('min', side === 'L' ? '最小化原文页面' : '最小化译文页面', '－');
+	const stop = (fn) => (e) => {
+		try { e.preventDefault(); e.stopPropagation(); } catch (e2) {}
+		if (activeReader()) fn();
+	};
+	closeBtn.addEventListener('click', stop(() => pdfCloseCompareSide(st, side)));
+	minBtn.addEventListener('click', stop(() => pdfMinimizeCompareSide(st, side)));
+	box.appendChild(minBtn);
+	box.appendChild(closeBtn);
+	toolbar.appendChild(box);
 }
 function pdfNativeDestroyReader(reader, frame) {
 	try {
@@ -4711,6 +4753,7 @@ async function pdfMountNativeReader(st, side, itemID) {
 	frame.setAttribute('transparent', 'transparent');
 	frame.setAttribute('tooltip', 'iframeTooltip');
 	frame.setAttribute('src', 'resource://zotero/reader/reader.html');
+	frame.setAttribute('data-tpz-compare', side === 'L' ? 'orig' : 'trans');
 	frame.style.cssText = 'position:fixed;left:-20000px;top:-20000px;width:900px;height:700px;border:0;z-index:2147483000;background:#fff;';
 	cmp[camel + 'Frame'] = frame;
 	mw.document.documentElement.appendChild(frame);
@@ -4760,6 +4803,7 @@ async function pdfMountNativeReader(st, side, itemID) {
 		cmp[camel + 'Reader'] = reader;
 		pdfNativeAttachHooks(st, side, reader);
 		pdfNativeCompactToolbar(reader);
+		pdfNativeInjectCompareControls(st, side, reader);
 		if (side === 'R' && cmp.origReader) {
 			pdfNativeOnPageChange(st, 'L', pdfNativePage(cmp.origReader) || 1);
 		} else if (side === 'L' && cmp.transReader) {
@@ -5396,8 +5440,8 @@ function getState(doc, win) {
 			favSort: 'file', favDelMode: false, favDelSel: null, favDeleting: false,
 			rcardEl: null, tagAllBtn: null, copyNoteBtn: null, fullBtn: null, vars: null, varsText: '', varsBusy: false, varsBusyText: '', readText: '', _readMode: '', _fullItemId: 0, _fullSelText: '', _lastSelText: '', addedTags: null,
 			_cmp: null, cmpLeft: null, cmpRight: null, cmpWrapL: null, cmpWrapR: null, cmpGen: null, cmpAttach: null,
-			cmpViewEl: null, cmpColL: null, cmpColR: null, cmpCloseL: null, cmpCloseR: null, cmpMinL: null, cmpMinR: null,
-			cmpRestoreBtn: null, cmpHistory: null,
+			cmpViewEl: null, cmpColL: null, cmpColR: null,
+			cmpRestoreBtn: null, cmpHeadActs: null, cmpHistory: null,
 			outDirty: false, forceOut: false, ovVisible: false, styleEl: null, ovCleanup: []
 		};
 		if (!doc.getElementById('tpz-style')) {
@@ -5625,6 +5669,40 @@ function addOutsideClosers(st) {
 			}
 		} catch (e) {}
 	})(st.doc, 0);
+	// 弹窗只属于当前阅读页：点击 Zotero 选项卡、工具栏、右侧栏等主窗口区域时
+	// 主动关闭，避免切到文献库/其它页面后再回来仍看到旧弹窗。
+	try {
+		const reader = readerForDocument(st.doc);
+		const mainDoc = reader && reader._window && reader._window.document;
+		if (mainDoc && !seen.has(mainDoc)) {
+			// 阅读器位于主窗口的 tab-content 中，来自 iframe 的点击在主文档里
+			// 会被重定向 target（甚至变成无 nodeName 的窗口包装），因此不能用
+			// target 的 nodeName/contentWindow 判断，必须按所属页签容器判断。
+			const readerTabId = (reader._tabContainer && reader._tabContainer.id) || reader.tabID;
+			const readerHost = readerTabId ? mainDoc.getElementById(readerTabId) : null;
+			const chromeCloser = (e) => {
+				try {
+					if (!st.ovVisible || !st.ovEl) return;
+					const path = (e.composedPath && e.composedPath()) || [];
+					if (path.indexOf(st.ovEl) >= 0) return;
+					// 当前阅读页内部的点击（页面、工具栏、对照 PDF）交给 st.doc 上的
+					// 既有规则处理；这里只负责真正的 Zotero 外部页面/工具栏/侧栏。
+					if (readerHost && path.indexOf(readerHost) >= 0) return;
+					for (const node of path) {
+						try { if (node && node.getAttribute && node.getAttribute('data-tpz-compare')) return; } catch (e2) {}
+					}
+					if (Date.now() - (st._maxT || 0) < 400) return;
+					closeOverlay(st);
+				} catch (err) {}
+			};
+			mainDoc.addEventListener('mousedown', chromeCloser, true);
+			mainDoc.addEventListener('pointerdown', chromeCloser, true);
+			handlers.push(() => {
+				try { mainDoc.removeEventListener('mousedown', chromeCloser, true); } catch (e2) {}
+				try { mainDoc.removeEventListener('pointerdown', chromeCloser, true); } catch (e2) {}
+			});
+		}
+	} catch (e) {}
 	for (const off of (st.ovCleanup || []).splice(0)) { try { off(); } catch (e) {} }
 	st.ovCleanup = handlers;
 }
@@ -5672,6 +5750,11 @@ function ensureOverlay(st) {
 			</div>
 			<div class="tpz-headtools">
 				<button type="button" class="tpz-ibtn" data-e="cmprestore" disabled hidden title="打开已最小化的对照窗口" aria-label="打开已最小化的对照窗口">${svgRestore}</button>
+				<span class="tpz-cmpheadacts" data-e="cmpheadacts" hidden>
+					<button type="button" class="tpz-cmpbtn" data-e="cmpgen" title="使用当前 AI 服务翻译整篇 PDF，自动保留作者、期刊、参考文献与表格原文并保持原版式">生成译文</button>
+					<button type="button" class="tpz-cmpbtn" data-e="cmpattach" disabled title="保存译文 PDF 到 Zotero 本地存储，并添加为当前文献的附件">保存为附件</button>
+					<button type="button" class="tpz-cmpbtn" data-e="cmphistory" disabled title="选择已有的历史译文并打开">历史译文</button>
+				</span>
 				<button type="button" class="tpz-ibtn" data-e="max" title="最大化">${svgMax}</button>
 				<button type="button" class="tpz-ibtn tpz-close" data-e="close" title="关闭">✕</button>
 			</div>
@@ -5710,34 +5793,11 @@ function ensureOverlay(st) {
 		<div class="tpz-pane tpz-cmppane" data-e="pane-compare" hidden>
 			<div class="tpz-cmpview" data-e="cmpview">
 				<div class="tpz-cmpcol">
-					<div class="tpz-cmpcolh">
-						<span class="tpz-cmptitle">
-							<span class="tpz-cmpwinbtns">
-								<button type="button" class="tpz-cmpwinbtn" data-e="cmpcloseL" title="关闭原文页面" aria-label="关闭原文页面">✕</button>
-								<button type="button" class="tpz-cmpwinbtn" data-e="cmpminL" title="最小化原文页面" aria-label="最小化原文页面">－</button>
-							</span>
-							<span>原文 PDF</span>
-						</span>
-					</div>
 					<div class="tpz-cmpcanvas" data-e="cmpwrapL">
 						<div class="tpz-cmpstack" data-e="cmpleft"></div>
 					</div>
 				</div>
 				<div class="tpz-cmpcol">
-					<div class="tpz-cmpcolh">
-						<span class="tpz-cmptitle">
-							<span class="tpz-cmpwinbtns">
-								<button type="button" class="tpz-cmpwinbtn" data-e="cmpcloseR" title="关闭译文页面" aria-label="关闭译文页面">✕</button>
-								<button type="button" class="tpz-cmpwinbtn" data-e="cmpminR" title="最小化译文页面" aria-label="最小化译文页面">－</button>
-							</span>
-							<span>译文 PDF</span>
-						</span>
-						<span class="tpz-cmpheadacts" data-e="cmpheadacts">
-							<button type="button" class="tpz-cmpbtn" data-e="cmpgen" title="使用当前 AI 服务翻译整篇 PDF，保留原版式">生成译文</button>
-							<button type="button" class="tpz-cmpbtn" data-e="cmpattach" disabled title="保存译文 PDF 到 Zotero 本地存储，并添加为当前文献的附件">保存为附件</button>
-							<button type="button" class="tpz-cmpbtn" data-e="cmphistory" disabled title="选择已有的历史译文并打开">历史译文</button>
-						</span>
-					</div>
 					<div class="tpz-cmpcanvas" data-e="cmpwrapR">
 						<div class="tpz-cmpstack" data-e="cmpright"></div>
 					</div>
@@ -5777,8 +5837,7 @@ function ensureOverlay(st) {
 	st.cmpGen = q('cmpgen'); st.cmpAttach = q('cmpattach');
 	st.cmpViewEl = q('cmpview'); st.cmpColL = st.cmpWrapL && st.cmpWrapL.closest ? st.cmpWrapL.closest('.tpz-cmpcol') : null;
 	st.cmpColR = st.cmpWrapR && st.cmpWrapR.closest ? st.cmpWrapR.closest('.tpz-cmpcol') : null;
-	st.cmpCloseL = q('cmpcloseL'); st.cmpCloseR = q('cmpcloseR'); st.cmpMinL = q('cmpminL'); st.cmpMinR = q('cmpminR');
-	st.cmpRestoreBtn = q('cmprestore'); st.cmpHistory = q('cmphistory');
+	st.cmpRestoreBtn = q('cmprestore'); st.cmpHeadActs = q('cmpheadacts'); st.cmpHistory = q('cmphistory');
 	st.toastEl = q('toast');
 
 	setActionBtn(st.copyBtn, 'copy', '复制译文');
@@ -5815,10 +5874,6 @@ function ensureOverlay(st) {
 		pdfOpenHistoryMenu(st).catch((e) => flash(st, '读取历史译文失败：' + ((e && e.message) || e)));
 	});
 	if (st.cmpRestoreBtn) st.cmpRestoreBtn.addEventListener('click', () => { try { pdfRestoreCompareSides(st); } catch (e) {} });
-	if (st.cmpCloseL) st.cmpCloseL.addEventListener('click', () => { try { pdfCloseCompareSide(st, 'L'); } catch (e) {} });
-	if (st.cmpCloseR) st.cmpCloseR.addEventListener('click', () => { try { pdfCloseCompareSide(st, 'R'); } catch (e) {} });
-	if (st.cmpMinL) st.cmpMinL.addEventListener('click', () => { try { pdfMinimizeCompareSide(st, 'L'); } catch (e) {} });
-	if (st.cmpMinR) st.cmpMinR.addEventListener('click', () => { try { pdfMinimizeCompareSide(st, 'R'); } catch (e) {} });
 	if (st.openFavBtn) st.openFavBtn.addEventListener('click', () => { const r = revealFavFile(); flash(st, r ? ('已打开：' + r) : '无法定位收藏文件'); });
 
 	// 字号：全局记忆
@@ -5930,6 +5985,7 @@ function setTab(st, name) {
 	st.tab = name;
 	if (name !== 'compare') { try { pdfNativeClearCompareSelection(st); } catch (e) {} }
 	if (st.cmpRestoreBtn) st.cmpRestoreBtn.hidden = name !== 'compare';
+	if (st.cmpHeadActs) st.cmpHeadActs.hidden = name !== 'compare';
 	for (const k of ['trans', 'fav', 'read', 'compare']) {
 		if (st.tabBtns[k]) st.tabBtns[k].classList.toggle('is-on', k === name);
 		if (st.panes[k]) st.panes[k].hidden = (k !== name);
